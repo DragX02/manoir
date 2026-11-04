@@ -1,0 +1,133 @@
+{
+  "ennemis": [
+    {
+      "slug": "goule",
+      "nom": "Goule affamée",
+      "portrait": "ennemis/goule.svg",
+      "vampire": false,
+      "pv": 40,
+      "attaque": 8,
+      "defense": 1,
+      "faiblesses": ["feu", "contondant"],
+      "resistances": [],
+      "capacites": [],
+      "description": "Un ancien domestique, la mâchoire arrachée, qui ronge encore les restes de ses maîtres.",
+      "butin": [
+        { "objet": "potion-soin-petite", "chance": 0.5, "quantite": [1, 1] },
+        { "objet": "capsule-cac-D", "chance": 0.6, "quantite": [2, 5] },
+        { "equipement": "aleatoire", "chance": 0.2, "rarete_min": "blanc", "rarete_max": "bleu", "grade_min": "D", "grade_max": "C" }
+      ]
+    },
+    {
+      "slug": "nuee",
+      "nom": "Nuée de chauves-souris",
+      "portrait": "ennemis/nuee.svg",
+      "vampire": false,
+      "pv": 25,
+      "attaque": 6,
+      "defense": 0,
+      "faiblesses": ["feu", "perforant"],
+      "resistances": ["contondant"],
+      "capacites": [{ "slug": "esquive_cac", "valeur": 0.3, "description": "30 % de chances d'esquiver les attaques au corps à corps." }],
+      "description": "Des centaines d'ailes membraneuses et de petites dents qui arrachent la peau par lambeaux.",
+      "butin": [
+        { "objet": "capsule-distance-D", "chance": 0.7, "quantite": [3, 6] },
+        { "objet": "potion-mana-petite", "chance": 0.3, "quantite": [1, 1] }
+      ]
+    },
+    {
+      "slug": "nouveau-ne",
+      "nom": "Vampire nouveau-né",
+      "portrait": "ennemis/nouveau-ne.svg",
+      "vampire": true,
+      "pv": 60,
+      "attaque": 12,
+      "defense": 3,
+      "faiblesses": ["sacre", "argent", "feu"],
+      "resistances": [],
+      "capacites": [{ "slug": "regeneration", "valeur": 3, "description": "Régénère 3 PV par tour." }],
+      "description": "Transformé depuis quelques nuits à peine, il a encore la gorge ouverte de sa propre morsure.",
+      "butin": [
+        { "objet": "potion-soin-moyenne", "chance": 0.35, "quantite": [1, 1] },
+        { "objet": "capsule-cac-C", "chance": 0.4, "quantite": [2, 4] },
+        { "equipement": "aleatoire", "chance": 0.3, "rarete_min": "blanc", "rarete_max": "violet", "grade_min": "D", "grade_max": "B" }
+      ]
+    },
+    {
+      "slug": "servante",
+      "nom": "Servante exsangue",
+      "portrait": "ennemis/servante.svg",
+      "vampire": true,
+      "pv": 70,
+      "attaque": 14,
+      "defense": 2,
+      "faiblesses": ["feu", "sacre"],
+      "resistances": ["perforant"],
+      "capacites": [{ "slug": "cri", "valeur": 0.15, "description": "Un hurlement qui réduit vos dégâts de 15 % pendant un tour." }],
+      "description": "La femme de chambre des Valcourt. Son tablier est raidi de sang, ses ongles ont poussé en griffes.",
+      "butin": [
+        { "objet": "potion-mana-moyenne", "chance": 0.4, "quantite": [1, 1] },
+        { "objet": "eau-benite", "chance": 0.3, "quantite": [1, 2] },
+        { "equipement": "aleatoire", "chance": 0.35, "rarete_min": "vert", "rarete_max": "violet", "grade_min": "C", "grade_max": "B" }
+      ]
+    },
+    {
+      "slug": "chevalier",
+      "nom": "Chevalier vampire",
+      "portrait": "ennemis/chevalier.svg",
+      "vampire": true,
+      "pv": 120,
+      "attaque": 18,
+      "defense": 8,
+      "faiblesses": ["contondant", "sacre"],
+      "resistances": ["tranchant", "perforant"],
+      "capacites": [{ "slug": "parade", "valeur": 0.2, "description": "Pare 20 % des attaques au corps à corps." }],
+      "description": "La garde personnelle du comte. Sous le heaume fendu, il ne reste qu'un crâne à moitié décharné.",
+      "butin": [
+        { "objet": "potion-soin-grande", "chance": 0.4, "quantite": [1, 1] },
+        { "objet": "capsule-cac-B", "chance": 0.5, "quantite": [3, 5] },
+        { "equipement": "aleatoire", "chance": 0.6, "rarete_min": "bleu", "rarete_max": "orange", "grade_min": "B", "grade_max": "A" }
+      ]
+    },
+    {
+      "slug": "comtesse",
+      "nom": "Comtesse Morwen",
+      "portrait": "ennemis/comtesse.svg",
+      "vampire": true,
+      "pv": 180,
+      "attaque": 22,
+      "defense": 6,
+      "faiblesses": ["sacre", "argent"],
+      "resistances": ["feu"],
+      "capacites": [{ "slug": "vol_de_vie", "valeur": 0.2, "description": "Se soigne de 20 % des dégâts qu'elle inflige." }],
+      "description": "La maîtresse du comte, qui se baigne dans le sang des servantes. Sa robe en est encore trempée.",
+      "butin": [
+        { "objet": "elixir-mana", "chance": 0.5, "quantite": [1, 1] },
+        { "objet": "capsule-distance-A", "chance": 0.6, "quantite": [3, 6] },
+        { "equipement": "aleatoire", "chance": 1.0, "rarete_min": "violet", "rarete_max": "rouge", "grade_min": "A", "grade_max": "S" }
+      ]
+    },
+    {
+      "slug": "comte",
+      "nom": "Comte Edmond Valcourt",
+      "portrait": "ennemis/comte.svg",
+      "vampire": true,
+      "pv": 320,
+      "attaque": 28,
+      "defense": 10,
+      "faiblesses": ["sacre", "argent"],
+      "resistances": ["tranchant", "feu"],
+      "capacites": [
+        { "slug": "vol_de_vie", "valeur": 0.25, "description": "Se soigne de 25 % des dégâts qu'il inflige." },
+        { "slug": "seconde_phase", "valeur": 0.5, "description": "Sous la moitié de ses PV, sa défense double et il appelle une nuée." }
+      ],
+      "description": "Le maître du manoir. Il a vidé sa propre épouse de son sang l'été 1887 et n'a jamais cessé d'avoir soif.",
+      "butin": [
+        { "objet": "elixir-vie", "chance": 1.0, "quantite": [1, 1] },
+        { "objet": "capsule-cac-SS", "chance": 0.5, "quantite": [2, 4] },
+        { "objet": "capsule-distance-SS", "chance": 0.5, "quantite": [2, 4] },
+        { "equipement": "aleatoire", "chance": 1.0, "rarete_min": "orange", "rarete_max": "divin", "grade_min": "S", "grade_max": "SS" }
+      ]
+    }
+  ]
+}

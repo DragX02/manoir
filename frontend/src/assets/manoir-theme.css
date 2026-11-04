@@ -1,0 +1,89 @@
+@import "@fontsource-variable/eb-garamond";
+
+@theme inline {
+  --font-serif: "EB Garamond Variable", Georgia, serif;
+  --color-sang: var(--sang);
+  --color-sang-vif: var(--sang-vif);
+  --color-os: var(--os);
+  --color-nuit: var(--nuit);
+  --color-bougie: var(--bougie);
+  --color-pv: var(--pv);
+  --color-mana: var(--mana);
+
+  --color-rarete-blanc: #d6d3ce;
+  --color-rarete-vert: #5fb85a;
+  --color-rarete-bleu: #3e8ede;
+  --color-rarete-violet: #9b59d0;
+  --color-rarete-orange: #e8892b;
+  --color-rarete-rouge: #d7263d;
+  --color-rarete-divin: #f2d27a;
+
+  --color-grade-d: #7d7a76;
+  --color-grade-c: #a86a3a;
+  --color-grade-b: #b9c0c8;
+  --color-grade-a: #d9a93f;
+  --color-grade-s: #b3122a;
+  --color-grade-ss: #1a0a0c;
+}
+
+:root {
+  --radius: 0.375rem;
+  --nuit: oklch(0.13 0.006 20);
+  --os: oklch(0.9 0.025 80);
+  --sang: oklch(0.45 0.17 25);
+  --sang-vif: oklch(0.58 0.21 22);
+  --bougie: oklch(0.76 0.13 72);
+  --pv: oklch(0.55 0.2 25);
+  --mana: oklch(0.6 0.15 255);
+
+  --background: oklch(0.13 0.006 20);
+  --foreground: oklch(0.9 0.025 80);
+  --card: oklch(0.17 0.01 20);
+  --card-foreground: oklch(0.9 0.025 80);
+  --popover: oklch(0.17 0.01 20);
+  --popover-foreground: oklch(0.9 0.025 80);
+  --primary: oklch(0.5 0.19 24);
+  --primary-foreground: oklch(0.95 0.015 80);
+  --secondary: oklch(0.22 0.012 20);
+  --secondary-foreground: oklch(0.9 0.025 80);
+  --muted: oklch(0.2 0.01 20);
+  --muted-foreground: oklch(0.68 0.02 60);
+  --accent: oklch(0.26 0.04 20);
+  --accent-foreground: oklch(0.9 0.025 80);
+  --destructive: oklch(0.6 0.22 27);
+  --border: oklch(0.27 0.015 20);
+  --input: oklch(0.27 0.015 20);
+  --ring: oklch(0.58 0.21 22);
+
+  --chart-1: oklch(0.58 0.21 22);
+  --chart-2: oklch(0.6 0.15 255);
+  --chart-3: oklch(0.76 0.13 72);
+  --chart-4: oklch(0.62 0.12 150);
+  --chart-5: oklch(0.7 0.03 80);
+
+  --sidebar: oklch(0.11 0.006 20);
+  --sidebar-foreground: oklch(0.9 0.025 80);
+  --sidebar-primary: oklch(0.5 0.19 24);
+  --sidebar-primary-foreground: oklch(0.95 0.015 80);
+  --sidebar-accent: oklch(0.2 0.012 20);
+  --sidebar-accent-foreground: oklch(0.9 0.025 80);
+  --sidebar-border: oklch(0.25 0.015 20);
+  --sidebar-ring: oklch(0.58 0.21 22);
+}
+
+.narration {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  line-height: 1.7;
+  color: var(--os);
+}
+
+.rarete-divin {
+  box-shadow: 0 0 12px 2px color-mix(in oklch, var(--color-rarete-divin) 60%, transparent);
+}
+
+.grade-ss {
+  background: linear-gradient(135deg, #1a0a0c, #5a0a14);
+  color: #f2d27a;
+  box-shadow: 0 0 0 1px #d7263d inset;
+}

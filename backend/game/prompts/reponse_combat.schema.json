@@ -1,0 +1,38 @@
+{
+  "name": "reponse_combat",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["type_action", "cible_id", "sort_id", "objet_id", "narration", "confiance"],
+    "properties": {
+      "type_action": {
+        "type": "string",
+        "enum": ["attaque_cac", "attaque_distance", "sort", "objet", "defendre", "fuir", "aucune"],
+        "description": "Ce que le joueur tente de faire pendant ce tour."
+      },
+      "cible_id": {
+        "type": ["string", "null"],
+        "description": "Identifiant de l'ennemi visé, pris dans <ennemis>, ou null."
+      },
+      "sort_id": {
+        "type": ["string", "null"],
+        "description": "Identifiant du sort lancé, pris dans <sorts>, ou null."
+      },
+      "objet_id": {
+        "type": ["string", "null"],
+        "description": "Identifiant de l'objet utilisé, pris dans <inventaire>, ou null."
+      },
+      "narration": {
+        "type": "string",
+        "maxLength": 600,
+        "description": "Description du geste du joueur, sans annoncer les dégâts ni l'issue."
+      },
+      "confiance": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

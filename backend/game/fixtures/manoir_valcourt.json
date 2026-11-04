@@ -1,0 +1,606 @@
+{
+  "manoir": {
+    "slug": "valcourt",
+    "titre": "Le Manoir Valcourt",
+    "resume": "Vous vous réveillez dans le grand hall du manoir Valcourt, une plaie au cou et le goût du sang dans la bouche. Le comte Edmond Valcourt est devenu un vampire et ses serviteurs rôdent dans chaque pièce. La porte d'entrée est verrouillée : trouvez la grande clé en fer et survivez jusqu'à l'aube.",
+    "difficulte": "normale",
+    "publie": true,
+    "piece_depart": "hall"
+  },
+  "regles": {
+    "combat_bloque_actions": true,
+    "description": "Tant qu'un ennemi de la pièce est en vie, seules les actions de combat sont possibles. Une action prévue n'est jouable qu'une fois : si son énigme est déjà résolue, elle est refusée."
+  },
+  "pieces": [
+    {
+      "slug": "hall",
+      "nom": "Grand hall",
+      "illustration": "pieces/hall.svg",
+      "description": "Un hall dallé de noir et blanc, maculé d'une longue traînée de sang qui monte le grand escalier. Le corps d'un valet gît au pied des marches, la gorge ouverte jusqu'aux vertèbres. La lourde porte d'entrée est fermée par une serrure en fer forgé. Un vieux parapluie est appuyé contre le porte-manteau. Des portes mènent au salon, à la cuisine et à la bibliothèque.",
+      "rencontres": []
+    },
+    {
+      "slug": "salon",
+      "nom": "Salon",
+      "illustration": "pieces/salon.svg",
+      "description": "Des braises rougeoient dans la cheminée. Le majordome est assis dans un fauteuil, le visage arraché, les mains encore crispées sur les accoudoirs. Au-dessus de la cheminée, le portrait d'Edmond Valcourt est protégé par une vitre. Sur la plaque en cuivre on lit : « Je garde la clé du savoir, seule une main audacieuse me la prendra. » Un bougeoir en argent est posé sur le manteau de la cheminée, un tisonnier est rangé contre l'âtre.",
+      "rencontres": []
+    },
+    {
+      "slug": "cuisine",
+      "nom": "Cuisine",
+      "illustration": "pieces/cuisine.svg",
+      "description": "Des carcasses pendent aux crochets à côté des casseroles en cuivre, et certaines n'ont jamais été des porcs. Une goule fouille à pleines mains le ventre ouvert d'un cuisinier sur la table. Une boîte d'allumettes traîne près du fourneau, un couteau est planté dans la planche à découper. Une porte vitrée donne sur la serre, un escalier de pierre descend vers la cave.",
+      "rencontres": [
+        {
+          "ennemi": "goule",
+          "nombre": 1
+        }
+      ]
+    },
+    {
+      "slug": "serre",
+      "nom": "Serre",
+      "illustration": "pieces/serre.svg",
+      "description": "Une serre de verre et de fer où les plantes ont poussé à travers des cadavres, racines enfoncées dans les orbites. La lune passe à travers un vitrail en forme de rose. Une nuée de chauves-souris grouille sous la verrière. Une lanterne éteinte est attachée par une corde à une poutre, trop haut pour la décrocher à la main.",
+      "rencontres": [
+        {
+          "ennemi": "nuee",
+          "nombre": 1
+        }
+      ]
+    },
+    {
+      "slug": "cave",
+      "nom": "Cave",
+      "illustration": "pieces/cave.svg",
+      "description": "Une cave voûtée, froide et humide, qui sent le fer et la viande avariée. Des bruits de mastication montent de l'obscurité. On devine à peine un grand casier à vin dont les bouteilles ne contiennent plus de vin.",
+      "rencontres": [
+        {
+          "ennemi": "goule",
+          "nombre": 2
+        }
+      ]
+    },
+    {
+      "slug": "bibliotheque",
+      "nom": "Bibliothèque",
+      "illustration": "pieces/bibliotheque.svg",
+      "description": "Des rayonnages montent jusqu'au plafond. Quelqu'un a écrit « IL A SOIF » en lettres de sang sur le mur du fond. Une statuette de corbeau veille sur la cheminée. Sur la table de lecture, un marque-page brodé dépasse d'un livre ouvert. Un gros volume rouge, « Les Mémoires de Valcourt », semble rangé un peu de travers. Une servante pâle se tient immobile entre les étagères.",
+      "rencontres": [
+        {
+          "ennemi": "servante",
+          "nombre": 1
+        }
+      ]
+    },
+    {
+      "slug": "bureau",
+      "nom": "Bureau",
+      "illustration": "pieces/bureau.svg",
+      "description": "Un bureau secret, caché derrière la bibliothèque. Un chevalier en armure noire monte la garde, l'épée posée sur la tête tranchée d'un intrus. Une loupe repose sur le sous-main en cuir. Dans le mur, un petit coffre-fort attend un code à quatre chiffres.",
+      "rencontres": [
+        {
+          "ennemi": "chevalier",
+          "nombre": 1
+        }
+      ]
+    },
+    {
+      "slug": "couloir",
+      "nom": "Couloir de l'étage",
+      "illustration": "pieces/couloir.svg",
+      "description": "Un long couloir éclairé par des appliques. Le sang goutte du plafond et les portraits ont été lacérés à coups de griffes. Une photographie encadrée est accrochée de travers. Une porte mène à la chambre du maître, une trappe verrouillée au plafond mène au grenier.",
+      "rencontres": [
+        {
+          "ennemi": "nouveau-ne",
+          "nombre": 1
+        },
+        {
+          "ennemi": "nuee",
+          "nombre": 1
+        }
+      ]
+    },
+    {
+      "slug": "chambre",
+      "nom": "Chambre du maître",
+      "illustration": "pieces/chambre.svg",
+      "description": "Un lit à baldaquin dont les draps sont imbibés de sang jusqu'au matelas. Une femme en robe rouge vous attend, assise sur le lit, les lèvres luisantes. Au plafond est peint un croissant de lune argenté. Sur la table de nuit, une boîte à musique a perdu sa manivelle.",
+      "rencontres": [
+        {
+          "ennemi": "comtesse",
+          "nombre": 1
+        }
+      ]
+    },
+    {
+      "slug": "grenier",
+      "nom": "Grenier",
+      "illustration": "pieces/grenier.svg",
+      "description": "Sous les poutres reposent des cercueils ouverts. Au centre, le comte Valcourt se dresse devant une malle en bois fermée par un cadenas à trois molettes ornées de symboles : rose, corbeau, lune, étoile, clé. Sur le couvercle est gravé : « D'abord ce qui fleurit sous le verre, puis ce qui veille sur les livres, enfin ce qui éclaire la nuit. »",
+      "rencontres": [
+        {
+          "ennemi": "comte",
+          "nombre": 1
+        }
+      ]
+    }
+  ],
+  "portes": [
+    {
+      "slug": "hall-salon",
+      "piece_a": "hall",
+      "piece_b": "salon",
+      "verrouillee": false
+    },
+    {
+      "slug": "hall-cuisine",
+      "piece_a": "hall",
+      "piece_b": "cuisine",
+      "verrouillee": false
+    },
+    {
+      "slug": "hall-bibliotheque",
+      "piece_a": "hall",
+      "piece_b": "bibliotheque",
+      "verrouillee": true
+    },
+    {
+      "slug": "hall-couloir",
+      "piece_a": "hall",
+      "piece_b": "couloir",
+      "verrouillee": false
+    },
+    {
+      "slug": "cuisine-serre",
+      "piece_a": "cuisine",
+      "piece_b": "serre",
+      "verrouillee": false
+    },
+    {
+      "slug": "cuisine-cave",
+      "piece_a": "cuisine",
+      "piece_b": "cave",
+      "verrouillee": false
+    },
+    {
+      "slug": "bibliotheque-bureau",
+      "piece_a": "bibliotheque",
+      "piece_b": "bureau",
+      "verrouillee": true
+    },
+    {
+      "slug": "couloir-chambre",
+      "piece_a": "couloir",
+      "piece_b": "chambre",
+      "verrouillee": false
+    },
+    {
+      "slug": "couloir-grenier",
+      "piece_a": "couloir",
+      "piece_b": "grenier",
+      "verrouillee": true
+    }
+  ],
+  "objets": [
+    {
+      "slug": "parapluie",
+      "nom": "Parapluie",
+      "icone": "objets/parapluie.svg",
+      "piece_depart": "hall",
+      "description": "Un parapluie noir à la poignée en os. Il ne servira sans doute à rien ici."
+    },
+    {
+      "slug": "bougeoir",
+      "nom": "Bougeoir en argent",
+      "icone": "objets/bougeoir.svg",
+      "piece_depart": "salon",
+      "description": "Un bougeoir lourd et solide, en argent massif."
+    },
+    {
+      "slug": "tisonnier",
+      "nom": "Tisonnier",
+      "icone": "objets/tisonnier.svg",
+      "piece_depart": "salon",
+      "description": "Une longue tige de fer noircie par la suie."
+    },
+    {
+      "slug": "cle-laiton",
+      "nom": "Clé en laiton",
+      "icone": "objets/cle-laiton.svg",
+      "piece_depart": null,
+      "description": "Une petite clé dorée. Une étiquette indique « Bibliothèque »."
+    },
+    {
+      "slug": "allumettes",
+      "nom": "Boîte d'allumettes",
+      "icone": "objets/allumettes.svg",
+      "piece_depart": "cuisine",
+      "description": "Il reste quelques allumettes dans la boîte."
+    },
+    {
+      "slug": "couteau",
+      "nom": "Couteau de cuisine",
+      "icone": "objets/couteau.svg",
+      "piece_depart": "cuisine",
+      "description": "Un couteau bien aiguisé."
+    },
+    {
+      "slug": "lanterne",
+      "nom": "Lanterne éteinte",
+      "icone": "objets/lanterne.svg",
+      "piece_depart": null,
+      "description": "Une lanterne en fer avec une mèche encore neuve. Elle est éteinte."
+    },
+    {
+      "slug": "lanterne-allumee",
+      "nom": "Lanterne allumée",
+      "icone": "objets/lanterne-allumee.svg",
+      "piece_depart": null,
+      "description": "La lanterne diffuse une lumière chaude et vacillante."
+    },
+    {
+      "slug": "manivelle",
+      "nom": "Manivelle",
+      "icone": "objets/manivelle.svg",
+      "piece_depart": null,
+      "description": "Une petite manivelle en laiton, de la taille d'un doigt."
+    },
+    {
+      "slug": "marque-page",
+      "nom": "Marque-page brodé",
+      "icone": "objets/marque-page.svg",
+      "piece_depart": "bibliotheque",
+      "description": "Un ruban brodé de fil doré : « Seul le passé ouvre la voie. »"
+    },
+    {
+      "slug": "loupe",
+      "nom": "Loupe",
+      "icone": "objets/loupe.svg",
+      "piece_depart": "bureau",
+      "description": "Une loupe au manche d'ébène."
+    },
+    {
+      "slug": "medaillon",
+      "nom": "Médaillon",
+      "icone": "objets/medaillon.svg",
+      "piece_depart": null,
+      "description": "Un médaillon ovale. Une minuscule inscription est gravée à l'intérieur, illisible à l'œil nu."
+    },
+    {
+      "slug": "photographie",
+      "nom": "Photographie",
+      "icone": "objets/photographie.svg",
+      "piece_depart": "couloir",
+      "description": "Un couple pose devant la serre. Au dos : « Edmond et Rose, l'été de notre mariage. » La date a été effacée."
+    },
+    {
+      "slug": "cle-grenier",
+      "nom": "Clé du grenier",
+      "icone": "objets/cle-grenier.svg",
+      "piece_depart": null,
+      "description": "Une clé en fer avec une étiquette en carton : « Grenier »."
+    },
+    {
+      "slug": "grande-cle",
+      "nom": "Grande clé en fer",
+      "icone": "objets/grande-cle.svg",
+      "piece_depart": null,
+      "description": "Une grande clé ouvragée, aussi longue que la main. Elle doit ouvrir la porte d'entrée."
+    }
+  ],
+  "enigmes": [
+    {
+      "slug": "portrait",
+      "piece": "salon",
+      "titre": "Le portrait d'Edmond",
+      "enonce": "Une clé dorée brille derrière la vitre du portrait. La vitre ne s'ouvre pas.",
+      "indices": [
+        "La plaque parle d'une main audacieuse. Il faudra peut-être être un peu brutal.",
+        "Un objet lourd du salon pourrait briser la vitre.",
+        "Cassez la vitre avec le bougeoir ou le tisonnier."
+      ]
+    },
+    {
+      "slug": "livres",
+      "piece": "bibliotheque",
+      "titre": "Le livre de travers",
+      "enonce": "La bibliothèque semble cacher autre chose que des livres.",
+      "indices": [
+        "Relisez le marque-page.",
+        "Le passé d'une famille s'écrit dans ses mémoires.",
+        "Tirez le volume rouge « Les Mémoires de Valcourt »."
+      ]
+    },
+    {
+      "slug": "casier",
+      "piece": "cave",
+      "titre": "Le casier à vin",
+      "enonce": "Toutes les bouteilles sont couvertes de poussière. Toutes, sauf une ?",
+      "indices": [
+        "Il fait trop sombre pour voir quoi que ce soit. Il vous faut de la lumière.",
+        "Une lanterne se cache dans la serre, et il faut de quoi l'allumer.",
+        "Avec la lanterne allumée, tirez la seule bouteille sans poussière."
+      ]
+    },
+    {
+      "slug": "boite-musique",
+      "piece": "chambre",
+      "titre": "La boîte à musique",
+      "enonce": "La boîte à musique est muette. Il lui manque sa manivelle.",
+      "indices": [
+        "Une petite manivelle a été cachée dans un endroit sombre.",
+        "Cherchez du côté de la cave.",
+        "Remontez la boîte à musique avec la manivelle."
+      ]
+    },
+    {
+      "slug": "coffre",
+      "piece": "bureau",
+      "titre": "Le coffre-fort",
+      "enonce": "Le coffre-fort demande un code à quatre chiffres.",
+      "indices": [
+        "Le code est une année importante pour Edmond et Rose.",
+        "Le médaillon de la chambre porte une inscription trop petite pour être lue à l'œil nu.",
+        "Lisez le médaillon avec la loupe : le code est 1887."
+      ]
+    },
+    {
+      "slug": "malle",
+      "piece": "grenier",
+      "titre": "La malle aux symboles",
+      "enonce": "Le cadenas attend trois symboles dans le bon ordre.",
+      "indices": [
+        "Chaque vers du couvercle désigne une pièce du manoir.",
+        "La serre, la bibliothèque, puis la chambre.",
+        "Rose, corbeau, lune."
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "slug": "casser-vitre-bougeoir",
+      "piece": "salon",
+      "description": "Briser la vitre du portrait avec le bougeoir.",
+      "objets_requis": [
+        "bougeoir"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "portrait"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "cle-laiton"
+        }
+      ],
+      "texte_succes": "La vitre éclate. Vous récupérez la clé en laiton cachée derrière le portrait."
+    },
+    {
+      "slug": "casser-vitre-tisonnier",
+      "piece": "salon",
+      "description": "Briser la vitre du portrait avec le tisonnier.",
+      "objets_requis": [
+        "tisonnier"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "portrait"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "cle-laiton"
+        }
+      ],
+      "texte_succes": "D'un coup sec, la vitre vole en éclats. La clé en laiton tombe dans votre main."
+    },
+    {
+      "slug": "ouvrir-bibliotheque",
+      "piece": "hall",
+      "description": "Ouvrir la porte de la bibliothèque avec la clé en laiton.",
+      "objets_requis": [
+        "cle-laiton"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "ouvrir_porte",
+          "cible": "hall-bibliotheque"
+        },
+        {
+          "type": "retirer_objet",
+          "cible": "cle-laiton"
+        }
+      ],
+      "texte_succes": "La clé tourne dans la serrure. La porte de la bibliothèque s'ouvre en grinçant."
+    },
+    {
+      "slug": "tirer-livre-memoires",
+      "piece": "bibliotheque",
+      "description": "Tirer le volume rouge « Les Mémoires de Valcourt ».",
+      "objets_requis": [],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "livres"
+        },
+        {
+          "type": "ouvrir_porte",
+          "cible": "bibliotheque-bureau"
+        }
+      ],
+      "texte_succes": "Un déclic. Un pan de bibliothèque pivote et révèle un bureau secret."
+    },
+    {
+      "slug": "couper-corde-lanterne",
+      "piece": "serre",
+      "description": "Couper la corde qui retient la lanterne avec le couteau.",
+      "objets_requis": [
+        "couteau"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "donner_objet",
+          "cible": "lanterne"
+        }
+      ],
+      "texte_succes": "La corde cède et vous rattrapez la lanterne de justesse."
+    },
+    {
+      "slug": "allumer-lanterne",
+      "piece": null,
+      "description": "Allumer la lanterne avec les allumettes.",
+      "objets_requis": [
+        "lanterne",
+        "allumettes"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "retirer_objet",
+          "cible": "lanterne"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "lanterne-allumee"
+        }
+      ],
+      "texte_succes": "La mèche s'enflamme. Une lumière dorée danse autour de vous."
+    },
+    {
+      "slug": "tirer-bouteille",
+      "piece": "cave",
+      "description": "Éclairer le casier et tirer la seule bouteille sans poussière.",
+      "objets_requis": [
+        "lanterne-allumee"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "casier"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "manivelle"
+        }
+      ],
+      "texte_succes": "Derrière la bouteille, une niche cache une petite manivelle en laiton."
+    },
+    {
+      "slug": "remonter-boite-musique",
+      "piece": "chambre",
+      "description": "Remonter la boîte à musique avec la manivelle.",
+      "objets_requis": [
+        "manivelle"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "boite-musique"
+        },
+        {
+          "type": "retirer_objet",
+          "cible": "manivelle"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "medaillon"
+        }
+      ],
+      "texte_succes": "Une valse s'élève. Un tiroir secret s'ouvre et dévoile un médaillon."
+    },
+    {
+      "slug": "lire-medaillon",
+      "piece": null,
+      "description": "Lire l'inscription du médaillon avec la loupe.",
+      "objets_requis": [
+        "medaillon",
+        "loupe"
+      ],
+      "reponse_attendue": null,
+      "effets": [],
+      "texte_succes": "Sous la loupe, l'inscription apparaît : « Edmond & Rose · 1887 »."
+    },
+    {
+      "slug": "ouvrir-coffre",
+      "piece": "bureau",
+      "description": "Composer un code à quatre chiffres sur le coffre-fort.",
+      "objets_requis": [],
+      "reponse_attendue": "1887",
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "coffre"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "cle-grenier"
+        }
+      ],
+      "texte_succes": "Le coffre s'ouvre dans un cliquetis. À l'intérieur, la clé du grenier."
+    },
+    {
+      "slug": "ouvrir-grenier",
+      "piece": "couloir",
+      "description": "Ouvrir la trappe du grenier avec la clé du grenier.",
+      "objets_requis": [
+        "cle-grenier"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "ouvrir_porte",
+          "cible": "couloir-grenier"
+        },
+        {
+          "type": "retirer_objet",
+          "cible": "cle-grenier"
+        }
+      ],
+      "texte_succes": "La trappe s'ouvre et une échelle se déplie dans un nuage de poussière."
+    },
+    {
+      "slug": "ouvrir-malle",
+      "piece": "grenier",
+      "description": "Tourner les trois molettes du cadenas sur trois symboles.",
+      "objets_requis": [],
+      "reponse_attendue": "rose,corbeau,lune",
+      "effets": [
+        {
+          "type": "resoudre_enigme",
+          "cible": "malle"
+        },
+        {
+          "type": "donner_objet",
+          "cible": "grande-cle"
+        }
+      ],
+      "texte_succes": "Le cadenas s'ouvre. Au fond de la malle, enveloppée dans du velours, la grande clé en fer."
+    },
+    {
+      "slug": "ouvrir-porte-entree",
+      "piece": "hall",
+      "description": "Ouvrir la porte d'entrée avec la grande clé en fer.",
+      "objets_requis": [
+        "grande-cle"
+      ],
+      "reponse_attendue": null,
+      "effets": [
+        {
+          "type": "finir_partie",
+          "cible": null
+        }
+      ],
+      "texte_succes": "La serrure cède. L'air frais de la nuit vous accueille : vous êtes libre."
+    }
+  ]
+}
