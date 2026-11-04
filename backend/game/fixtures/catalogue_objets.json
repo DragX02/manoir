@@ -1,0 +1,43 @@
+{
+  "equipements": [
+    { "slug": "epee-longue", "nom": "Épée longue", "emplacement": "arme_cac", "icone": "equipements/epee.svg", "type_degats": "tranchant", "degats_base": 12, "defense": 0, "description": "Une lame droite, simple et fiable." },
+    { "slug": "dague-rituelle", "nom": "Dague rituelle", "emplacement": "arme_cac", "icone": "equipements/dague.svg", "type_degats": "perforant", "degats_base": 8, "defense": 0, "bonus_critique": 0.1, "description": "Une dague courbe, encore poisseuse de sang séché." },
+    { "slug": "hache-bourreau", "nom": "Hache du bourreau", "emplacement": "arme_cac", "icone": "equipements/hache.svg", "type_degats": "tranchant", "degats_base": 16, "defense": 0, "description": "Une hache large, faite pour trancher les nuques." },
+    { "slug": "masse-cloutee", "nom": "Masse cloutée", "emplacement": "arme_cac", "icone": "equipements/masse.svg", "type_degats": "contondant", "degats_base": 14, "defense": 0, "description": "Une tête de fer hérissée de clous. Elle broie les os." },
+    { "slug": "faux-moissonneuse", "nom": "Faux moissonneuse", "emplacement": "arme_cac", "icone": "equipements/faux.svg", "type_degats": "tranchant", "degats_base": 15, "defense": 0, "description": "Une faux de jardinier reconvertie en arme de guerre." },
+    { "slug": "arc-if", "nom": "Arc en if", "emplacement": "arme_distance", "icone": "equipements/arc.svg", "type_degats": "perforant", "degats_base": 10, "defense": 0, "description": "Un arc souple et silencieux." },
+    { "slug": "arbalete-chasseur", "nom": "Arbalète de chasseur", "emplacement": "arme_distance", "icone": "equipements/arbalete.svg", "type_degats": "perforant", "degats_base": 14, "defense": 0, "description": "Ses carreaux traversent un cœur de part en part." },
+    { "slug": "pistolet-silex", "nom": "Pistolet à silex", "emplacement": "arme_distance", "icone": "equipements/pistolet.svg", "type_degats": "perforant", "degats_base": 16, "defense": 0, "description": "Une balle de plomb et un nuage de poudre." },
+    { "slug": "heaume", "nom": "Heaume", "emplacement": "tete", "icone": "equipements/heaume.svg", "type_degats": null, "degats_base": 0, "defense": 3, "description": "Un casque cabossé qui protège la gorge." },
+    { "slug": "cuirasse", "nom": "Cuirasse", "emplacement": "torse", "icone": "equipements/cuirasse.svg", "type_degats": null, "degats_base": 0, "defense": 6, "description": "Une plaque de fer rivetée." },
+    { "slug": "gantelets", "nom": "Gantelets", "emplacement": "mains", "icone": "equipements/gantelets.svg", "type_degats": null, "degats_base": 0, "defense": 2, "description": "Des gants de mailles et de cuir." },
+    { "slug": "bottes", "nom": "Bottes ferrées", "emplacement": "pieds", "icone": "equipements/bottes.svg", "type_degats": null, "degats_base": 0, "defense": 2, "description": "Des bottes lourdes qui ne glissent pas dans le sang." },
+    { "slug": "amulette", "nom": "Amulette", "emplacement": "cou", "icone": "equipements/amulette.svg", "type_degats": null, "degats_base": 0, "defense": 0, "bonus_mana": 10, "description": "Une pierre rouge sertie d'argent." },
+    { "slug": "anneau", "nom": "Anneau", "emplacement": "doigt", "icone": "equipements/anneau.svg", "type_degats": null, "degats_base": 0, "defense": 0, "bonus_pv": 10, "description": "Un anneau d'os gravé de runes." }
+  ],
+  "consommables": [
+    { "slug": "potion-soin-petite", "nom": "Petite potion de soin", "icone": "consommables/potion-soin-petite.svg", "rarete": "blanc", "effet": "soin", "valeur": 25 },
+    { "slug": "potion-soin-moyenne", "nom": "Potion de soin", "icone": "consommables/potion-soin-moyenne.svg", "rarete": "vert", "effet": "soin", "valeur": 50 },
+    { "slug": "potion-soin-grande", "nom": "Grande potion de soin", "icone": "consommables/potion-soin-grande.svg", "rarete": "bleu", "effet": "soin", "valeur": 90 },
+    { "slug": "elixir-vie", "nom": "Élixir de vie", "icone": "consommables/elixir-vie.svg", "rarete": "orange", "effet": "soin_complet", "valeur": null },
+    { "slug": "potion-mana-petite", "nom": "Petite potion de mana", "icone": "consommables/potion-mana-petite.svg", "rarete": "blanc", "effet": "mana", "valeur": 15 },
+    { "slug": "potion-mana-moyenne", "nom": "Potion de mana", "icone": "consommables/potion-mana-moyenne.svg", "rarete": "vert", "effet": "mana", "valeur": 30 },
+    { "slug": "potion-mana-grande", "nom": "Grande potion de mana", "icone": "consommables/potion-mana-grande.svg", "rarete": "bleu", "effet": "mana", "valeur": 55 },
+    { "slug": "elixir-mana", "nom": "Élixir de mana", "icone": "consommables/elixir-mana.svg", "rarete": "orange", "effet": "mana_complet", "valeur": null },
+    { "slug": "eau-benite", "nom": "Fiole d'eau bénite", "icone": "consommables/eau-benite.svg", "rarete": "vert", "effet": "degats_lances", "valeur": 30, "type_degats": "sacre" }
+  ],
+  "capsules": [
+    { "slug": "capsule-cac-D", "nom": "Capsule de corps à corps D", "mode": "cac", "grade": "D", "icone": "capsules/capsule-cac-D.svg", "pile_max": 99 },
+    { "slug": "capsule-cac-C", "nom": "Capsule de corps à corps C", "mode": "cac", "grade": "C", "icone": "capsules/capsule-cac-C.svg", "pile_max": 99 },
+    { "slug": "capsule-cac-B", "nom": "Capsule de corps à corps B", "mode": "cac", "grade": "B", "icone": "capsules/capsule-cac-B.svg", "pile_max": 99 },
+    { "slug": "capsule-cac-A", "nom": "Capsule de corps à corps A", "mode": "cac", "grade": "A", "icone": "capsules/capsule-cac-A.svg", "pile_max": 99 },
+    { "slug": "capsule-cac-S", "nom": "Capsule de corps à corps S", "mode": "cac", "grade": "S", "icone": "capsules/capsule-cac-S.svg", "pile_max": 99 },
+    { "slug": "capsule-cac-SS", "nom": "Capsule de corps à corps SS", "mode": "cac", "grade": "SS", "icone": "capsules/capsule-cac-SS.svg", "pile_max": 99 },
+    { "slug": "capsule-distance-D", "nom": "Capsule à distance D", "mode": "distance", "grade": "D", "icone": "capsules/capsule-distance-D.svg", "pile_max": 99 },
+    { "slug": "capsule-distance-C", "nom": "Capsule à distance C", "mode": "distance", "grade": "C", "icone": "capsules/capsule-distance-C.svg", "pile_max": 99 },
+    { "slug": "capsule-distance-B", "nom": "Capsule à distance B", "mode": "distance", "grade": "B", "icone": "capsules/capsule-distance-B.svg", "pile_max": 99 },
+    { "slug": "capsule-distance-A", "nom": "Capsule à distance A", "mode": "distance", "grade": "A", "icone": "capsules/capsule-distance-A.svg", "pile_max": 99 },
+    { "slug": "capsule-distance-S", "nom": "Capsule à distance S", "mode": "distance", "grade": "S", "icone": "capsules/capsule-distance-S.svg", "pile_max": 99 },
+    { "slug": "capsule-distance-SS", "nom": "Capsule à distance SS", "mode": "distance", "grade": "SS", "icone": "capsules/capsule-distance-SS.svg", "pile_max": 99 }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "reponse_tour",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["action_id", "objets_utilises", "reponse", "narration", "confiance", "demande_indice"],
+    "properties": {
+      "action_id": {
+        "type": ["string", "null"],
+        "description": "Identifiant de l'action prévue qui correspond à la phrase du joueur, ou null si aucune ne correspond."
+      },
+      "objets_utilises": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Identifiants des objets que le joueur dit utiliser."
+      },
+      "reponse": {
+        "type": ["string", "null"],
+        "description": "Code, mot ou suite de symboles proposé par le joueur, recopié tel quel, ou null."
+      },
+      "narration": {
+        "type": "string",
+        "maxLength": 600,
+        "description": "Texte court affiché au joueur, à la deuxième personne, sans annoncer de résultat."
+      },
+      "confiance": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Certitude que action_id correspond à l'intention du joueur."
+      },
+      "demande_indice": {
+        "type": "boolean",
+        "description": "Vrai si le joueur demande de l'aide."
+      }
+    }
+  }
+}
