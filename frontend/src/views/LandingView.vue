@@ -1,15 +1,33 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import AvertissementsSection from '@/components/landing/AvertissementsSection.vue'
+import CommentCaMarcheSection from '@/components/landing/CommentCaMarcheSection.vue'
+import FooterSection from '@/components/landing/FooterSection.vue'
+import FonctionnalitesSection from '@/components/landing/FonctionnalitesSection.vue'
+import HeroSection from '@/components/landing/HeroSection.vue'
+import LandingHeader from '@/components/landing/LandingHeader.vue'
+import ManoirSection from '@/components/landing/ManoirSection.vue'
+import TarifsSection from '@/components/landing/TarifsSection.vue'
 </script>
 
-<!-- Vue provisoire : les sections de la landing page seront ajoutées à partir de l'étape 4. -->
 <template>
-  <main class="flex min-h-screen flex-col items-center justify-center gap-4">
-    <h1 class="text-4xl font-semibold">Le Manoir Valcourt</h1>
-    <nav class="flex gap-4">
-      <RouterLink to="/connexion">Connexion</RouterLink>
-      <RouterLink to="/inscription">Inscription</RouterLink>
-      <RouterLink to="/mentions-legales">Mentions légales</RouterLink>
-    </nav>
+  <!-- Lien d'évitement : invisible, il apparaît au focus clavier (touche Tab). -->
+  <a
+    href="#contenu"
+    class="sr-only z-[60] rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+  >
+    Aller au contenu
+  </a>
+
+  <LandingHeader />
+
+  <main id="contenu" tabindex="-1" class="outline-none">
+    <HeroSection />
+    <CommentCaMarcheSection />
+    <ManoirSection />
+    <FonctionnalitesSection />
+    <TarifsSection />
+    <AvertissementsSection />
   </main>
+
+  <FooterSection />
 </template>
