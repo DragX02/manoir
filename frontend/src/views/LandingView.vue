@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import ApparitionAuDefilement from '@/components/landing/ApparitionAuDefilement.vue'
 import AvertissementsSection from '@/components/landing/AvertissementsSection.vue'
 import CommentCaMarcheSection from '@/components/landing/CommentCaMarcheSection.vue'
+import EnigmesSection from '@/components/landing/EnigmesSection.vue'
+import FaqSection from '@/components/landing/FaqSection.vue'
 import FooterSection from '@/components/landing/FooterSection.vue'
-import FonctionnalitesSection from '@/components/landing/FonctionnalitesSection.vue'
 import HeroSection from '@/components/landing/HeroSection.vue'
 import LandingHeader from '@/components/landing/LandingHeader.vue'
-import ManoirSection from '@/components/landing/ManoirSection.vue'
+import PrincipeSection from '@/components/landing/PrincipeSection.vue'
+import ProgressionSection from '@/components/landing/ProgressionSection.vue'
 import TarifsSection from '@/components/landing/TarifsSection.vue'
 </script>
 
@@ -22,11 +25,13 @@ import TarifsSection from '@/components/landing/TarifsSection.vue'
 
   <main id="contenu" tabindex="-1" class="outline-none">
     <HeroSection />
-    <CommentCaMarcheSection />
-    <ManoirSection />
-    <FonctionnalitesSection />
-    <TarifsSection />
-    <AvertissementsSection />
+    <ApparitionAuDefilement><CommentCaMarcheSection /></ApparitionAuDefilement>
+    <ApparitionAuDefilement><PrincipeSection /></ApparitionAuDefilement>
+    <ApparitionAuDefilement><EnigmesSection /></ApparitionAuDefilement>
+    <ApparitionAuDefilement><ProgressionSection /></ApparitionAuDefilement>
+    <ApparitionAuDefilement><TarifsSection /></ApparitionAuDefilement>
+    <ApparitionAuDefilement><FaqSection /></ApparitionAuDefilement>
+    <ApparitionAuDefilement><AvertissementsSection /></ApparitionAuDefilement>
   </main>
 
   <FooterSection />

@@ -1,7 +1,6 @@
-
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "./assets/manoir-theme.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './assets/manoir-theme.css';
 
 @custom-variant dark (&:is(.dark *));
 

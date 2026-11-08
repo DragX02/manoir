@@ -1,24 +1,31 @@
 <script setup lang="ts">
-import { BookOpen, PenLine, Scale } from '@lucide/vue'
+import { Lightbulb, Palette, Puzzle, Trophy } from '@lucide/vue'
 
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { nombreTypes, progression } from '@/data/produit'
+
+// Les chiffres viennent de src/data/produit.ts : on ne les écrit pas ici.
 const etapes = [
   {
-    icone: PenLine,
-    titre: "J'écris mon action",
+    icone: Palette,
+    titre: 'Choisis ton thème',
     texte:
-      "« J'ouvre le tiroir du bureau », « je brandis la dague vers la goule » : écrivez ce que vous voulez, avec vos mots, sans menu ni commande à apprendre.",
+      'La crypte de la comtesse, ou un thème déjà proposé. L’IA s’en sert pour habiller toutes tes énigmes.',
   },
   {
-    icone: BookOpen,
-    titre: "L'IA la raconte",
-    texte:
-      "L'IA comprend votre intention et la met en scène : elle décrit le geste, l'ambiance et ce que vous découvrez dans le manoir.",
+    icone: Puzzle,
+    titre: 'Choisis tes énigmes',
+    texte: `Jusqu’à ${nombreTypes} types, en trois familles : visuelles, logiques ou mécaniques. Prends ceux qui te plaisent.`,
   },
   {
-    icone: Scale,
-    titre: 'Le jeu applique les règles',
-    texte:
-      "L'IA ne calcule jamais les dégâts ni les résultats : c'est le jeu qui applique les règles. Chaque partie reste équitable et cohérente.",
+    icone: Lightbulb,
+    titre: 'Résous, avec des indices',
+    texte: `Chaque énigme offre ${progression.indicesParEnigme} indices. Moins tu en utilises, plus tu gagnes de points.`,
+  },
+  {
+    icone: Trophy,
+    titre: 'Gagne des points, monte de niveau',
+    texte: `Réussis ${progression.reussitesParNiveau} énigmes pour passer au niveau suivant, jusqu’au niveau ${progression.niveauMax}.`,
   },
 ]
 </script>
@@ -30,26 +37,28 @@ const etapes = [
         Comment ça marche
       </h2>
       <p class="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-        Trois temps, à chaque tour de jeu.
+        Quatre temps, de l’idée à la victoire.
       </p>
 
-      <ol class="mt-12 grid gap-6 md:grid-cols-3">
-        <li
-          v-for="(etape, index) in etapes"
-          :key="etape.titre"
-          class="rounded-lg border border-border bg-card p-6"
-        >
-          <div class="flex items-center gap-3">
-            <span
-              class="flex size-10 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
-              aria-hidden="true"
-            >
-              {{ index + 1 }}
-            </span>
-            <component :is="etape.icone" class="size-6 text-sang-vif" aria-hidden="true" />
-          </div>
-          <h3 class="mt-4 text-xl font-semibold">{{ etape.titre }}</h3>
-          <p class="mt-2 text-muted-foreground">{{ etape.texte }}</p>
+      <ol class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <li v-for="(etape, index) in etapes" :key="etape.titre">
+          <Card class="h-full">
+            <CardHeader>
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex size-10 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
+                  aria-hidden="true"
+                >
+                  {{ index + 1 }}
+                </span>
+                <component :is="etape.icone" class="size-6 text-sang-vif" aria-hidden="true" />
+              </div>
+              <CardTitle class="mt-2 text-xl">{{ etape.titre }}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p class="text-muted-foreground">{{ etape.texte }}</p>
+            </CardContent>
+          </Card>
         </li>
       </ol>
     </div>

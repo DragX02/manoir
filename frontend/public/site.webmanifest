@@ -1,7 +1,7 @@
 {
   "name": "Le Manoir",
   "short_name": "Le Manoir",
-  "description": "Escape game de dark fantasy : écrivez ce que vous tentez, le manoir vous répond.",
+  "description": "Escape game de dark fantasy : choisis ton thème, l'IA écrit les énigmes.",
   "lang": "fr",
   "start_url": "/",
   "display": "standalone",

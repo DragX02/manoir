@@ -7,7 +7,9 @@ const route = useRoute()
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-6 px-4 text-center">
+  <main
+    class="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-6 px-4 text-center"
+  >
     <h1 class="text-4xl font-semibold">{{ route.meta.titre }}</h1>
     <p class="narration">Cette page sera bientôt disponible.</p>
     <Button as-child>
