@@ -17,5 +17,12 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
     "ruff>=0.17.3",
 ]
+
+[tool.pytest.ini_options]
+# pytest-django a besoin de savoir quels réglages Django utiliser.
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
