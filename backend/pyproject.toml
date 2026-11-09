@@ -22,7 +22,15 @@ dev = [
     "ruff>=0.17.3",
 ]
 
+[tool.ruff.lint]
+# RUF012 réclame des « ClassVar » sur les listes d'une classe. Django en est plein
+# (Meta.constraints, REQUIRED_FIELDS, dependencies et operations des migrations) : on l'ignore.
+ignore = ["RUF012"]
+
 [tool.pytest.ini_options]
 # pytest-django a besoin de savoir quels réglages Django utiliser.
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
+# WhiteNoise se plaint que le dossier `staticfiles` n'existe pas : il n'est créé que par
+# `collectstatic` au déploiement, et les tests n'en ont pas besoin.
+filterwarnings = ["ignore:No directory at:UserWarning"]

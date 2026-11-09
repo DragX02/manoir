@@ -66,7 +66,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "accounts",
 ]
+
+# Notre modèle d'utilisateur (connexion par e-mail). À définir AVANT la première migration :
+# on ne peut plus changer de modèle d'utilisateur une fois les tables créées.
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -116,6 +121,8 @@ DATABASES = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        # Refuse un mot de passe trop proche de l'e-mail ou du pseudo.
+        "OPTIONS": {"user_attributes": ("email", "pseudo")},
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
