@@ -31,6 +31,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/BientotDisponibleView.vue'),
     meta: { titre: 'Mentions légales' },
   },
+  {
+    path: '/test/themes',
+    name: 'test-themes',
+    component: () => import('@/views/TestThemesView.vue'),
+    meta: { titre: 'Test des thèmes' },
+  },
 ]
 
 const router = createRouter({
