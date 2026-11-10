@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "accounts",
+    "game",
 ]
 
 # Notre modèle d'utilisateur (connexion par e-mail). À définir AVANT la première migration :
@@ -163,3 +164,11 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+IA_MODELE_THEME = os.environ.get(
+    "IA_MODELE_THEME", "deepseek/deepseek-v4.1-flash-1017"
+)
+IA_DELAI_SECONDES = float(os.environ.get("IA_DELAI_SECONDES", "60"))
+IA_QUOTA_JOUR = int(os.environ.get("IA_QUOTA_JOUR", "30"))
