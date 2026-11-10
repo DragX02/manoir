@@ -15,7 +15,14 @@ describe('routes', () => {
   // Protège : les routes demandées existent (accueil + 4 pages provisoires).
   it('déclare l’accueil et les pages connexion, inscription, tarifs et mentions légales', () => {
     const chemins = routes.map((r) => r.path)
-    expect(chemins).toEqual(['/', '/connexion', '/inscription', '/tarifs', '/mentions-legales'])
+    expect(chemins).toEqual([
+      '/',
+      '/connexion',
+      '/inscription',
+      '/tarifs',
+      '/mentions-legales',
+      '/test/themes',
+    ])
   })
 
   // Protège : chaque page provisoire a un titre (la vue « bientôt disponible » l'affiche).
