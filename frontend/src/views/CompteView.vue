@@ -4,6 +4,10 @@ import { RouterLink } from 'vue-router'
 
 import BandeauVerification from '@/components/compte/BandeauVerification.vue'
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
+import FormulaireEmail from '@/components/compte/FormulaireEmail.vue'
+import FormulaireMotDePasse from '@/components/compte/FormulaireMotDePasse.vue'
+import FormulairePseudo from '@/components/compte/FormulairePseudo.vue'
+import SuppressionCompte from '@/components/compte/SuppressionCompte.vue'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useSessionStore } from '@/stores/session'
@@ -55,5 +59,10 @@ const inscritLe = computed(() =>
         </dl>
       </CardContent>
     </Card>
+
+    <FormulairePseudo />
+    <FormulaireEmail />
+    <FormulaireMotDePasse />
+    <SuppressionCompte />
   </main>
 </template>

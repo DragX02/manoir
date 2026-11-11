@@ -1,6 +1,6 @@
 // Outils partagés par les tests (ce fichier ne contient aucun test).
 import { mount, type MountingOptions } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, type Pinia } from 'pinia'
 import { vi } from 'vitest'
 import { nextTick, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -12,12 +12,15 @@ export async function monterAvecRouteur(
   composant: Component,
   options: MountingOptions<unknown> = {},
   chemin = '/',
+  // Prépare le store avant le montage (par exemple pour y mettre un joueur connecté).
+  preparer?: (pinia: Pinia) => void,
 ) {
   const routeur = createRouter({ history: createMemoryHistory(), routes })
   await routeur.push(chemin)
   await routeur.isReady()
 
   const pinia = createPinia()
+  preparer?.(pinia)
   const wrapper = mount(composant, {
     ...options,
     global: { ...options.global, plugins: [routeur, pinia, ...(options.global?.plugins ?? [])] },

@@ -48,6 +48,34 @@ export const useSessionStore = defineStore('session', () => {
     if (utilisateur.value) await rafraichir()
   }
 
+  async function changerPseudo(pseudo: string) {
+    utilisateur.value = await appelerApi<Utilisateur>('/auth/compte/pseudo', {
+      methode: 'POST',
+      corps: { pseudo },
+    })
+  }
+
+  // La nouvelle adresse doit être confirmée : le serveur renvoie le compte avec `email_verifie` à faux.
+  async function changerEmail(email: string, password: string) {
+    utilisateur.value = await appelerApi<Utilisateur>('/auth/compte/email', {
+      methode: 'POST',
+      corps: { email, password },
+    })
+  }
+
+  async function changerMotDePasse(passwordActuel: string, nouveauPassword: string) {
+    await appelerApi('/auth/compte/mot-de-passe', {
+      methode: 'POST',
+      corps: { password_actuel: passwordActuel, nouveau_password: nouveauPassword },
+    })
+  }
+
+  async function supprimerCompte(password: string) {
+    await appelerApi('/auth/compte/suppression', { methode: 'POST', corps: { password } })
+    utilisateur.value = null
+    oublierJetonCsrf()
+  }
+
   async function sInscrire(email: string, pseudo: string, password: string) {
     utilisateur.value = await appelerApi<Utilisateur>('/auth/inscription', {
       methode: 'POST',
@@ -83,6 +111,10 @@ export const useSessionStore = defineStore('session', () => {
     rafraichir,
     renvoyerVerification,
     confirmerEmail,
+    changerPseudo,
+    changerEmail,
+    changerMotDePasse,
+    supprimerCompte,
     sInscrire,
     seConnecter,
     seDeconnecter,

@@ -55,6 +55,16 @@ describe('CompteView', () => {
     expect(non.get('dl').text()).toContain('Non vérifiée')
   })
 
+  // Protège : toutes les actions du compte sont proposées, chacune dans sa section nommée.
+  it('propose de changer pseudo, e-mail et mot de passe, et de supprimer le compte', async () => {
+    const wrapper = await monter()
+    const titres = wrapper.findAll('[role="region"] h2, [role="region"] [id^="titre-"]')
+    const texte = titres.map((t) => t.text())
+    for (const attendu of ['Pseudo', 'Adresse e-mail', 'Mot de passe', 'Supprimer mon compte']) {
+      expect(texte, attendu).toContain(attendu)
+    }
+  })
+
   // Protège : on peut revenir au tableau de bord.
   it('propose un retour au tableau de bord', async () => {
     const wrapper = await monter()
