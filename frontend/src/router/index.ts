@@ -24,6 +24,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Inscription', invite: true },
   },
   {
+    path: '/mot-de-passe-oublie',
+    name: 'mot-de-passe-oublie',
+    component: () => import('@/views/MotDePasseOublieView.vue'),
+    meta: { titre: 'Mot de passe oublié', invite: true },
+  },
+  {
+    path: '/reinitialisation-mot-de-passe',
+    name: 'reinitialisation-mot-de-passe',
+    component: () => import('@/views/ReinitialisationMotDePasseView.vue'),
+    meta: { titre: 'Nouveau mot de passe' },
+  },
+  {
     path: '/dashboard',
     name: 'dashboard',
     component: () => import('@/views/DashboardView.vue'),

@@ -20,6 +20,8 @@ describe('routes', () => {
       '/',
       '/connexion',
       '/inscription',
+      '/mot-de-passe-oublie',
+      '/reinitialisation-mot-de-passe',
       '/dashboard',
       '/compte',
       '/verification-email',

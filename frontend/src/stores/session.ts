@@ -76,6 +76,19 @@ export const useSessionStore = defineStore('session', () => {
     oublierJetonCsrf()
   }
 
+  // Le serveur répond pareil que le compte existe ou non : on ne sait pas si un e-mail est parti.
+  async function demanderReinitialisation(email: string) {
+    await appelerApi('/auth/mot-de-passe-oublie', { methode: 'POST', corps: { email } })
+  }
+
+  // Lance une erreur (400) si le lien est faux, expiré ou déjà utilisé.
+  async function reinitialiserMotDePasse(uid: string, jeton: string, nouveauPassword: string) {
+    await appelerApi('/auth/mot-de-passe-reinitialiser', {
+      methode: 'POST',
+      corps: { uid, jeton, nouveau_password: nouveauPassword },
+    })
+  }
+
   async function sInscrire(email: string, pseudo: string, password: string) {
     utilisateur.value = await appelerApi<Utilisateur>('/auth/inscription', {
       methode: 'POST',
@@ -111,6 +124,8 @@ export const useSessionStore = defineStore('session', () => {
     rafraichir,
     renvoyerVerification,
     confirmerEmail,
+    demanderReinitialisation,
+    reinitialiserMotDePasse,
     changerPseudo,
     changerEmail,
     changerMotDePasse,

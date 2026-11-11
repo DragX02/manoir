@@ -48,7 +48,7 @@ describe('gardes du routeur', () => {
   })
 
   // Protège : un joueur connecté n'a plus à voir la landing ni les formulaires d'accès.
-  it.each(['/', '/connexion', '/inscription'])(
+  it.each(['/', '/connexion', '/inscription', '/mot-de-passe-oublie'])(
     'renvoie un joueur connecté de %s vers son tableau de bord',
     async (chemin) => {
       const { routeur } = creerRouteur(true)
@@ -58,14 +58,19 @@ describe('gardes du routeur', () => {
   )
 
   // Protège : un visiteur garde l'accès à l'accueil, aux formulaires et aux pages publiques.
-  it.each(['/', '/connexion', '/inscription', '/tarifs', '/mentions-legales'])(
-    'laisse un visiteur ouvrir %s',
-    async (chemin) => {
-      const { routeur } = creerRouteur(false)
-      await routeur.push(chemin)
-      expect(routeur.currentRoute.value.path).toBe(chemin)
-    },
-  )
+  it.each([
+    '/',
+    '/connexion',
+    '/inscription',
+    '/mot-de-passe-oublie',
+    '/reinitialisation-mot-de-passe',
+    '/tarifs',
+    '/mentions-legales',
+  ])('laisse un visiteur ouvrir %s', async (chemin) => {
+    const { routeur } = creerRouteur(false)
+    await routeur.push(chemin)
+    expect(routeur.currentRoute.value.path).toBe(chemin)
+  })
 
   // Protège : les pages publiques restent ouvertes à un joueur connecté.
   it('laisse un joueur connecté ouvrir les tarifs', async () => {

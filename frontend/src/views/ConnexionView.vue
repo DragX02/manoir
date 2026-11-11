@@ -60,6 +60,12 @@ async function envoyer() {
         :desactive="enCours"
         :erreurs="erreurs.password"
       />
+      <RouterLink
+        to="/mot-de-passe-oublie"
+        class="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
+        Mot de passe oublié ?
+      </RouterLink>
       <p v-if="erreurs.general" role="alert" class="text-destructive">
         {{ erreurs.general.join(' ') }}
       </p>
