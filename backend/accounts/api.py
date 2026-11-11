@@ -1,4 +1,4 @@
-from django.contrib.auth import login
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
@@ -46,6 +46,16 @@ class InscriptionSchema(Schema):
     pseudo: str
     # Plafond : évite qu'on nous fasse hacher un mot de passe de plusieurs mégaoctets.
     password: str = Field(max_length=128)
+
+
+class ConnexionSchema(Schema):
+    email: str
+    # Même plafond qu'à l'inscription : pas de hachage de mots de passe démesurés.
+    password: str = Field(max_length=128)
+
+
+class ErreurSchema(Schema):
+    detail: str
 
 
 class UtilisateurSchema(Schema):
@@ -100,3 +110,32 @@ def inscription(request, donnees: InscriptionSchema):
     # Le joueur est connecté tout de suite après son inscription.
     login(request, user)
     return Status(201, user)
+
+
+@router.post(
+    "/connexion",
+    auth=exiger_csrf,
+    response={200: UtilisateurSchema, 401: ErreurSchema, 422: ErreurValidationSchema},
+)
+def connexion(request, donnees: ConnexionSchema):
+    # `authenticate` refuse aussi les comptes désactivés. Même message dans tous les cas d'échec :
+    # on ne révèle pas si c'est l'e-mail ou le mot de passe qui est faux.
+    user = authenticate(request, username=donnees.email, password=donnees.password)
+    if user is None:
+        return Status(401, {"detail": "E-mail ou mot de passe incorrect."})
+    login(request, user)
+    return user
+
+
+@router.post("/deconnexion", auth=exiger_csrf, response={204: None})
+def deconnexion(request):
+    logout(request)
+    return Status(204, None)
+
+
+@router.get("/moi", response={200: UtilisateurSchema, 401: ErreurSchema})
+def moi(request):
+    """Utilisateur connecté, pour que le frontend sache s'il y a une session ouverte."""
+    if not request.user.is_authenticated:
+        return Status(401, {"detail": "Non connecté."})
+    return request.user
