@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -63,6 +65,7 @@ class UtilisateurSchema(Schema):
     email: str
     pseudo: str
     est_admin: bool
+    inscrit_le: datetime = Field(alias="date_joined")
 
 
 @router.get("/csrf", response=CsrfSchema)

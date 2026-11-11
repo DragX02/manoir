@@ -47,6 +47,10 @@ ALLOWED_HOSTS = liste("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # Origines HTTPS autorisées pour les requêtes avec CSRF (ex. https://manoir.example.com).
 CSRF_TRUSTED_ORIGINS = liste("CSRF_TRUSTED_ORIGINS")
+if DEBUG:
+    # En local, le navigateur est sur le site Vite (port 5173) et le proxy relaie les appels vers
+    # Django (port 8000) : l'en-tête Origin ne correspond pas à l'hôte vu par Django, sans cette ligne.
+    CSRF_TRUSTED_ORIGINS += ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 # Derrière Cloudflare et le proxy de Coolify, la requête arrive en HTTP jusqu'à Django :
 # le proxy indique le protocole d'origine dans cet en-tête, que Django doit croire.

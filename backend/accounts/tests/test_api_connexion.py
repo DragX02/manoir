@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 import pytest
 from django.test import Client
 
@@ -50,7 +52,12 @@ def test_connexion_valide(client, joueur):
         "email": EMAIL,
         "pseudo": "Joueur",
         "est_admin": False,
+        "inscrit_le": corps["inscrit_le"],
     }
+    # La date d'inscription est celle du compte, pas celle de la connexion.
+    # (le JSON garde les millisecondes seulement, d'où la tolérance)
+    ecart = datetime.fromisoformat(corps["inscrit_le"]) - joueur.date_joined
+    assert abs(ecart) < timedelta(seconds=1)
     assert client.session["_auth_user_id"] == str(joueur.pk)
 
 
