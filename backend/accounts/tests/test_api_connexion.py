@@ -37,7 +37,7 @@ def se_connecter(client, donnees, avec_jeton=True):
 
 
 def identifiants(**changements):
-    return {**{"email": EMAIL, "password": MOT_DE_PASSE}, **changements}
+    return {"email": EMAIL, "password": MOT_DE_PASSE, **changements}
 
 
 # --- Connexion ---

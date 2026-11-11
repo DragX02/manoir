@@ -13,9 +13,17 @@ from pydantic import Field
 
 from config.erreurs import ErreurValidationSchema, corps_422
 
+from .limites import (
+    ECHECS_CONNEXION_PAR_EMAIL,
+    ECHECS_CONNEXION_PAR_IP,
+    INSCRIPTIONS_PAR_IP,
+    adresse_ip,
+)
 from .models import User
 
 router = Router(tags=["auth"])
+
+TROP_DE_TENTATIVES = {"detail": "Trop de tentatives. Réessaie dans quelques minutes."}
 
 
 class ExigerCsrf(AuthBase):
@@ -77,9 +85,14 @@ def jeton_csrf(request):
 @router.post(
     "/inscription",
     auth=exiger_csrf,
-    response={201: UtilisateurSchema, 422: ErreurValidationSchema},
+    response={201: UtilisateurSchema, 422: ErreurValidationSchema, 429: ErreurSchema},
 )
 def inscription(request, donnees: InscriptionSchema):
+    ip = adresse_ip(request)
+    if INSCRIPTIONS_PAR_IP.atteinte(ip):
+        return Status(429, TROP_DE_TENTATIVES)
+    INSCRIPTIONS_PAR_IP.compter(ip)
+
     email = donnees.email.strip().lower()
     pseudo = donnees.pseudo.strip()
     user = User(email=email, pseudo=pseudo)
@@ -118,14 +131,31 @@ def inscription(request, donnees: InscriptionSchema):
 @router.post(
     "/connexion",
     auth=exiger_csrf,
-    response={200: UtilisateurSchema, 401: ErreurSchema, 422: ErreurValidationSchema},
+    response={
+        200: UtilisateurSchema,
+        401: ErreurSchema,
+        422: ErreurValidationSchema,
+        429: ErreurSchema,
+    },
 )
 def connexion(request, donnees: ConnexionSchema):
+    email = donnees.email.strip().lower()
+    ip = adresse_ip(request)
+    # Trop d'échecs : on refuse sans même regarder le mot de passe, même s'il est bon.
+    if ECHECS_CONNEXION_PAR_IP.atteinte(ip) or ECHECS_CONNEXION_PAR_EMAIL.atteinte(
+        email
+    ):
+        return Status(429, TROP_DE_TENTATIVES)
+
     # `authenticate` refuse aussi les comptes désactivés. Même message dans tous les cas d'échec :
     # on ne révèle pas si c'est l'e-mail ou le mot de passe qui est faux.
-    user = authenticate(request, username=donnees.email, password=donnees.password)
+    user = authenticate(request, username=email, password=donnees.password)
     if user is None:
+        ECHECS_CONNEXION_PAR_IP.compter(ip)
+        ECHECS_CONNEXION_PAR_EMAIL.compter(email)
         return Status(401, {"detail": "E-mail ou mot de passe incorrect."})
+    # Le joueur légitime repart de zéro ; le compteur par IP, lui, reste (une IP peut viser plusieurs comptes).
+    ECHECS_CONNEXION_PAR_EMAIL.oublier(email)
     login(request, user)
     return user
 
