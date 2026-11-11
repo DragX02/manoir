@@ -1,15 +1,9 @@
 <script setup lang="ts">
-import { Bot, Skull } from '@lucide/vue'
+import { Bot } from '@lucide/vue'
 
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 
 const avertissements = [
-  {
-    icone: Skull,
-    titre: 'Contenu gore explicite, 18+',
-    texte:
-      'Le Manoir Valcourt contient des scènes de violence et de gore explicites. Réservé aux adultes (18+).',
-  },
   {
     icone: Bot,
     titre: 'Propulsé par IA',
@@ -30,7 +24,7 @@ const avertissements = [
         Avertissements
       </h2>
 
-      <div class="mt-10 grid gap-6 md:grid-cols-2">
+      <div class="mt-10 grid gap-6">
         <Card
           v-for="avertissement in avertissements"
           :key="avertissement.titre"
