@@ -133,7 +133,7 @@ def test_l_inscription_reussit_meme_si_l_envoi_echoue(client, monkeypatch):
     def panne(*args, **kwargs):
         raise OSError("serveur d'e-mails injoignable")
 
-    monkeypatch.setattr("accounts.verification.send_mail", panne)
+    monkeypatch.setattr("accounts.verification.envoyer_courriel", panne)
     reponse = inscrire(client)
     assert reponse.status_code == 201
     assert User.objects.filter(email="nouveau@example.com").exists()
@@ -142,7 +142,7 @@ def test_l_inscription_reussit_meme_si_l_envoi_echoue(client, monkeypatch):
 def test_envoi_sans_echec_dit_si_l_envoi_a_marche(joueur, monkeypatch):
     assert envoyer_verification_sans_echec(joueur) is True
     monkeypatch.setattr(
-        "accounts.verification.send_mail",
+        "accounts.verification.envoyer_courriel",
         lambda *a, **k: (_ for _ in ()).throw(OSError()),
     )
     assert envoyer_verification_sans_echec(joueur) is False

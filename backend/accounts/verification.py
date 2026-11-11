@@ -9,8 +9,8 @@ from urllib.parse import quote
 
 from django.conf import settings
 from django.core import signing
-from django.core.mail import send_mail
 
+from .courriels import envoyer_courriel
 from .models import User
 
 logger = logging.getLogger(__name__)
@@ -45,16 +45,11 @@ def envoyer_verification(user):
     if settings.DEBUG:
         # En local l'e-mail s'affiche encodé dans la console : on y met aussi le lien lisible.
         logger.warning("Lien de vérification de %s : %s", user.email, lien)
-    send_mail(
+    envoyer_courriel(
         "Confirme ton adresse e-mail · Le Manoir Valcourt",
-        (
-            f"Bonjour {user.pseudo},\n\n"
-            f"Pour activer ton compte, confirme ton adresse e-mail :\n{lien}\n\n"
-            "Ce lien est valable 24 heures.\n"
-            "Si tu n'es pas à l'origine de cette inscription, ignore simplement ce message.\n"
-        ),
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
+        "verification",
+        {"pseudo": user.pseudo, "lien": lien},
+        user.email,
     )
 
 
@@ -75,15 +70,11 @@ def envoyer_verification_sans_echec(user):
 def prevenir_ancienne_adresse(user, ancienne_adresse):
     """Avertit l'ancienne adresse d'un changement d'e-mail (au cas où le compte serait piraté)."""
     try:
-        send_mail(
+        envoyer_courriel(
             "Ton adresse e-mail a changé · Le Manoir Valcourt",
-            (
-                f"Bonjour {user.pseudo},\n\n"
-                f"L'adresse e-mail de ton compte est maintenant {user.email}.\n"
-                "Si ce n'est pas toi, change vite ton mot de passe et contacte-nous.\n"
-            ),
-            settings.DEFAULT_FROM_EMAIL,
-            [ancienne_adresse],
+            "avis_changement_email",
+            {"pseudo": user.pseudo, "nouvelle_adresse": user.email},
+            ancienne_adresse,
         )
     except Exception:
         logger.exception(

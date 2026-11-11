@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour {{ pseudo }},
+
+L'adresse e-mail de ton compte vient d'être remplacée. Voici la nouvelle :
+
+{{ nouvelle_adresse }}
+
+Si c'est bien toi, tu n'as rien à faire. Sinon, quelqu'un a peut-être accès à ton compte : connecte-toi vite et change ton mot de passe.
+
+{{ nom_du_site }}
+{% endautoescape %}

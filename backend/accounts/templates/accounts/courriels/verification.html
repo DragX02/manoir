@@ -1,0 +1,48 @@
+{% extends "accounts/courriels/base.html" %}
+
+{% block titre %}Confirme ton adresse e-mail{% endblock %}
+{% block apercu %}Plus qu'une étape pour entrer dans le manoir : confirme ton adresse e-mail.{% endblock %}
+
+{% block contenu %}
+<p style="margin:0 0 10px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#a3121d;">
+  Vérification du compte
+</p>
+<h1 class="titre" style="margin:0 0 26px;font-family:Georgia,'Times New Roman',Times,serif;font-size:32px;line-height:38px;font-weight:normal;color:#140f0f;">
+  Confirme ton adresse e-mail
+</h1>
+<p style="margin:0 0 16px;">Bonjour <strong>{{ pseudo }}</strong>,</p>
+<p style="margin:0 0 32px;">
+  Bienvenue au Manoir Valcourt. Pour activer ton compte, il te reste à confirmer ton adresse e-mail.
+</p>
+
+<!-- Bouton : un tableau avec une couleur de fond, qui s'affiche aussi dans Outlook. -->
+<table role="presentation" class="bouton" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:0 auto 34px;">
+  <tr>
+    <td align="center" bgcolor="#a81c2c" style="background-color:#a81c2c;border-radius:3px;">
+      <a href="{{ lien }}" target="_blank" style="display:inline-block;padding:16px 40px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:bold;letter-spacing:0.5px;color:#ffffff;text-decoration:none;border-radius:3px;">
+        Confirmer mon adresse
+      </a>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0 0 10px;font-size:13px;line-height:20px;color:#4a413d;">
+  Le bouton ne marche pas&nbsp;? Copie ce lien dans ton navigateur&nbsp;:
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px;">
+  <tr>
+    <td bgcolor="#f7f3ed" style="background-color:#f7f3ed;border:1px solid #ebe3d8;border-radius:3px;padding:14px 16px;font-family:'Courier New',Courier,monospace;font-size:12px;line-height:18px;color:#8a1f2b;word-break:break-all;">
+      <a href="{{ lien }}" target="_blank" style="color:#8a1f2b;text-decoration:none;">{{ lien }}</a>
+    </td>
+  </tr>
+</table>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+    <td style="border-top:1px solid #ebe3d8;padding-top:22px;font-size:13px;line-height:21px;color:#6b605a;">
+      <strong style="color:#1f1a18;">Ce lien est valable 24&nbsp;heures.</strong>
+      Si tu n'es pas à l'origine de cette inscription, ignore simplement ce message&nbsp;: aucun compte ne sera activé.
+    </td>
+  </tr>
+</table>
+{% endblock %}
