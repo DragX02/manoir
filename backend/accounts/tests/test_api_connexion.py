@@ -52,6 +52,7 @@ def test_connexion_valide(client, joueur):
         "email": EMAIL,
         "pseudo": "Joueur",
         "est_admin": False,
+        "email_verifie": False,
         "inscrit_le": corps["inscrit_le"],
     }
     # La date d'inscription est celle du compte, pas celle de la connexion.

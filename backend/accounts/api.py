@@ -16,10 +16,13 @@ from config.erreurs import ErreurValidationSchema, corps_422
 from .limites import (
     ECHECS_CONNEXION_PAR_EMAIL,
     ECHECS_CONNEXION_PAR_IP,
+    ENVOIS_VERIFICATION_PAR_COMPTE,
+    ENVOIS_VERIFICATION_PAR_IP,
     INSCRIPTIONS_PAR_IP,
     adresse_ip,
 )
 from .models import User
+from .verification import envoyer_verification_sans_echec, utilisateur_du_jeton
 
 router = Router(tags=["auth"])
 
@@ -64,6 +67,10 @@ class ConnexionSchema(Schema):
     password: str = Field(max_length=128)
 
 
+class JetonSchema(Schema):
+    jeton: str = Field(max_length=500)
+
+
 class ErreurSchema(Schema):
     detail: str
 
@@ -73,6 +80,7 @@ class UtilisateurSchema(Schema):
     email: str
     pseudo: str
     est_admin: bool
+    email_verifie: bool
     inscrit_le: datetime = Field(alias="date_joined")
 
 
@@ -123,8 +131,9 @@ def inscription(request, donnees: InscriptionSchema):
         # Deux inscriptions identiques au même instant : la base a refusé la seconde.
         return Status(422, corps_422({"general": ["Ce compte existe déjà."]}))
 
-    # Le joueur est connecté tout de suite après son inscription.
+    # Le joueur est connecté tout de suite après son inscription, et reçoit son lien de vérification.
     login(request, user)
+    envoyer_verification_sans_echec(user)
     return Status(201, user)
 
 
@@ -172,3 +181,45 @@ def moi(request):
     if not request.user.is_authenticated:
         return Status(401, {"detail": "Non connecté."})
     return request.user
+
+
+@router.post(
+    "/verification/envoyer",
+    auth=exiger_csrf,
+    response={204: None, 401: ErreurSchema, 429: ErreurSchema},
+)
+def renvoyer_verification(request):
+    """Renvoie le lien de vérification au joueur connecté."""
+    if not request.user.is_authenticated:
+        return Status(401, {"detail": "Non connecté."})
+    user = request.user
+    if user.email_verifie:
+        return Status(204, None)
+
+    ip = adresse_ip(request)
+    compte = str(user.pk)
+    if ENVOIS_VERIFICATION_PAR_IP.atteinte(
+        ip
+    ) or ENVOIS_VERIFICATION_PAR_COMPTE.atteinte(compte):
+        return Status(429, TROP_DE_TENTATIVES)
+    ENVOIS_VERIFICATION_PAR_IP.compter(ip)
+    ENVOIS_VERIFICATION_PAR_COMPTE.compter(compte)
+
+    envoyer_verification_sans_echec(user)
+    return Status(204, None)
+
+
+@router.post(
+    "/verification/confirmer",
+    auth=exiger_csrf,
+    response={200: ErreurSchema, 400: ErreurSchema},
+)
+def confirmer_verification(request, donnees: JetonSchema):
+    """Valide l'adresse e-mail grâce au jeton du lien. Marche même sans être connecté."""
+    user = utilisateur_du_jeton(donnees.jeton)
+    if user is None:
+        return Status(400, {"detail": "Ce lien est invalide ou a expiré."})
+    if not user.email_verifie:
+        user.email_verifie = True
+        user.save(update_fields=["email_verifie"])
+    return Status(200, {"detail": "Adresse e-mail confirmée."})

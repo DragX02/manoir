@@ -43,6 +43,9 @@ ECHECS_CONNEXION_PAR_IP = Limite("connexion-ip", maximum=20, duree=15 * 60)
 ECHECS_CONNEXION_PAR_EMAIL = Limite("connexion-email", maximum=10, duree=15 * 60)
 # Inscriptions tentées depuis une même adresse IP, réussies ou non.
 INSCRIPTIONS_PAR_IP = Limite("inscription-ip", maximum=10, duree=60 * 60)
+# Envois du lien de vérification demandés par un même compte, et depuis une même adresse IP.
+ENVOIS_VERIFICATION_PAR_COMPTE = Limite("verification-compte", maximum=3, duree=60 * 60)
+ENVOIS_VERIFICATION_PAR_IP = Limite("verification-ip", maximum=10, duree=60 * 60)
 
 
 def adresse_ip(request):
