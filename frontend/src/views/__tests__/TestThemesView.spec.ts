@@ -52,7 +52,7 @@ describe('TestThemesView', () => {
     simulerServeur({ 'GET /api/themes/': () => reponse(401, { detail: 'Unauthorized' }) })
     const wrapper = await monter()
     expect(wrapper.text()).toContain('Il faut être connecté')
-    expect(wrapper.find('a[href="/admin/login/?next=/test/themes"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/connexion?redirection=/test/themes"]').exists()).toBe(true)
     expect(wrapper.find('form').exists()).toBe(false)
   })
 

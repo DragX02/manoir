@@ -1,8 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 import { liensSections } from '@/data/navigation'
-import { cliquer, monterAvecRouteur, simulerMouvementReduit, trouverLien } from '@/test/outils'
+import { useSessionStore } from '@/stores/session'
+import {
+  cliquer,
+  monterAvecRouteur,
+  reponseJson,
+  simulerMouvementReduit,
+  simulerServeur,
+  trouverBouton,
+  trouverLien,
+} from '@/test/outils'
 
 import LandingHeader from '../LandingHeader.vue'
 
@@ -20,7 +29,10 @@ const panneau = () => wrapper.get('#menu-mobile')
 
 describe('LandingHeader', () => {
   beforeEach(() => simulerMouvementReduit(false))
-  afterEach(() => wrapper.unmount())
+  afterEach(() => {
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
 
   // Protège : le CTA « Jouer » doit toujours mener à l'inscription, y compris sur téléphone.
   it('affiche un bouton « Jouer » vers /inscription et « Se connecter » vers /connexion', async () => {
@@ -96,5 +108,40 @@ describe('LandingHeader', () => {
     const avant = document.activeElement
     await wrapper.get('header').trigger('keydown', { key: 'Escape' })
     expect(document.activeElement).toBe(avant)
+  })
+
+  describe('quand le joueur est connecté', () => {
+    async function monterConnecte() {
+      const appels = simulerServeur({
+        'POST /api/auth/connexion': () =>
+          reponseJson(200, { id: 1, email: 'a@b.fr', pseudo: 'Léa', est_admin: false }),
+        'POST /api/auth/deconnexion': () => reponseJson(204),
+      })
+      const resultat = await monterAvecRouteur(LandingHeader, { attachTo: document.body })
+      wrapper = resultat.wrapper as VueWrapper
+      await useSessionStore(resultat.pinia).seConnecter('a@b.fr', 'secret')
+      await flushPromises()
+      return { appels, routeur: resultat.routeur }
+    }
+
+    // Protège : un joueur connecté voit son pseudo, plus « Se connecter » ni « Jouer ».
+    it('affiche le pseudo et « Se déconnecter » à la place de « Se connecter » et « Jouer »', async () => {
+      await monterConnecte()
+      expect(wrapper.text()).toContain('Léa')
+      expect(() => trouverLien(wrapper.element, 'Se connecter')).toThrow()
+      expect(() => trouverLien(wrapper.element, 'Jouer')).toThrow()
+      expect(trouverBouton(wrapper.element, 'Se déconnecter')).toBeTruthy()
+    })
+
+    // Protège : « Se déconnecter » ferme la session et ramène à l'accueil.
+    it('déconnecte le joueur et retourne à l’accueil', async () => {
+      const { appels, routeur } = await monterConnecte()
+      await routeur.push('/tarifs')
+      trouverBouton(wrapper.element, 'Se déconnecter').click()
+      await flushPromises()
+      expect(appels).toContain('POST /api/auth/deconnexion')
+      expect(routeur.currentRoute.value.path).toBe('/')
+      expect(trouverLien(wrapper.element, 'Se connecter')).toBeTruthy()
+    })
   })
 })

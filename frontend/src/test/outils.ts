@@ -1,5 +1,7 @@
 // Outils partagés par les tests (ce fichier ne contient aucun test).
 import { mount, type MountingOptions } from '@vue/test-utils'
+import { createPinia } from 'pinia'
+import { vi } from 'vitest'
 import { nextTick, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -15,11 +17,12 @@ export async function monterAvecRouteur(
   await routeur.push(chemin)
   await routeur.isReady()
 
+  const pinia = createPinia()
   const wrapper = mount(composant, {
     ...options,
-    global: { ...options.global, plugins: [routeur, ...(options.global?.plugins ?? [])] },
+    global: { ...options.global, plugins: [routeur, pinia, ...(options.global?.plugins ?? [])] },
   })
-  return { wrapper, routeur }
+  return { wrapper, routeur, pinia }
 }
 
 // Simule le réglage « réduire les animations » du système (true) ou non (false).
@@ -57,4 +60,31 @@ export function trouverLien(racine: ParentNode, texte: string): HTMLAnchorElemen
 export async function cliquer(element: HTMLElement) {
   element.click()
   await nextTick()
+}
+
+// --- Faux serveur pour les tests qui appellent l'API ---
+
+export function reponseJson(statut: number, corps?: unknown) {
+  return new Response(corps === undefined ? null : JSON.stringify(corps), {
+    status: statut,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+// Remplace `fetch` : chaque route est écrite « MÉTHODE /chemin ». Renvoie la liste des appels faits.
+// À défaire dans le test avec `vi.unstubAllGlobals()`.
+export function simulerServeur(routes: Record<string, () => Response>) {
+  const appels: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const cle = `${init?.method ?? 'GET'} ${url}`
+      appels.push(cle)
+      if (url === '/api/auth/csrf') return reponseJson(200, { csrf_token: 'jeton' })
+      const route = routes[cle]
+      if (!route) throw new Error(`Route non simulée : ${cle}`)
+      return route()
+    }),
+  )
+  return appels
 }

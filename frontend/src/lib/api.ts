@@ -3,6 +3,8 @@ export class ErreurApi extends Error {
     public statut: number,
     message: string,
     public categorie?: string,
+    // Erreurs de validation (422), par champ : { email: ['…'], general: ['…'] }.
+    public erreurs?: Record<string, string[]>,
   ) {
     super(message)
   }
@@ -14,6 +16,11 @@ type Options = {
 }
 
 let jetonCsrf = ''
+
+// Django change le jeton CSRF à chaque connexion et déconnexion : l'ancien n'est plus valable.
+export function oublierJetonCsrf() {
+  jetonCsrf = ''
+}
 
 async function lireJetonCsrf() {
   if (!jetonCsrf) {
@@ -46,7 +53,12 @@ export async function appelerApi<T>(chemin: string, options: Options = {}): Prom
   }
   const donnees = await reponse.json().catch(() => ({}))
   if (!reponse.ok) {
-    throw new ErreurApi(reponse.status, donnees.detail ?? 'Erreur inattendue.', donnees.categorie)
+    throw new ErreurApi(
+      reponse.status,
+      donnees.detail ?? 'Erreur inattendue.',
+      donnees.categorie,
+      donnees.erreurs,
+    )
   }
   return donnees as T
 }

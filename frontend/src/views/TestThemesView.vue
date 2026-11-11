@@ -71,7 +71,9 @@ onMounted(charger)
     >
       <p>Il faut être connecté pour utiliser cette page.</p>
       <Button as-child>
-        <a href="/admin/login/?next=/test/themes">Se connecter</a>
+        <RouterLink :to="{ name: 'connexion', query: { redirection: '/test/themes' } }">
+          Se connecter
+        </RouterLink>
       </Button>
     </section>
 

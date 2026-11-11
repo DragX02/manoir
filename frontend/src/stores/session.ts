@@ -1,0 +1,60 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+
+import { appelerApi, oublierJetonCsrf } from '@/lib/api'
+
+export type Utilisateur = {
+  id: number
+  email: string
+  pseudo: string
+  est_admin: boolean
+  inscrit_le: string
+}
+
+// Qui est connecté : le serveur garde la session (cookie), ce store n'en garde qu'une copie.
+export const useSessionStore = defineStore('session', () => {
+  const utilisateur = ref<Utilisateur | null>(null)
+  // Vrai une fois que le serveur a répondu à « qui suis-je ? » (évite de le redemander à chaque page).
+  const chargee = ref(false)
+
+  async function charger() {
+    if (chargee.value) return
+    try {
+      utilisateur.value = await appelerApi<Utilisateur>('/auth/moi')
+    } catch {
+      // 401 (personne n'est connecté) ou serveur injoignable : on se comporte en visiteur.
+      utilisateur.value = null
+    }
+    chargee.value = true
+  }
+
+  async function sInscrire(email: string, pseudo: string, password: string) {
+    utilisateur.value = await appelerApi<Utilisateur>('/auth/inscription', {
+      methode: 'POST',
+      corps: { email, pseudo, password },
+    })
+    chargee.value = true
+    oublierJetonCsrf()
+  }
+
+  async function seConnecter(email: string, password: string) {
+    utilisateur.value = await appelerApi<Utilisateur>('/auth/connexion', {
+      methode: 'POST',
+      corps: { email, password },
+    })
+    chargee.value = true
+    oublierJetonCsrf()
+  }
+
+  async function seDeconnecter() {
+    try {
+      await appelerApi('/auth/deconnexion', { methode: 'POST' })
+    } finally {
+      // Même si le serveur est injoignable, l'écran ne doit plus se croire connecté.
+      utilisateur.value = null
+      oublierJetonCsrf()
+    }
+  }
+
+  return { utilisateur, chargee, charger, sInscrire, seConnecter, seDeconnecter }
+})
