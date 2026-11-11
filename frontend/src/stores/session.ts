@@ -8,6 +8,7 @@ export type Utilisateur = {
   email: string
   pseudo: string
   est_admin: boolean
+  email_verifie: boolean
   inscrit_le: string
 }
 
@@ -26,6 +27,25 @@ export const useSessionStore = defineStore('session', () => {
       utilisateur.value = null
     }
     chargee.value = true
+  }
+
+  // Redemande au serveur qui est connecté (par exemple après la vérification de l'e-mail).
+  async function rafraichir() {
+    try {
+      utilisateur.value = await appelerApi<Utilisateur>('/auth/moi')
+    } catch {
+      utilisateur.value = null
+    }
+  }
+
+  async function renvoyerVerification() {
+    await appelerApi('/auth/verification/envoyer', { methode: 'POST' })
+  }
+
+  // Valide l'adresse e-mail avec le jeton du lien reçu. Lance une erreur si le lien est invalide ou expiré.
+  async function confirmerEmail(jeton: string) {
+    await appelerApi('/auth/verification/confirmer', { methode: 'POST', corps: { jeton } })
+    if (utilisateur.value) await rafraichir()
   }
 
   async function sInscrire(email: string, pseudo: string, password: string) {
@@ -56,5 +76,15 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  return { utilisateur, chargee, charger, sInscrire, seConnecter, seDeconnecter }
+  return {
+    utilisateur,
+    chargee,
+    charger,
+    rafraichir,
+    renvoyerVerification,
+    confirmerEmail,
+    sInscrire,
+    seConnecter,
+    seDeconnecter,
+  }
 })

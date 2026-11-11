@@ -36,6 +36,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Mon compte', requiertConnexion: true },
   },
   {
+    path: '/verification-email',
+    name: 'verification-email',
+    component: () => import('@/views/VerificationEmailView.vue'),
+    meta: { titre: 'Vérification de l’e-mail' },
+  },
+  {
     path: '/tarifs',
     name: 'tarifs',
     component: () => import('@/views/BientotDisponibleView.vue'),

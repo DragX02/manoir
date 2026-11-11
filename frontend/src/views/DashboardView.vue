@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BandeauVerification from '@/components/compte/BandeauVerification.vue'
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,6 +11,7 @@ const session = useSessionStore()
 <template>
   <main v-if="session.utilisateur" class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
     <EnteteJoueur />
+    <BandeauVerification />
 
     <div class="flex flex-col gap-2">
       <h1 class="text-4xl font-semibold">Bienvenue, {{ session.utilisateur.pseudo }}</h1>

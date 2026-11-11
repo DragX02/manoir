@@ -11,6 +11,7 @@ const joueur: Utilisateur = {
   email: 'joueur@example.com',
   pseudo: 'Léa',
   est_admin: false,
+  email_verifie: true,
   inscrit_le: '2026-11-10T19:00:00Z',
 }
 
@@ -43,6 +44,15 @@ describe('CompteView', () => {
     simple.unmount()
     const admin = await monter({ ...joueur, est_admin: true })
     expect(admin.text()).toContain('Administrateur')
+  })
+
+  // Protège : le joueur voit si son adresse e-mail est confirmée.
+  it('indique si l’adresse e-mail est vérifiée', async () => {
+    const verifie = await monter()
+    expect(verifie.get('dl').text()).toContain('Vérifiée')
+    verifie.unmount()
+    const non = await monter({ ...joueur, email_verifie: false })
+    expect(non.get('dl').text()).toContain('Non vérifiée')
   })
 
   // Protège : on peut revenir au tableau de bord.

@@ -22,6 +22,7 @@ describe('routes', () => {
       '/inscription',
       '/dashboard',
       '/compte',
+      '/verification-email',
       '/tarifs',
       '/mentions-legales',
       '/test/themes',

@@ -11,6 +11,7 @@ const joueur: Utilisateur = {
   email: 'joueur@example.com',
   pseudo: 'Léa',
   est_admin: false,
+  email_verifie: true,
   inscrit_le: '2026-11-10T19:00:00Z',
 }
 

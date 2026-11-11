@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import BandeauVerification from '@/components/compte/BandeauVerification.vue'
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,6 +20,7 @@ const inscritLe = computed(() =>
 <template>
   <main v-if="session.utilisateur" class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
     <EnteteJoueur />
+    <BandeauVerification />
 
     <div class="flex flex-col gap-2">
       <p class="text-sm text-muted-foreground">
@@ -39,7 +41,11 @@ const inscritLe = computed(() =>
           <dt class="text-muted-foreground">Pseudo</dt>
           <dd>{{ session.utilisateur.pseudo }}</dd>
           <dt class="text-muted-foreground">Adresse e-mail</dt>
-          <dd>{{ session.utilisateur.email }}</dd>
+          <dd class="flex flex-wrap items-center gap-2">
+            {{ session.utilisateur.email }}
+            <Badge v-if="session.utilisateur.email_verifie" variant="secondary">Vérifiée</Badge>
+            <Badge v-else variant="outline">Non vérifiée</Badge>
+          </dd>
           <dt class="text-muted-foreground">Inscrit le</dt>
           <dd>{{ inscritLe }}</dd>
           <template v-if="session.utilisateur.est_admin">

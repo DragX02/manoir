@@ -10,6 +10,7 @@ const joueur = {
   email: 'joueur@example.com',
   pseudo: 'Joueur',
   est_admin: false,
+  email_verifie: true,
   inscrit_le: '2026-11-10T19:00:00Z',
 }
 
@@ -109,5 +110,41 @@ describe('store session', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('réseau')))
     await expect(session.seDeconnecter()).rejects.toThrow()
     expect(session.utilisateur).toBeNull()
+  })
+
+  // Protège : après la vérification de l'e-mail, l'écran reflète le nouvel état du compte.
+  it('rafraîchit le joueur après avoir confirmé son e-mail', async () => {
+    const appels = simulerServeur({
+      'POST /api/auth/verification/confirmer': () => reponseJson(200, { detail: 'ok' }),
+      'GET /api/auth/moi': () => reponseJson(200, joueur),
+    })
+    const session = useSessionStore()
+    session.utilisateur = { ...joueur, email_verifie: false }
+    await session.confirmerEmail('jeton')
+    expect(appels).toContain('POST /api/auth/verification/confirmer')
+    expect(session.utilisateur?.email_verifie).toBe(true)
+  })
+
+  // Protège : confirmer depuis un navigateur où personne n'est connecté ne demande pas « qui suis-je ? ».
+  it('ne rafraîchit rien quand personne n’est connecté', async () => {
+    const appels = simulerServeur({
+      'POST /api/auth/verification/confirmer': () => reponseJson(200, { detail: 'ok' }),
+    })
+    await useSessionStore().confirmerEmail('jeton')
+    expect(appels).not.toContain('GET /api/auth/moi')
+  })
+
+  it('laisse remonter l’erreur d’un lien invalide', async () => {
+    simulerServeur({
+      'POST /api/auth/verification/confirmer': () =>
+        reponseJson(400, { detail: 'Ce lien est invalide ou a expiré.' }),
+    })
+    await expect(useSessionStore().confirmerEmail('faux')).rejects.toMatchObject({ statut: 400 })
+  })
+
+  it('demande le renvoi du lien', async () => {
+    const appels = simulerServeur({ 'POST /api/auth/verification/envoyer': () => reponseJson(204) })
+    await useSessionStore().renvoyerVerification()
+    expect(appels).toContain('POST /api/auth/verification/envoyer')
   })
 })
