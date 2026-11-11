@@ -46,6 +46,13 @@ INSCRIPTIONS_PAR_IP = Limite("inscription-ip", maximum=10, duree=60 * 60)
 # Envois du lien de vérification demandés par un même compte, et depuis une même adresse IP.
 ENVOIS_VERIFICATION_PAR_COMPTE = Limite("verification-compte", maximum=3, duree=60 * 60)
 ENVOIS_VERIFICATION_PAR_IP = Limite("verification-ip", maximum=10, duree=60 * 60)
+# Demandes de lien « mot de passe oublié » depuis une même IP, et pour une même adresse e-mail.
+DEMANDES_REINITIALISATION_PAR_IP = Limite(
+    "reinitialisation-ip", maximum=10, duree=60 * 60
+)
+DEMANDES_REINITIALISATION_PAR_EMAIL = Limite(
+    "reinitialisation-email", maximum=3, duree=60 * 60
+)
 
 
 def adresse_ip(request):

@@ -1,0 +1,22 @@
+<!-- Bouton d'appel à l'action. Paramètres : lien, texte, largeur (en pixels, pour Outlook). -->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+    <td align="center" style="padding:0 0 34px 0;">
+      <!--[if mso]>
+      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ lien }}" style="height:52px;v-text-anchor:middle;width:{{ largeur }}px;" arcsize="6%" stroke="f" fillcolor="#a81c2c">
+        <w:anchorlock/>
+        <center style="color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:15px;font-weight:bold;">{{ texte }}</center>
+      </v:roundrect>
+      <![endif]-->
+      <!--[if !mso]><!-- -->
+      <table role="presentation" class="bouton" cellspacing="0" cellpadding="0" border="0" align="center">
+        <tr>
+          <td align="center" bgcolor="#a81c2c" style="background-color:#a81c2c;border-radius:3px;">
+            <a href="{{ lien }}" target="_blank" style="display:inline-block;padding:16px 40px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:bold;letter-spacing:0.5px;color:#ffffff;text-decoration:none;border-radius:3px;">{{ texte }}</a>
+          </td>
+        </tr>
+      </table>
+      <!--<![endif]-->
+    </td>
+  </tr>
+</table>

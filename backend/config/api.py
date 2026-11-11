@@ -6,6 +6,7 @@ from ninja.errors import ValidationError
 
 from accounts.api import router as router_auth
 from accounts.api_compte import router as router_compte
+from accounts.api_reinitialisation import router as router_reinitialisation
 from game.api import router as router_themes
 
 from .erreurs import corps_422
@@ -19,6 +20,7 @@ api = NinjaAPI(
 
 api.add_router("/auth/", router_auth)
 api.add_router("/auth/compte/", router_compte)
+api.add_router("/auth/", router_reinitialisation)
 api.add_router("/themes/", router_themes)
 
 MESSAGES_VALIDATION = {

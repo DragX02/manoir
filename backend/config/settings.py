@@ -159,6 +159,9 @@ NOMBRE_DE_PROXYS = int(os.environ.get("NOMBRE_DE_PROXYS", "0"))
 
 # --- Mots de passe ---
 
+# Durée de validité du lien « mot de passe oublié », en secondes (une heure).
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",

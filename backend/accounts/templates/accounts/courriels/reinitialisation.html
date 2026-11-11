@@ -1,0 +1,20 @@
+{% extends "accounts/courriels/base.html" %}
+
+{% block titre %}Réinitialise ton mot de passe{% endblock %}
+{% block apercu %}Choisis un nouveau mot de passe pour ton compte.{% endblock %}
+
+{% block contenu %}
+<p style="margin:0 0 10px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#a3121d;">
+  Mot de passe oublié
+</p>
+<h1 class="titre" style="margin:0 0 26px;font-family:Georgia,'Times New Roman',Times,serif;font-size:32px;line-height:38px;font-weight:normal;color:#140f0f;">
+  Choisis un nouveau mot de passe
+</h1>
+<p style="margin:0 0 16px;">Bonjour <strong>{{ pseudo }}</strong>,</p>
+<p style="margin:0 0 32px;">
+  Tu as demandé à réinitialiser le mot de passe de ton compte. Clique sur le bouton pour en choisir un nouveau.
+</p>
+{% include "accounts/courriels/bouton.html" with lien=lien texte="Choisir un nouveau mot de passe" largeur=340 %}
+{% include "accounts/courriels/lien_de_secours.html" with lien=lien %}
+{% include "accounts/courriels/note.html" with icone="horloge" gras="Ce lien est valable 1&nbsp;heure et ne sert qu'une fois." texte="Si tu n'as rien demandé, ignore simplement ce message&nbsp;: ton mot de passe ne change pas." %}
+{% endblock %}
