@@ -31,17 +31,20 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('gardes du routeur', () => {
   // Protège : le tableau de bord n'est pas accessible sans compte, et on y revient après la connexion.
-  it('renvoie un visiteur du tableau de bord vers la connexion, en gardant la page demandée', async () => {
-    const { routeur } = creerRouteur(false)
-    await routeur.push('/dashboard')
-    expect(routeur.currentRoute.value.name).toBe('connexion')
-    expect(routeur.currentRoute.value.query.redirection).toBe('/dashboard')
-  })
+  it.each(['/dashboard', '/compte'])(
+    'renvoie un visiteur de %s vers la connexion, en gardant la page demandée',
+    async (chemin) => {
+      const { routeur } = creerRouteur(false)
+      await routeur.push(chemin)
+      expect(routeur.currentRoute.value.name).toBe('connexion')
+      expect(routeur.currentRoute.value.query.redirection).toBe(chemin)
+    },
+  )
 
-  it('laisse un joueur connecté ouvrir le tableau de bord', async () => {
+  it.each(['/dashboard', '/compte'])('laisse un joueur connecté ouvrir %s', async (chemin) => {
     const { routeur } = creerRouteur(true)
-    await routeur.push('/dashboard')
-    expect(routeur.currentRoute.value.path).toBe('/dashboard')
+    await routeur.push(chemin)
+    expect(routeur.currentRoute.value.path).toBe(chemin)
   })
 
   // Protège : un joueur connecté n'a plus à voir la landing ni les formulaires d'accès.

@@ -30,6 +30,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Tableau de bord', requiertConnexion: true },
   },
   {
+    path: '/compte',
+    name: 'compte',
+    component: () => import('@/views/CompteView.vue'),
+    meta: { titre: 'Mon compte', requiertConnexion: true },
+  },
+  {
     path: '/tarifs',
     name: 'tarifs',
     component: () => import('@/views/BientotDisponibleView.vue'),
