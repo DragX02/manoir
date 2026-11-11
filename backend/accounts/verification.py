@@ -42,6 +42,9 @@ def lien_de_verification(user):
 
 def envoyer_verification(user):
     lien = lien_de_verification(user)
+    if settings.DEBUG:
+        # En local l'e-mail s'affiche encodé dans la console : on y met aussi le lien lisible.
+        logger.warning("Lien de vérification de %s : %s", user.email, lien)
     send_mail(
         "Confirme ton adresse e-mail · Le Manoir Valcourt",
         (
@@ -67,3 +70,22 @@ def envoyer_verification_sans_echec(user):
         )
         return False
     return True
+
+
+def prevenir_ancienne_adresse(user, ancienne_adresse):
+    """Avertit l'ancienne adresse d'un changement d'e-mail (au cas où le compte serait piraté)."""
+    try:
+        send_mail(
+            "Ton adresse e-mail a changé · Le Manoir Valcourt",
+            (
+                f"Bonjour {user.pseudo},\n\n"
+                f"L'adresse e-mail de ton compte est maintenant {user.email}.\n"
+                "Si ce n'est pas toi, change vite ton mot de passe et contacte-nous.\n"
+            ),
+            settings.DEFAULT_FROM_EMAIL,
+            [ancienne_adresse],
+        )
+    except Exception:
+        logger.exception(
+            "Avis de changement d'e-mail impossible pour l'utilisateur %s", user.pk
+        )

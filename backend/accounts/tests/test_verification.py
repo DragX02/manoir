@@ -241,3 +241,18 @@ def test_le_compte_connecte_indique_si_l_email_est_verifie(client, joueur):
 def test_un_superutilisateur_cree_en_ligne_de_commande_est_verifie():
     admin = User.objects.create_superuser("admin@example.com", "Admin", MOT_DE_PASSE)
     assert admin.email_verifie is True
+
+
+# Protège : en local, le lien est affiché lisiblement (l'e-mail de la console est encodé).
+def test_en_mode_debogage_le_lien_est_ecrit_dans_les_logs(joueur, settings, caplog):
+    settings.DEBUG = True
+    envoyer_verification_sans_echec(joueur)
+    assert "/verification-email?jeton=" in caplog.text
+
+
+def test_hors_mode_debogage_le_lien_n_est_pas_ecrit_dans_les_logs(
+    joueur, settings, caplog
+):
+    settings.DEBUG = False
+    envoyer_verification_sans_echec(joueur)
+    assert "jeton=" not in caplog.text
