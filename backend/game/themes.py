@@ -1,3 +1,5 @@
+from typing import Literal
+
 from django.conf import settings
 from django.db import IntegrityError
 from django.db.models import Q
@@ -5,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .ia import generer_json, verifier_quota
 from .models import Theme
+from .palette import PaletteIA, verifier_palette
 
 SYSTEME = """Tu es le scénariste d'un escape game web en français, dans un univers dark fantasy gore peuplé de vampires.
 Tu inventes le thème d'une partie : un lieu maudit, son histoire et le vampire qui y règne.
@@ -23,7 +26,13 @@ Renvoie un objet JSON avec exactement ces clés :
 - "description" : 3 à 5 phrases courtes, ce qui s'est passé ici et pourquoi le joueur y est enfermé ;
 - "ambiance" : 2 phrases sur les sons, les odeurs et la lumière ;
 - "lieux" : 4 à 6 pièces du lieu, quelques mots chacune ;
-- "antagoniste" : le nom et le titre du vampire qui règne ici, 80 caractères maximum."""
+- "antagoniste" : le nom et le titre du vampire qui règne ici, 80 caractères maximum ;
+- "palette" : les couleurs du décor, chacune au format "#rrggbb" :
+  "fond" (très sombre, presque noir), "panneau" (un peu plus clair que le fond),
+  "sol" et "sol2" (deux teintes proches pour le damier du sol), "mur" (plus clair que le sol),
+  "accent" (la couleur forte du thème, pour les boutons), "sur_accent" (le texte posé sur l'accent),
+  "lueur" (la lumière du lieu : flamme, poison, givre…), "texte" (très clair, lisible sur le fond) ;
+- "effet" : l'ambiance visuelle, exactement "bougies", "brume" ou "givre"."""
 
 
 class ThemeIA(BaseModel):
@@ -35,6 +44,8 @@ class ThemeIA(BaseModel):
     ambiance: str = Field(min_length=20, max_length=800)
     lieux: list[str] = Field(min_length=3, max_length=8)
     antagoniste: str = Field(min_length=3, max_length=80)
+    palette: PaletteIA
+    effet: Literal["bougies", "brume", "givre"]
 
 
 def nettoyer(texte):
@@ -48,7 +59,7 @@ def verifier_theme(theme):
         problemes.append("chaque lieu doit faire entre 2 et 60 caractères")
     if len(set(lieux)) != len(lieux):
         problemes.append("les lieux doivent être tous différents")
-    return problemes
+    return problemes + verifier_palette(theme.palette.model_dump())
 
 
 def chercher(idee):
@@ -87,6 +98,11 @@ def obtenir_ou_generer(utilisateur, idee=""):
             ambiance=resultat.ambiance.strip(),
             lieux=[nettoyer(lieu) for lieu in resultat.lieux][:6],
             antagoniste=nettoyer(resultat.antagoniste),
+            palette={
+                cle: valeur.lower()
+                for cle, valeur in resultat.palette.model_dump().items()
+            },
+            effet=resultat.effet,
             modele=settings.IA_MODELE_THEME,
             cree_par=utilisateur,
         )

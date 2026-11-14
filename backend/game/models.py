@@ -11,6 +11,8 @@ class Theme(models.Model):
     ambiance = models.TextField()
     lieux = models.JSONField(default=list)
     antagoniste = models.CharField(max_length=80)
+    palette = models.JSONField(default=dict, blank=True)
+    effet = models.CharField(max_length=20, default="bougies")
     modele = models.CharField("modèle IA", max_length=80, blank=True)
     cree_par = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -57,3 +59,22 @@ class AppelIA(models.Model):
 
     def __str__(self):
         return f"{self.usage} · {self.modele}"
+
+
+class Partie(models.Model):
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="parties"
+    )
+    theme = models.ForeignKey(Theme, on_delete=models.PROTECT, related_name="parties")
+    types = models.JSONField("types d'énigmes", default=list)
+    niveau = models.PositiveSmallIntegerField(default=1)
+    reussites = models.PositiveSmallIntegerField(
+        "énigmes réussies au niveau", default=0
+    )
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.joueur} · {self.theme} · niveau {self.niveau}"

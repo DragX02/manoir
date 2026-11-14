@@ -6,6 +6,7 @@ from ninja.errors import ValidationError
 
 from accounts.api import router as router_auth
 from game.api import router as router_themes
+from game.api import router_enigmes, router_parties
 
 from .erreurs import corps_422
 
@@ -18,6 +19,8 @@ api = NinjaAPI(
 
 api.add_router("/auth/", router_auth)
 api.add_router("/themes/", router_themes)
+api.add_router("/enigmes/", router_enigmes)
+api.add_router("/parties/", router_parties)
 
 MESSAGES_VALIDATION = {
     "missing": "Ce champ est obligatoire.",

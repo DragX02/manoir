@@ -37,6 +37,18 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/TestThemesView.vue'),
     meta: { titre: 'Test des thèmes' },
   },
+  {
+    path: '/partie/nouvelle',
+    name: 'nouvelle-partie',
+    component: () => import('@/views/NouvellePartieView.vue'),
+    meta: { titre: 'Nouvelle partie' },
+  },
+  {
+    path: '/partie/:id',
+    name: 'partie',
+    component: () => import('@/views/BientotDisponibleView.vue'),
+    meta: { titre: 'Partie' },
+  },
 ]
 
 const router = createRouter({
