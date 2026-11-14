@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AppelIA, Partie, Theme
+from .models import AppelIA, EnigmeStockee, Partie, Resolution, Theme
 
 
 @admin.register(Theme)
@@ -36,5 +36,26 @@ class AppelIAAdmin(admin.ModelAdmin):
 
 @admin.register(Partie)
 class PartieAdmin(admin.ModelAdmin):
-    list_display = ("cree_le", "joueur", "theme", "niveau", "reussites")
-    list_filter = ("niveau",)
+    list_display = (
+        "cree_le",
+        "joueur",
+        "theme",
+        "niveau",
+        "reussies_niveau",
+        "points",
+        "erreurs",
+        "statut",
+    )
+    list_filter = ("statut", "niveau")
+
+
+@admin.register(EnigmeStockee)
+class EnigmeStockeeAdmin(admin.ModelAdmin):
+    list_display = ("cree_le", "theme", "niveau", "type", "titre", "modele")
+    list_filter = ("type", "niveau", "theme")
+    search_fields = ("titre", "mise_en_scene")
+
+
+@admin.register(Resolution)
+class ResolutionAdmin(admin.ModelAdmin):
+    list_display = ("resolue_le", "partie", "enigme", "niveau", "points", "indices")

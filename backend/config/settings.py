@@ -172,3 +172,7 @@ IA_MODELE_THEME = os.environ.get(
 )
 IA_DELAI_SECONDES = float(os.environ.get("IA_DELAI_SECONDES", "60"))
 IA_QUOTA_JOUR = int(os.environ.get("IA_QUOTA_JOUR", "30"))
+IA_MODELE_ENIGME = os.environ.get("IA_MODELE_ENIGME", IA_MODELE_THEME)
+ENIGMES_PAR_NIVEAU = int(os.environ.get("ENIGMES_PAR_NIVEAU", "4"))
+ENIGMES_AVANCE = int(os.environ.get("ENIGMES_AVANCE", "3"))
+ENIGMES_AVANCE_SUIVANT = int(os.environ.get("ENIGMES_AVANCE_SUIVANT", "2"))

@@ -5,7 +5,8 @@ from ninja import Router, Schema, Status
 from ninja.security import django_auth
 from pydantic import Field
 
-from .enigmes import CATEGORIES, TYPES_CONNUS, nettoyer_types
+from .enigmes import stock
+from .enigmes.catalogue import CATEGORIES, TYPES_CONNUS
 from .ia import ErreurIA
 from .models import Partie, Theme
 from .palette import PALETTE_DEFAUT, palette_valide
@@ -95,17 +96,34 @@ class NouvellePartieSchema(Schema):
     types: list[str] = Field(min_length=1, max_length=len(TYPES_CONNUS))
 
 
-class PartieSchema(Schema):
-    id: int
-    theme: ThemeSchema
-    types: list[str]
-    niveau: int
-    reussites: int
-    cree_le: datetime
+class ReponseSchema(Schema):
+    reponse: dict
 
 
 class ErreurSchema(Schema):
     detail: str
+
+
+ERREURS_PARTIE = {
+    frozenset({400, 404}): ErreurSchema,
+    frozenset({402, 422, 503, 504}): ErreurIASchema,
+}
+
+
+def erreur_ia(erreur):
+    return Status(
+        STATUTS[erreur.categorie],
+        {"detail": str(erreur), "categorie": erreur.categorie},
+    )
+
+
+def partie_de(request, partie_id):
+    return get_object_or_404(
+        Partie.objects.select_related("theme", "courante"),
+        id=partie_id,
+        joueur=request.user,
+        statut=Partie.EN_COURS,
+    )
 
 
 @router_enigmes.get("/types", response=list[CategorieSchema])
@@ -113,20 +131,45 @@ def types_enigmes(request):
     return CATEGORIES
 
 
-@router_parties.post(
-    "", response={201: PartieSchema, 404: ErreurSchema, 422: ErreurSchema}
-)
+@router_parties.post("", response={201: dict, **ERREURS_PARTIE})
 def creer_partie(request, donnees: NouvellePartieSchema):
     theme = Theme.objects.filter(id=donnees.theme_id).first()
     if not theme:
         return Status(404, {"detail": "Ce thème n'existe pas."})
-    types = nettoyer_types(donnees.types)
-    if len(types) != len(set(donnees.types)):
-        return Status(422, {"detail": "Un type d'énigme demandé n'existe pas."})
-    partie = Partie.objects.create(joueur=request.user, theme=theme, types=types)
-    return Status(201, partie)
+    if any(type_ not in TYPES_CONNUS for type_ in donnees.types):
+        return Status(400, {"detail": "Un type d'énigme demandé n'existe pas."})
+    try:
+        partie = stock.demarrer(request.user, theme, donnees.types)
+    except ErreurIA as erreur:
+        return erreur_ia(erreur)
+    return Status(201, stock.vue(partie))
 
 
-@router_parties.get("/{partie_id}", response=PartieSchema)
-def detail_partie(request, partie_id: int):
-    return get_object_or_404(Partie, id=partie_id, joueur=request.user)
+@router_parties.get("/{partie_id}", response={200: dict, **ERREURS_PARTIE})
+def reprendre(request, partie_id: int):
+    partie = partie_de(request, partie_id)
+    try:
+        stock.assurer_courante(partie)
+    except ErreurIA as erreur:
+        return erreur_ia(erreur)
+    return stock.vue(partie)
+
+
+@router_parties.post("/{partie_id}/indice", response={200: dict, **ERREURS_PARTIE})
+def indice(request, partie_id: int):
+    partie = partie_de(request, partie_id)
+    try:
+        stock.assurer_courante(partie)
+    except ErreurIA as erreur:
+        return erreur_ia(erreur)
+    stock.indice(partie)
+    return stock.vue(partie)
+
+
+@router_parties.post("/{partie_id}/reponse", response={200: dict, **ERREURS_PARTIE})
+def repondre(request, partie_id: int, donnees: ReponseSchema):
+    partie = partie_de(request, partie_id)
+    try:
+        return stock.repondre(partie, donnees.reponse)
+    except ErreurIA as erreur:
+        return erreur_ia(erreur)
