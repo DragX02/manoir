@@ -61,11 +61,15 @@ def verifier_quota(utilisateur):
 
 def simplifier(schema):
     if isinstance(schema, dict):
-        return {
-            cle: simplifier(valeur)
-            for cle, valeur in schema.items()
-            if cle not in CLES_RETIREES
-        }
+        resultat = {}
+        for cle, valeur in schema.items():
+            if cle == "properties" and isinstance(valeur, dict):
+                # Les clés de « properties » sont des noms de champs (ex. un champ
+                # « description ») : on les garde toutes, on ne simplifie que leur contenu.
+                resultat[cle] = {nom: simplifier(champ) for nom, champ in valeur.items()}
+            elif cle not in CLES_RETIREES:
+                resultat[cle] = simplifier(valeur)
+        return resultat
     if isinstance(schema, list):
         return [simplifier(valeur) for valeur in schema]
     return schema

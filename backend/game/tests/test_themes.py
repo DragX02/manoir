@@ -265,3 +265,13 @@ def test_lieux_en_trop_limites_a_six(client, ia_factice):
     ia_factice(reponse(theme_json(lieux=lieux)))
     demander(client, "crypte")
     assert len(Theme.objects.get().lieux) == 6
+
+
+def test_le_schema_envoye_a_l_ia_garde_tous_les_champs():
+    from game.ia import format_reponse
+    from game.themes import ThemeIA
+
+    schema = format_reponse(ThemeIA, strict=True)["json_schema"]["schema"]
+    assert set(schema["properties"]) == set(schema["required"])
+    assert "description" in schema["properties"]
+    assert "maxLength" not in schema["properties"]["nom"]
