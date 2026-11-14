@@ -20,9 +20,9 @@ Thèmes qui existent déjà, à ne pas refaire : {existants}
 Renvoie un objet JSON avec exactement ces clés :
 - "nom" : le nom du lieu, 60 caractères maximum ;
 - "accroche" : une phrase qui donne envie d'entrer, 160 caractères maximum ;
-- "description" : 3 à 5 phrases, ce qui s'est passé ici et pourquoi le joueur y est enfermé ;
+- "description" : 3 à 5 phrases courtes, ce qui s'est passé ici et pourquoi le joueur y est enfermé ;
 - "ambiance" : 2 phrases sur les sons, les odeurs et la lumière ;
-- "lieux" : 4 à 6 pièces du lieu, 40 caractères maximum chacune ;
+- "lieux" : 4 à 6 pièces du lieu, quelques mots chacune ;
 - "antagoniste" : le nom et le titre du vampire qui règne ici, 80 caractères maximum."""
 
 
@@ -31,9 +31,9 @@ class ThemeIA(BaseModel):
 
     nom: str = Field(min_length=3, max_length=60)
     accroche: str = Field(min_length=10, max_length=160)
-    description: str = Field(min_length=40, max_length=900)
-    ambiance: str = Field(min_length=20, max_length=400)
-    lieux: list[str] = Field(min_length=4, max_length=6)
+    description: str = Field(min_length=40, max_length=1500)
+    ambiance: str = Field(min_length=20, max_length=800)
+    lieux: list[str] = Field(min_length=3, max_length=8)
     antagoniste: str = Field(min_length=3, max_length=80)
 
 
@@ -44,8 +44,8 @@ def nettoyer(texte):
 def verifier_theme(theme):
     problemes = []
     lieux = [nettoyer(lieu).lower() for lieu in theme.lieux]
-    if any(not 2 <= len(lieu) <= 40 for lieu in lieux):
-        problemes.append("chaque lieu doit faire entre 2 et 40 caractères")
+    if any(not 2 <= len(lieu) <= 60 for lieu in lieux):
+        problemes.append("chaque lieu doit faire entre 2 et 60 caractères")
     if len(set(lieux)) != len(lieux):
         problemes.append("les lieux doivent être tous différents")
     return problemes
@@ -70,11 +70,11 @@ def obtenir_ou_generer(utilisateur, idee=""):
         CONSIGNE.format(idee=idee or "aucune, surprends-moi", existants=existants),
         "theme",
         settings.IA_MODELE_THEME,
-        900,
+        4000,
         utilisateur,
         verifier_theme,
     )
-    nom = nettoyer(resultat.nom)
+    nom = nettoyer(resultat.nom)[:60]
     deja = Theme.objects.filter(nom__iexact=nom).first()
     if deja:
         return deja, False
@@ -85,7 +85,7 @@ def obtenir_ou_generer(utilisateur, idee=""):
             accroche=nettoyer(resultat.accroche),
             description=resultat.description.strip(),
             ambiance=resultat.ambiance.strip(),
-            lieux=[nettoyer(lieu) for lieu in resultat.lieux],
+            lieux=[nettoyer(lieu) for lieu in resultat.lieux][:6],
             antagoniste=nettoyer(resultat.antagoniste),
             modele=settings.IA_MODELE_THEME,
             cree_par=utilisateur,
