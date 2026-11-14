@@ -237,3 +237,31 @@ def test_connexion_obligatoire():
         ).status_code
         == 401
     )
+
+
+def test_json_entoure_de_texte_accepte(client, ia_factice):
+    ia_factice(reponse("Voici le thème :\n```json\n" + theme_json() + "\n```"))
+    r = demander(client, "crypte")
+    assert r.status_code == 201
+
+
+def test_reponse_rejetee_notee_dans_le_journal(client, ia_factice):
+    ia_factice(reponse("{}"), reponse(theme_json()))
+    r = demander(client, "crypte")
+    assert r.status_code == 201
+    premier, second = AppelIA.objects.order_by("id")
+    assert not premier.succes and premier.erreur == "rejet"
+    assert second.succes and second.erreur == ""
+
+
+def test_reponse_coupee_notee_dans_le_journal(client, ia_factice):
+    ia_factice(reponse(theme_json(), fin="length"))
+    demander(client, "crypte")
+    assert AppelIA.objects.get().erreur == "coupee"
+
+
+def test_lieux_en_trop_limites_a_six(client, ia_factice):
+    lieux = [f"Salle numéro {i}" for i in range(8)]
+    ia_factice(reponse(theme_json(lieux=lieux)))
+    demander(client, "crypte")
+    assert len(Theme.objects.get().lieux) == 6

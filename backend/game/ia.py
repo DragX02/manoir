@@ -1,3 +1,4 @@
+import logging
 import time
 from datetime import timedelta
 from decimal import Decimal
@@ -10,6 +11,8 @@ from pydantic import ValidationError
 from .models import AppelIA
 
 URL_OPENROUTER = "https://openrouter.ai/api/v1"
+
+journal_ia = logging.getLogger("game.ia")
 
 MESSAGES = {
     "delai": "L'IA met trop de temps à répondre. Réessaie.",
@@ -81,6 +84,14 @@ def format_reponse(schema, strict):
     }
 
 
+def extraire_json(texte):
+    debut = texte.find("{")
+    fin = texte.rfind("}")
+    if debut == -1 or fin < debut:
+        return texte
+    return texte[debut : fin + 1]
+
+
 def categorie_de(erreur):
     if isinstance(erreur, APITimeoutError):
         return "delai"
@@ -123,12 +134,13 @@ def appeler(client, messages, schema, strict, usage, modele, max_jetons, utilisa
         journal.cout = Decimal(str((reponse.usage.model_extra or {}).get("cost") or 0))
     choix = reponse.choices[0]
     if choix.finish_reason == "length":
-        journal.erreur = "inexploitable"
+        journal.erreur = "coupee"
         journal.save()
+        journal_ia.warning("Réponse coupée (%s jetons max) pour %s", max_jetons, usage)
         raise ErreurIA("inexploitable")
     journal.succes = True
     journal.save()
-    return choix.message.content or ""
+    return choix.message.content or "", journal
 
 
 def generer_json(
@@ -152,16 +164,16 @@ def generer_json(
     strict = True
     for _ in range(essais):
         try:
-            texte = appeler(
+            texte, journal = appeler(
                 client, messages, schema, strict, usage, modele, max_jetons, utilisateur
             )
         except FormatRefuse:
             strict = False
-            texte = appeler(
+            texte, journal = appeler(
                 client, messages, schema, strict, usage, modele, max_jetons, utilisateur
             )
         try:
-            objet = schema.model_validate_json(texte)
+            objet = schema.model_validate_json(extraire_json(texte))
             problemes = verifier(objet) if verifier else []
         except ValidationError as erreur:
             problemes = [
@@ -169,6 +181,10 @@ def generer_json(
             ]
         if not problemes:
             return objet
+        journal.succes = False
+        journal.erreur = "rejet"
+        journal.save()
+        journal_ia.warning("Réponse rejetée pour %s : %s", usage, " | ".join(problemes))
         messages += [
             {"role": "assistant", "content": texte},
             {
