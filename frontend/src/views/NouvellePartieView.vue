@@ -194,7 +194,7 @@ onMounted(charger)
             class="h-12 rounded-md bg-(--p-accent) px-7 font-semibold text-(--p-sur-accent) disabled:opacity-50"
             @click="lancer"
           >
-            {{ lancement ? 'Ouverture du manoir…' : 'Lancer la partie' }}
+            {{ lancement ? 'L’IA prépare la première énigme…' : 'Lancer la partie' }}
           </button>
         </div>
       </footer>

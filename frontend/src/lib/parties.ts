@@ -1,5 +1,6 @@
+import type { VuePartie } from '@/enigmes/partie'
+
 import { appelerApi } from './api'
-import type { Theme } from './themes'
 
 export type TypeEnigme = {
   id: string
@@ -13,21 +14,12 @@ export type CategorieEnigmes = {
   types: TypeEnigme[]
 }
 
-export type Partie = {
-  id: number
-  theme: Theme
-  types: string[]
-  niveau: number
-  reussites: number
-  cree_le: string
-}
-
 export function listerTypesEnigmes() {
   return appelerApi<CategorieEnigmes[]>('/enigmes/types')
 }
 
 export function creerPartie(themeId: number, types: string[]) {
-  return appelerApi<Partie>('/parties/', {
+  return appelerApi<VuePartie>('/parties/', {
     methode: 'POST',
     corps: { theme_id: themeId, types },
   })

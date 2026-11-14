@@ -135,8 +135,8 @@ describe('NouvellePartieView', () => {
 
   it('crée la partie avec le thème et les types cochés', async () => {
     const corps = serveurNormal({
-      'POST /api/parties/': () =>
-        reponse(201, { id: 7, theme: crypte, types: ['objet_cache', 'balance'], niveau: 1 }),
+      'POST /api/parties/': () => reponse(201, { id: 7, theme: crypte.nom, niveau: 1 }),
+      'GET /api/parties/7': () => reponse(404, { detail: 'Not Found' }),
     })
     const { wrapper, routeur } = await monter()
     await cases(wrapper)[1]!.setValue(false)
