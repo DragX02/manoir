@@ -22,6 +22,8 @@ describe('routes', () => {
       '/tarifs',
       '/mentions-legales',
       '/test/themes',
+      '/partie/nouvelle',
+      '/partie/:id',
     ])
   })
 

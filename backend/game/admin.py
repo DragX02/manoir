@@ -1,11 +1,19 @@
 from django.contrib import admin
 
-from .models import AppelIA, Theme
+from .models import AppelIA, Partie, Theme
 
 
 @admin.register(Theme)
 class ThemeAdmin(admin.ModelAdmin):
-    list_display = ("nom", "idee", "antagoniste", "modele", "cree_par", "cree_le")
+    list_display = (
+        "nom",
+        "idee",
+        "antagoniste",
+        "effet",
+        "modele",
+        "cree_par",
+        "cree_le",
+    )
     search_fields = ("nom", "idee")
 
 
@@ -24,3 +32,9 @@ class AppelIAAdmin(admin.ModelAdmin):
         "erreur",
     )
     list_filter = ("usage", "succes", "erreur", "modele")
+
+
+@admin.register(Partie)
+class PartieAdmin(admin.ModelAdmin):
+    list_display = ("cree_le", "joueur", "theme", "niveau", "reussites")
+    list_filter = ("niveau",)

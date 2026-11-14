@@ -28,6 +28,7 @@ CLES_RETIREES = {
     "maxItems",
     "minItems",
     "description",
+    "pattern",
 }
 
 
@@ -66,7 +67,9 @@ def simplifier(schema):
             if cle == "properties" and isinstance(valeur, dict):
                 # Les clés de « properties » sont des noms de champs (ex. un champ
                 # « description ») : on les garde toutes, on ne simplifie que leur contenu.
-                resultat[cle] = {nom: simplifier(champ) for nom, champ in valeur.items()}
+                resultat[cle] = {
+                    nom: simplifier(champ) for nom, champ in valeur.items()
+                }
             elif cle not in CLES_RETIREES:
                 resultat[cle] = simplifier(valeur)
         return resultat
