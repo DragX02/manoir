@@ -42,10 +42,38 @@ class FormatRefuse(Exception):
     pass
 
 
-def creer_client():
+OLLAMA = "ollama"
+OPENROUTER = "openrouter"
+
+
+def url_ollama(url):
+    # On accepte « http://ollama:11434 » comme « http://ollama:11434/v1 ».
+    url = url.rstrip("/")
+    return url if url.endswith("/v1") else f"{url}/v1"
+
+
+def entetes_ollama():
+    # Identifiants du proxy placé devant Ollama (par défaut, un service token Cloudflare Access).
+    entetes = {}
+    if settings.OLLAMA_CLIENT_ID:
+        entetes[settings.OLLAMA_ENTETE_ID] = settings.OLLAMA_CLIENT_ID
+    if settings.OLLAMA_CLIENT_SECRET:
+        entetes[settings.OLLAMA_ENTETE_SECRET] = settings.OLLAMA_CLIENT_SECRET
+    return entetes
+
+
+def creer_client(fournisseur=OPENROUTER):
+    entetes = None
+    if fournisseur == OLLAMA:
+        # Ollama expose une API compatible OpenAI ; la clé est exigée par le SDK mais ignorée.
+        url, cle = url_ollama(settings.OLLAMA_URL), "ollama"
+        entetes = entetes_ollama() or None
+    else:
+        url, cle = URL_OPENROUTER, settings.OPENROUTER_API_KEY
     return OpenAI(
-        base_url=URL_OPENROUTER,
-        api_key=settings.OPENROUTER_API_KEY,
+        base_url=url,
+        api_key=cle,
+        default_headers=entetes,
         timeout=settings.IA_DELAI_SECONDES,
         max_retries=0,
     )
@@ -107,9 +135,25 @@ def categorie_de(erreur):
     return "panne"
 
 
-def appeler(client, messages, schema, strict, usage, modele, max_jetons, utilisateur):
+def appeler(
+    client,
+    messages,
+    schema,
+    strict,
+    usage,
+    modele,
+    max_jetons,
+    utilisateur,
+    fournisseur=OPENROUTER,
+):
     journal = AppelIA(utilisateur=utilisateur, usage=usage, modele=modele)
     debut = time.monotonic()
+    extra = {}
+    if fournisseur == OPENROUTER:
+        extra["extra_body"] = {
+            "usage": {"include": True},
+            "provider": {"data_collection": "deny", "require_parameters": True},
+        }
     try:
         reponse = client.chat.completions.create(
             model=modele,
@@ -117,10 +161,7 @@ def appeler(client, messages, schema, strict, usage, modele, max_jetons, utilisa
             response_format=format_reponse(schema, strict),
             max_tokens=max_jetons,
             temperature=0.9,
-            extra_body={
-                "usage": {"include": True},
-                "provider": {"data_collection": "deny", "require_parameters": True},
-            },
+            **extra,
         )
     except APIStatusError as erreur:
         if strict and erreur.status_code in (400, 404):
@@ -160,10 +201,11 @@ def generer_json(
     utilisateur=None,
     verifier=None,
     essais=3,
+    fournisseur=OPENROUTER,
 ):
-    if not settings.OPENROUTER_API_KEY:
+    if fournisseur == OPENROUTER and not settings.OPENROUTER_API_KEY:
         raise ErreurIA("panne")
-    client = creer_client()
+    client = creer_client(fournisseur)
     messages = [
         {"role": "system", "content": systeme},
         {"role": "user", "content": consigne},
@@ -172,12 +214,28 @@ def generer_json(
     for _ in range(essais):
         try:
             texte, journal = appeler(
-                client, messages, schema, strict, usage, modele, max_jetons, utilisateur
+                client,
+                messages,
+                schema,
+                strict,
+                usage,
+                modele,
+                max_jetons,
+                utilisateur,
+                fournisseur,
             )
         except FormatRefuse:
             strict = False
             texte, journal = appeler(
-                client, messages, schema, strict, usage, modele, max_jetons, utilisateur
+                client,
+                messages,
+                schema,
+                strict,
+                usage,
+                modele,
+                max_jetons,
+                utilisateur,
+                fournisseur,
             )
         try:
             objet = schema.model_validate_json(extraire_json(texte))

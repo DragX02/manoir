@@ -167,12 +167,42 @@ MAILERS = {
 
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-IA_MODELE_THEME = os.environ.get(
-    "IA_MODELE_THEME", "deepseek/deepseek-v4.1-flash-1017"
-)
+IA_MODELE_THEME = os.environ.get("IA_MODELE_THEME", "deepseek/deepseek-v4.1-flash-1017")
 IA_DELAI_SECONDES = float(os.environ.get("IA_DELAI_SECONDES", "60"))
 IA_QUOTA_JOUR = int(os.environ.get("IA_QUOTA_JOUR", "30"))
-IA_MODELE_ENIGME = os.environ.get("IA_MODELE_ENIGME", IA_MODELE_THEME)
+
+
+def separer_modele(valeur, fournisseur):
+    """« ollama:ministral-3:3b » -> ("ollama", "ministral-3:3b") ; sans préfixe, garde le fournisseur."""
+    prefixe, _, reste = valeur.partition(":")
+    if prefixe.lower() in ("ollama", "openrouter") and reste:
+        return prefixe.lower(), reste
+    return fournisseur, valeur
+
+
+# Fournisseur des énigmes : « ollama » (local, gratuit, sans quota) ou « openrouter ».
+# Le modèle peut porter son fournisseur en préfixe : « ollama:ministral-3:3b ».
+IA_FOURNISSEUR_ENIGME, IA_MODELE_ENIGME = separer_modele(
+    os.environ.get("IA_MODELE_ENIGME") or os.environ.get("IA_MODELE_RAPIDE") or "",
+    os.environ.get("IA_FOURNISSEUR_ENIGME", "ollama").lower(),
+)
+if not IA_MODELE_ENIGME:
+    IA_MODELE_ENIGME = (
+        "ministral-3:latest" if IA_FOURNISSEUR_ENIGME == "ollama" else IA_MODELE_THEME
+    )
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434/v1")
+# Identifiants du proxy devant Ollama (ex. Cloudflare Access). Vides = aucun en-tête envoyé.
+OLLAMA_CLIENT_ID = os.environ.get("OLLAMA_CF_ID", "")
+OLLAMA_CLIENT_SECRET = os.environ.get("OLLAMA_CF_SECRET", "")
+OLLAMA_ENTETE_ID = os.environ.get("OLLAMA_ENTETE_ID", "CF-Access-Client-Id")
+OLLAMA_ENTETE_SECRET = os.environ.get("OLLAMA_ENTETE_SECRET", "CF-Access-Client-Secret")
+# Génère les énigmes suivantes dans un fil d'arrière-plan pendant que le joueur résout.
+ENIGMES_GENERATION_FOND = os.environ.get("ENIGMES_GENERATION_FOND", "True").lower() in (
+    "1",
+    "true",
+    "yes",
+    "oui",
+)
 ENIGMES_PAR_NIVEAU = int(os.environ.get("ENIGMES_PAR_NIVEAU", "4"))
 ENIGMES_AVANCE = int(os.environ.get("ENIGMES_AVANCE", "3"))
 ENIGMES_AVANCE_SUIVANT = int(os.environ.get("ENIGMES_AVANCE_SUIVANT", "2"))

@@ -17,8 +17,9 @@ Accroche du thème : {accroche}
 Vampire qui règne ici : {antagoniste}
 Pièces du lieu : {lieux}
 
-Énigme n° {numero}, niveau {niveau} : {nom_type}.
+Énigme n° {numero}, niveau {niveau} sur 10 : {nom_type}.
 Ce que le jeu a préparé : {resume}
+Difficulté : {difficulte}
 {consigne_noms}
 Écris :
 - titre : moins de 6 mots ;
@@ -78,6 +79,14 @@ def verifier_habillage(enigme):
     return verifier
 
 
+def difficulte(niveau):
+    if niveau <= 3:
+        return "débutant, les indices peuvent guider franchement le joueur."
+    if niveau <= 6:
+        return "confirmé, les indices restent utiles mais demandent réflexion."
+    return "expert, les indices sont subtils et allusifs, jamais évidents."
+
+
 def habiller(enigme, theme, numero, utilisateur=None):
     mecanique = MECANIQUES[enigme.type]
     if enigme.noms:
@@ -94,6 +103,7 @@ def habiller(enigme, theme, numero, utilisateur=None):
         nom_type=mecanique.nom,
         resume=enigme.resume_ia,
         consigne_noms=consigne_noms,
+        difficulte=difficulte(enigme.niveau),
     )
     resultat = generer_json(
         HabillageIA,
@@ -104,6 +114,7 @@ def habiller(enigme, theme, numero, utilisateur=None):
         3000,
         utilisateur,
         verifier_habillage(enigme),
+        fournisseur=settings.IA_FOURNISSEUR_ENIGME,
     )
     return {
         "titre": raccourcir(resultat.titre, 60),

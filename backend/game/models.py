@@ -67,6 +67,8 @@ class EnigmeStockee(models.Model):
     niveau = models.PositiveSmallIntegerField()
     donnees = models.JSONField()
     solution = models.JSONField()
+    # Hachage du type et des données : deux énigmes identiques ont la même empreinte.
+    empreinte = models.CharField(max_length=64, blank=True, db_index=True)
     titre = models.CharField(max_length=60)
     mise_en_scene = models.TextField()
     noms = models.JSONField(default=list)
