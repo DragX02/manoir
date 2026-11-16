@@ -186,6 +186,7 @@ def test_worker_ignore_les_parties_terminees(joueur, theme, fausse_ia):
 
 
 def test_quota_donne_une_erreur_credit(joueur, theme, fausse_ia, settings):
+    settings.IA_FOURNISSEUR_ENIGME = "openrouter"
     settings.IA_QUOTA_JOUR = 0
     with pytest.raises(ia.ErreurIA) as erreur:
         stock.demarrer(joueur, theme, ["suite"])
@@ -279,7 +280,7 @@ def test_habillage_par_l_ia(joueur, theme, monkeypatch, settings):
     faux = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=create))
     )
-    monkeypatch.setattr(ia, "creer_client", lambda: faux)
+    monkeypatch.setattr(ia, "creer_client", lambda *_: faux)
     texte = habillage.habiller(enigme, theme, 1, joueur)
     assert texte["noms"] == noms
     assert "La Crypte" in appels[0]["messages"][1]["content"]
@@ -320,3 +321,142 @@ def test_palette_trop_claire_refusee():
     problemes = verifier_palette(palette)
     assert any("fond doit rester très sombre" in p for p in problemes)
     assert any("texte sur fond" in p for p in problemes)
+
+
+def test_ollama_sans_quota(joueur, theme, fausse_ia, settings):
+    settings.IA_FOURNISSEUR_ENIGME = "ollama"
+    settings.IA_QUOTA_JOUR = 0
+    partie = stock.demarrer(joueur, theme, ["suite"])
+    assert partie.courante is not None
+
+
+def test_deux_fois_la_meme_enigme_jamais_stockee(joueur, theme, fausse_ia, monkeypatch):
+    graines = iter([1, 1, 1, 2])
+    monkeypatch.setattr(stock.random, "randrange", lambda _: next(graines))
+    a = stock.fabriquer(theme, "suite", 1)
+    b = stock.fabriquer(theme, "suite", 1)
+    assert a.empreinte and a.empreinte != b.empreinte
+    assert a.donnees != b.donnees
+
+
+def test_enigme_deja_resolue_ailleurs_pas_reproposee(joueur, theme, fausse_ia):
+    partie = stock.demarrer(joueur, theme, ["suite"])
+    deja = partie.courante
+    resoudre(partie)
+    autre_theme = Theme.objects.create(
+        nom="Le Beffroi",
+        accroche="a",
+        description="b",
+        ambiance="c",
+        lieux=["Cloche"],
+        antagoniste="Baron",
+    )
+    copie = EnigmeStockee.objects.create(
+        theme=autre_theme,
+        type=deja.type,
+        niveau=1,
+        donnees=deja.donnees,
+        solution=deja.solution,
+        empreinte=deja.empreinte,
+        titre="Copie",
+        mise_en_scene="x",
+        texte_succes="y",
+    )
+    nouvelle = stock.demarrer(joueur, autre_theme, ["suite"])
+    assert nouvelle.courante_id != copie.id
+
+
+def test_preparer_remplit_l_avance_de_la_partie(joueur, theme, fausse_ia, settings):
+    settings.ENIGMES_AVANCE = 3
+    settings.ENIGMES_AVANCE_SUIVANT = 2
+    partie = stock.demarrer(joueur, theme, ["suite", "balance"])
+    assert stock.preparer(partie.id) == 5
+    assert stock.disponibles(partie, 1).count() == 3
+    assert stock.disponibles(partie, 2).count() == 2
+    assert stock.preparer(partie.id) == 0
+
+
+def test_anticiper_lance_la_generation_apres_commit(
+    joueur, theme, fausse_ia, settings, monkeypatch, django_capture_on_commit_callbacks
+):
+    settings.ENIGMES_GENERATION_FOND = True
+    lancees = []
+    monkeypatch.setattr(stock._file, "submit", lambda f, pid: lancees.append(pid))
+    with django_capture_on_commit_callbacks(execute=True):
+        partie = stock.demarrer(joueur, theme, ["suite"])
+        resoudre(partie)
+    assert lancees == [partie.id]
+    stock._en_attente.discard(partie.id)
+
+
+def test_client_ollama_sans_options_openrouter(joueur, theme, monkeypatch, settings):
+    settings.IA_FOURNISSEUR_ENIGME = "ollama"
+    enigme = generer("suite", 1, 3)
+    appels = []
+
+    def create(**parametres):
+        appels.append(parametres)
+        contenu = {
+            "titre": "Le compte",
+            "mise_en_scene": "Des chiffres saignent sur le mur.",
+            "noms": [f"N{i}" for i in range(enigme.noms)],
+            "indices": ["Un.", "Deux.", "Trois."],
+            "texte_succes": "Bravo.",
+        }
+        return SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    finish_reason="stop",
+                    message=SimpleNamespace(content=json.dumps(contenu)),
+                )
+            ],
+            usage=None,
+        )
+
+    fournisseurs = []
+    faux = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    monkeypatch.setattr(
+        ia, "creer_client", lambda f="openrouter": fournisseurs.append(f) or faux
+    )
+    habillage.habiller(enigme, theme, 1, joueur)
+    assert fournisseurs == ["ollama"]
+    assert "extra_body" not in appels[0]
+
+
+def test_url_ollama_avec_ou_sans_v1():
+    assert ia.url_ollama("http://ollama:11434") == "http://ollama:11434/v1"
+    assert ia.url_ollama("http://ollama:11434/v1/") == "http://ollama:11434/v1"
+
+
+def test_client_ollama_envoie_les_identifiants(settings):
+    settings.OLLAMA_URL = "https://ollama.example.com"
+    settings.OLLAMA_CLIENT_ID = "id-test"
+    settings.OLLAMA_CLIENT_SECRET = "secret-test"
+    client = ia.creer_client("ollama")
+    assert str(client.base_url).rstrip("/") == "https://ollama.example.com/v1"
+    assert client.default_headers["CF-Access-Client-Id"] == "id-test"
+    assert client.default_headers["CF-Access-Client-Secret"] == "secret-test"
+
+
+def test_client_ollama_sans_identifiants(settings):
+    settings.OLLAMA_CLIENT_ID = ""
+    settings.OLLAMA_CLIENT_SECRET = ""
+    client = ia.creer_client("ollama")
+    assert "CF-Access-Client-Id" not in client.default_headers
+
+
+@pytest.mark.parametrize(
+    ("valeur", "attendu"),
+    [
+        ("ollama:ministral-3:3b", ("ollama", "ministral-3:3b")),
+        ("openrouter:deepseek/x", ("openrouter", "deepseek/x")),
+        ("ministral-3:3b", ("ollama", "ministral-3:3b")),
+        ("qwen2.5:7b", ("ollama", "qwen2.5:7b")),
+    ],
+)
+def test_prefixe_fournisseur_du_modele(valeur, attendu):
+    from config.settings import separer_modele
+
+    assert separer_modele(valeur, "ollama") == attendu

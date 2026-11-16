@@ -84,7 +84,7 @@ def ia_factice(monkeypatch, settings):
 
     def installer(*sorties):
         client = FauxClient(sorties)
-        monkeypatch.setattr(ia, "creer_client", lambda: client)
+        monkeypatch.setattr(ia, "creer_client", lambda *_: client)
         return client
 
     return installer
