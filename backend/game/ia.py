@@ -47,13 +47,11 @@ OPENROUTER = "openrouter"
 
 
 def url_ollama(url):
-    # On accepte « http://ollama:11434 » comme « http://ollama:11434/v1 ».
     url = url.rstrip("/")
     return url if url.endswith("/v1") else f"{url}/v1"
 
 
 def entetes_ollama():
-    # Identifiants du proxy placé devant Ollama (par défaut, un service token Cloudflare Access).
     entetes = {}
     if settings.OLLAMA_CLIENT_ID:
         entetes[settings.OLLAMA_ENTETE_ID] = settings.OLLAMA_CLIENT_ID
@@ -65,7 +63,6 @@ def entetes_ollama():
 def creer_client(fournisseur=OPENROUTER):
     entetes = None
     if fournisseur == OLLAMA:
-        # Ollama expose une API compatible OpenAI ; la clé est exigée par le SDK mais ignorée.
         url, cle = url_ollama(settings.OLLAMA_URL), "ollama"
         entetes = entetes_ollama() or None
     else:
@@ -93,8 +90,6 @@ def simplifier(schema):
         resultat = {}
         for cle, valeur in schema.items():
             if cle == "properties" and isinstance(valeur, dict):
-                # Les clés de « properties » sont des noms de champs (ex. un champ
-                # « description ») : on les garde toutes, on ne simplifie que leur contenu.
                 resultat[cle] = {
                     nom: simplifier(champ) for nom, champ in valeur.items()
                 }

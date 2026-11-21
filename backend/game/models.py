@@ -13,6 +13,7 @@ class Theme(models.Model):
     antagoniste = models.CharField(max_length=80)
     palette = models.JSONField(default=dict, blank=True)
     effet = models.CharField(max_length=20, default="bougies")
+    masque = models.BooleanField("masqué par un admin", default=False)
     modele = models.CharField("modèle IA", max_length=80, blank=True)
     cree_par = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -67,13 +68,13 @@ class EnigmeStockee(models.Model):
     niveau = models.PositiveSmallIntegerField()
     donnees = models.JSONField()
     solution = models.JSONField()
-    # Hachage du type et des données : deux énigmes identiques ont la même empreinte.
     empreinte = models.CharField(max_length=64, blank=True, db_index=True)
     titre = models.CharField(max_length=60)
     mise_en_scene = models.TextField()
     noms = models.JSONField(default=list)
     indices = models.JSONField(default=list)
     texte_succes = models.CharField(max_length=240)
+    retiree = models.BooleanField("retirée par un admin", default=False)
     modele = models.CharField(max_length=80, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
 
@@ -140,3 +141,40 @@ class Resolution(models.Model):
                 fields=["partie", "enigme"], name="resolution_unique"
             )
         ]
+
+
+class DemandeBloquee(models.Model):
+    utilisateur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="demandes_bloquees",
+    )
+    source = models.CharField(max_length=20)
+    texte = models.CharField(max_length=500)
+    raison = models.CharField(max_length=20)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "demande bloquée"
+        verbose_name_plural = "demandes bloquées"
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.source} · {self.raison}"
+
+
+class JournalAdmin(models.Model):
+    action = models.CharField(max_length=40)
+    cible = models.CharField(max_length=120, blank=True)
+    details = models.JSONField(default=dict, blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "action admin"
+        verbose_name_plural = "journal admin"
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.action} · {self.cible}"

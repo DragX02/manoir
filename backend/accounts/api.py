@@ -17,13 +17,6 @@ router = Router(tags=["auth"])
 
 
 class ExigerCsrf(AuthBase):
-    """Refuse (403) toute requête sans jeton CSRF valide, qu'un utilisateur soit connecté ou non.
-
-    django-ninja ne vérifie le CSRF que pour les routes protégées par une session. Or
-    l'inscription et la connexion sont publiques : sans cette vérification, n'importe quel
-    site pourrait forcer le navigateur d'un visiteur à les appeler.
-    """
-
     openapi_type = "apiKey"
     openapi_in = "header"
     openapi_name = "X-CSRFToken"
@@ -44,7 +37,6 @@ class CsrfSchema(Schema):
 class InscriptionSchema(Schema):
     email: str
     pseudo: str
-    # Plafond : évite qu'on nous fasse hacher un mot de passe de plusieurs mégaoctets.
     password: str = Field(max_length=128)
 
 
@@ -57,7 +49,6 @@ class UtilisateurSchema(Schema):
 
 @router.get("/csrf", response=CsrfSchema)
 def jeton_csrf(request):
-    """Donne un jeton CSRF et pose le cookie `csrftoken`. À appeler avant tout envoi de formulaire."""
     return {"csrf_token": get_token(request)}
 
 
@@ -72,17 +63,14 @@ def inscription(request, donnees: InscriptionSchema):
     user = User(email=email, pseudo=pseudo)
     erreurs = {}
 
-    # Règles du modèle : e-mail valide et unique, pseudo de 3 à 30 caractères autorisés.
     try:
         user.full_clean(exclude=["password"], validate_constraints=False)
     except DjangoValidationError as exc:
         erreurs = exc.message_dict
 
-    # Le pseudo est unique sans tenir compte de la casse (Léa / léa).
     if "pseudo" not in erreurs and User.objects.filter(pseudo__iexact=pseudo).exists():
         erreurs["pseudo"] = ["Ce pseudo est déjà utilisé."]
 
-    # Règles de mot de passe de Django (longueur, trop courant, trop proche du pseudo…).
     try:
         validate_password(donnees.password, user)
     except DjangoValidationError as exc:
@@ -94,9 +82,7 @@ def inscription(request, donnees: InscriptionSchema):
     try:
         user = User.objects.create_user(email, pseudo, donnees.password)
     except IntegrityError:
-        # Deux inscriptions identiques au même instant : la base a refusé la seconde.
         return Status(422, corps_422({"general": ["Ce compte existe déjà."]}))
 
-    # Le joueur est connecté tout de suite après son inscription.
     login(request, user)
     return Status(201, user)

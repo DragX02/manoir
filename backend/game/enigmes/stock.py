@@ -23,7 +23,6 @@ ESSAIS_UNICITE = 30
 
 journal = logging.getLogger("game.enigmes")
 
-# Une seule génération à la fois : un modèle Ollama local traite les requêtes en série.
 _file = ThreadPoolExecutor(max_workers=1, thread_name_prefix="enigmes")
 _en_attente = set()
 _verrou = threading.Lock()
@@ -61,18 +60,12 @@ def empreintes_connues(theme, joueur):
 
 
 def inedite(theme, type_enigme, niveau, joueur):
-    """Tire une énigme jamais stockée pour ce thème ni résolue par ce joueur.
-
-    Le tirage est local et gratuit : on ne paie l'IA qu'une fois l'énigme jugée inédite.
-    """
     connues = empreintes_connues(theme, joueur)
     for _ in range(ESSAIS_UNICITE):
         enigme = generer(type_enigme, niveau, random.randrange(1 << 30))
         cle = empreinte(type_enigme, enigme.public)
         if cle not in connues:
             return enigme, cle
-    # Espace de combinaisons épuisé (petits niveaux) : on accepte une déjà en stock,
-    # `disponibles` empêchera quand même le joueur de retomber dessus s'il l'a résolue.
     return enigme, cle
 
 
@@ -84,8 +77,6 @@ def fabriquer(theme, type_enigme, niveau, utilisateur=None):
     return EnigmeStockee.objects.create(
         theme=theme,
         type=type_enigme,
-        # Niveau demandé, même si la mécanique a dû se rabattre sur un réglage plus simple :
-        # sinon le stock de ce niveau ne se remplirait jamais.
         niveau=niveau,
         donnees=enigme.public,
         solution=enigme.solution,
@@ -98,7 +89,7 @@ def fabriquer(theme, type_enigme, niveau, utilisateur=None):
 def disponibles(partie, niveau):
     return (
         EnigmeStockee.objects.filter(
-            theme=partie.theme, niveau=niveau, type__in=partie.types
+            theme=partie.theme, niveau=niveau, type__in=partie.types, retiree=False
         )
         .exclude(resolutions__partie__joueur=partie.joueur)
         .exclude(empreinte__in=empreintes_resolues(partie.joueur))
@@ -171,6 +162,7 @@ def demarrer(joueur, theme, types):
 def assurer_courante(partie):
     if (
         partie.courante_id is None
+        or partie.courante.retiree
         or partie.resolutions.filter(enigme_id=partie.courante_id).exists()
     ):
         tirer(partie)
@@ -249,10 +241,6 @@ def besoins():
 
 
 def preparer(partie_id):
-    """Remplit le stock d'avance d'une partie : niveau courant puis niveau suivant.
-
-    Relit la partie à chaque tour, car le joueur avance pendant la génération.
-    """
     limite = settings.ENIGMES_AVANCE + settings.ENIGMES_AVANCE_SUIVANT + 2
     faites = 0
     for _ in range(limite):
@@ -282,7 +270,7 @@ def _en_fond(partie_id):
         journal.warning(
             "Préparation interrompue (partie %s) : %s", partie_id, erreur.categorie
         )
-    except Exception:  # noqa: BLE001 - un fil de fond doit journaliser, pas planter
+    except Exception:
         journal.exception("Préparation des énigmes en échec (partie %s)", partie_id)
     finally:
         with _verrou:
@@ -299,7 +287,6 @@ def _lancer(partie_id):
 
 
 def anticiper(partie):
-    """Lance en arrière-plan la génération des prochaines énigmes de la partie."""
     if not settings.ENIGMES_GENERATION_FOND:
         return
     partie_id = partie.id
@@ -321,7 +308,9 @@ def precharger(theme, types, niveaux, par_type):
     faites = 0
     for niveau in niveaux:
         for type_enigme in nettoyer_types(types):
-            deja = theme.enigmes.filter(niveau=niveau, type=type_enigme).count()
+            deja = theme.enigmes.filter(
+                niveau=niveau, type=type_enigme, retiree=False
+            ).count()
             for _ in range(max(0, par_type - deja)):
                 fabriquer(theme, type_enigme, niveau)
                 faites += 1

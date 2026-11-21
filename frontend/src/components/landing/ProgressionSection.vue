@@ -2,10 +2,8 @@
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { progression } from '@/data/produit'
 
-// [1, 2, ..., niveauMax] : un niveau par marche de l'escalier.
 const niveaux = Array.from({ length: progression.niveauMax }, (_, i) => i + 1)
 
-// Hauteur d'une marche en rem : de plus en plus haute, du niveau 1 au dernier niveau.
 function hauteur(niveau: number): string {
   return `${1.5 + niveau * 0.6}rem`
 }
@@ -25,7 +23,6 @@ function hauteur(niveau: number): string {
         Gagne des points, monte de niveau, du niveau 1 au niveau {{ progression.niveauMax }}.
       </p>
 
-      <!-- Escalier : les barres sont décoratives, le numéro du niveau est écrit dessous. -->
       <ol class="mt-12 flex items-end justify-center gap-1.5 sm:gap-3">
         <li v-for="niveau in niveaux" :key="niveau" class="flex flex-1 flex-col items-center gap-2">
           <span

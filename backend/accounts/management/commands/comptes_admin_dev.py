@@ -4,7 +4,6 @@ from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import NOM_GROUPE_ADMIN, User
 
-# Comptes administrateurs de développement : à ne jamais créer en production.
 MOT_DE_PASSE_DEV = "test1234"
 COMPTES_ADMIN_DEV = [
     {"email": "admin@manoir.com", "pseudo": "admin"},
@@ -37,7 +36,6 @@ class Command(BaseCommand):
             user, cree = User.objects.get_or_create(
                 email=compte["email"], defaults={"pseudo": compte["pseudo"]}
             )
-            # Relancer la commande remet le mot de passe et les droits à leur valeur connue.
             user.set_password(MOT_DE_PASSE_DEV)
             user.is_active = True
             user.is_staff = True

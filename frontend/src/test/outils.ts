@@ -1,11 +1,9 @@
-// Outils partagés par les tests (ce fichier ne contient aucun test).
 import { mount, type MountingOptions } from '@vue/test-utils'
 import { nextTick, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { routes } from '@/router'
 
-// Monte un composant avec un vrai routeur (historique en mémoire), pour que les <RouterLink> fonctionnent.
 export async function monterAvecRouteur(
   composant: Component,
   options: MountingOptions<unknown> = {},
@@ -22,7 +20,6 @@ export async function monterAvecRouteur(
   return { wrapper, routeur }
 }
 
-// Simule le réglage « réduire les animations » du système (true) ou non (false).
 export function simulerMouvementReduit(reduit: boolean) {
   window.matchMedia = ((requete: string) => ({
     matches: reduit && requete.includes('prefers-reduced-motion: reduce'),
@@ -35,8 +32,6 @@ export function simulerMouvementReduit(reduit: boolean) {
     onchange: null,
   })) as unknown as typeof window.matchMedia
 }
-
-// --- Aides pour chercher et cliquer, directement sur le DOM ---
 
 export function trouverBouton(racine: ParentNode, texte: string): HTMLButtonElement {
   const bouton = Array.from(racine.querySelectorAll('button')).find((b) =>

@@ -7,7 +7,6 @@ import logo from '@/assets/marque/logo.svg'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { liensSections } from '@/data/navigation'
 
-// --- Menu mobile ---
 const menuOuvert = ref(false)
 const boutonMenu = ref<HTMLButtonElement | null>(null)
 
@@ -15,7 +14,6 @@ function basculerMenu() {
   menuOuvert.value = !menuOuvert.value
 }
 
-// Ferme le menu. Avec `rendreLeFocus`, le focus revient sur le bouton (cas de la touche Échap).
 function fermerMenu(rendreLeFocus = false) {
   if (!menuOuvert.value) return
   menuOuvert.value = false
@@ -33,7 +31,6 @@ function fermerMenu(rendreLeFocus = false) {
         <img :src="logo" alt="Le Manoir" width="287" height="64" class="h-9 w-auto" />
       </RouterLink>
 
-      <!-- Navigation sur grand écran -->
       <nav aria-label="Sections de la page" class="hidden items-center gap-5 lg:flex">
         <a
           v-for="lien in liensSections"
@@ -53,7 +50,6 @@ function fermerMenu(rendreLeFocus = false) {
           <RouterLink to="/inscription">Jouer</RouterLink>
         </Button>
 
-        <!-- Bouton du menu : visible seulement sur téléphone. -->
         <button
           ref="boutonMenu"
           type="button"
@@ -69,7 +65,6 @@ function fermerMenu(rendreLeFocus = false) {
       </div>
     </div>
 
-    <!-- Panneau du menu mobile : posé sous l'en-tête, sans décaler le contenu. -->
     <div
       v-show="menuOuvert"
       id="menu-mobile"

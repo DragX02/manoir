@@ -40,6 +40,15 @@ export type Resultat = VuePartie & {
 
 export type Succes = { message: string; points: number; niveauMonte: boolean }
 
+export type ReponseGuide = { reponse: string; competences: string[] }
+
+export function demanderGuide(id: number | string, question: string) {
+  return appelerApi<ReponseGuide>(`/parties/${id}/guide`, {
+    methode: 'POST',
+    corps: { question },
+  })
+}
+
 export function chargerPartie(id: number | string) {
   return appelerApi<VuePartie>(`/parties/${id}`)
 }

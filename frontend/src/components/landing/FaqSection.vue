@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/accordion'
 import { progression } from '@/data/produit'
 
-// Textes à valider : les réponses sur les données et le quota engagent le projet.
 const questions = [
   {
     question: 'Que fait exactement l’IA ?',
@@ -50,7 +49,6 @@ const questions = [
         Questions fréquentes
       </h2>
 
-      <!-- Accordéon shadcn (reka-ui) : flèches, Entrée et Espace gérés pour nous. -->
       <Accordion
         type="single"
         collapsible

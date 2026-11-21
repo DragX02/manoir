@@ -6,7 +6,6 @@ from .models import User
 
 
 class CreationUserForm(UserCreationForm):
-    # Le formulaire de Django attend un champ « username » : on lui donne nos champs.
     class Meta:
         model = User
         fields = ("email", "pseudo")

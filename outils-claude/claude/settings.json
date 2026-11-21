@@ -1,0 +1,36 @@
+{
+  "enabledMcpjsonServers": ["manoir"],
+  "permissions": {
+    "allow": [
+      "mcp__manoir__stats",
+      "mcp__manoir__lister_themes",
+      "mcp__manoir__voir_theme",
+      "mcp__manoir__lister_enigmes",
+      "mcp__manoir__lister_parties",
+      "mcp__manoir__appels_ia",
+      "mcp__manoir__demandes_bloquees",
+      "mcp__manoir__lister_joueurs",
+      "mcp__manoir__journal_admin",
+      "mcp__manoir__etat_application",
+      "mcp__manoir__deploiements_recents",
+      "mcp__manoir__logs_application"
+    ],
+    "ask": [
+      "mcp__manoir__creer_theme",
+      "mcp__manoir__precharger_enigmes",
+      "mcp__manoir__regenerer_enigme",
+      "mcp__manoir__masquer_theme",
+      "mcp__manoir__retirer_enigme",
+      "mcp__manoir__corriger_textes_enigme",
+      "mcp__manoir__bloquer_joueur",
+      "mcp__manoir__redeployer"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*.local)",
+      "Bash(cat:*.env)",
+      "Bash(git push --force:*)"
+    ]
+  }
+}

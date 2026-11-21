@@ -5,8 +5,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
-// Énigme FICTIVE, écrite en dur : la démo n'appelle ni le serveur ni l'IA.
-// `solution` : true = levier relevé, false = levier baissé.
 const enigme = {
   titre: 'La herse de la crypte',
   texte:
@@ -36,14 +34,12 @@ function arreterEcriture() {
   window.clearInterval(minuteur)
 }
 
-// Lance la démo : le texte s'écrit petit à petit, comme si l'IA le rédigeait.
 function lancer() {
   arreterEcriture()
   leviers.value = [false, false, false]
   indicesVus.value = 0
   echec.value = false
 
-  // Si l'utilisateur réduit les animations, on affiche tout le texte d'un coup.
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (reduit) {
     texteAffiche.value = enigme.texte
@@ -97,7 +93,6 @@ onBeforeUnmount(arreterEcriture)
         Démonstration fictive
       </Badge>
 
-      <!-- Départ -->
       <div v-if="etat === 'attente'" class="mt-4">
         <p class="text-muted-foreground">
           Teste le principe : le code fabrique un mécanisme, l’IA écrit son habillage.
@@ -105,11 +100,9 @@ onBeforeUnmount(arreterEcriture)
         <Button class="mt-4" @click="lancer">Générer une énigme</Button>
       </div>
 
-      <!-- Énigme -->
       <div v-else class="mt-4">
         <h3 class="text-2xl font-semibold">{{ enigme.titre }}</h3>
 
-        <!-- Le texte qui s'écrit est masqué aux lecteurs d'écran : ils lisent la version complète. -->
         <p class="narration mt-3" aria-hidden="true">{{ texteAffiche }}</p>
         <p class="sr-only">{{ enigme.texte }}</p>
 
@@ -126,7 +119,6 @@ onBeforeUnmount(arreterEcriture)
             class="flex flex-col items-center gap-2 rounded-md p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
             @click="basculer(index)"
           >
-            <!-- Rail du levier ; la poignée glisse du haut vers le bas. -->
             <span class="relative h-24 w-8 rounded-full border border-border bg-secondary">
               <span
                 class="absolute left-1/2 top-1 size-6 -translate-x-1/2 rounded-full bg-primary motion-safe:transition-transform"
@@ -154,7 +146,6 @@ onBeforeUnmount(arreterEcriture)
           </Button>
         </div>
 
-        <!-- Annoncé par les lecteurs d'écran à chaque changement. -->
         <div role="status" aria-live="polite" class="mt-4">
           <p v-if="echec" class="text-muted-foreground">{{ enigme.echec }}</p>
           <template v-if="etat === 'victoire'">
