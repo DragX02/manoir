@@ -53,7 +53,6 @@
   body {
     @apply bg-background font-serif text-foreground;
   }
-  /* Défilement doux vers les ancres, sauf si l'utilisateur réduit les animations. */
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;

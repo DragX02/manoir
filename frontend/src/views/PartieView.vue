@@ -5,6 +5,7 @@ import { computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import FenetreEnigme from '@/components/enigmes/FenetreEnigme.vue'
+import GuideFantome from '@/components/partie/GuideFantome.vue'
 import { usePartie } from '@/enigmes/partie'
 import { PALETTE_DEFAUT, variablesPalette } from '@/lib/palette'
 
@@ -93,6 +94,8 @@ onMounted(reprendre)
       @continuer="continuer"
       @quitter="quitter"
     />
+
+    <GuideFantome v-if="partie" :partie-id="partie.id" />
 
     <p class="mention">Textes de mise en scène générés par IA.</p>
   </main>

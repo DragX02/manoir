@@ -10,7 +10,6 @@ MOT_DE_PASSE = "Un-mot-de-passe-solide-42"
 
 @pytest.fixture
 def client():
-    # Par défaut, le client de test ignore le CSRF : on le réactive pour tester la vraie protection.
     return Client(enforce_csrf_checks=True)
 
 
@@ -37,9 +36,6 @@ def donnees_valides(**changements):
     return {**donnees, **changements}
 
 
-# --- Jeton CSRF ---
-
-
 def test_le_jeton_csrf_est_donne_et_le_cookie_pose(client):
     reponse = client.get("/api/auth/csrf")
     assert reponse.status_code == 200
@@ -64,9 +60,6 @@ def test_inscription_avec_un_faux_jeton_csrf_refusee(client):
     )
     assert reponse.status_code == 403
     assert not User.objects.exists()
-
-
-# --- Inscription réussie ---
 
 
 def test_inscription_valide(client):
@@ -102,14 +95,10 @@ def test_l_email_est_normalise(client):
 
 
 def test_les_champs_en_trop_sont_ignores(client):
-    # Un visiteur ne doit pas pouvoir s'attribuer des droits en les ajoutant à sa requête.
     s_inscrire(client, donnees_valides(is_staff=True, is_superuser=True))
     user = User.objects.get()
     assert not user.is_staff
     assert not user.is_superuser
-
-
-# --- Données refusées (422) ---
 
 
 def test_email_deja_utilise(client):

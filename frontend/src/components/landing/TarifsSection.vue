@@ -21,7 +21,6 @@ import { offres } from '@/data/produit'
         </Badge>
       </p>
 
-      <!-- Les valeurs viennent de src/data/produit.ts ; `null` s'affiche « à définir ». -->
       <ul class="mt-10 grid gap-6 md:grid-cols-3">
         <li v-for="(offre, index) in offres" :key="offre.id">
           <Card class="h-full">

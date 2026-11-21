@@ -2,9 +2,6 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import LandingView from '@/views/LandingView.vue'
 
-// Les pages connexion, inscription, tarifs et mentions légales sont provisoires :
-// elles partagent la même vue, qui affiche le titre donné dans `meta`.
-// Les routes sont exportées pour pouvoir être testées avec un historique en mémoire.
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'accueil', component: LandingView },
   {
@@ -54,7 +51,6 @@ export const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  // Revient en haut de page à chaque changement de route.
   scrollBehavior: () => ({ top: 0 }),
 })
 
