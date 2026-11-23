@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
+
 import BandeauVerification from '@/components/compte/BandeauVerification.vue'
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import { Button } from '@/components/ui/button'
@@ -18,14 +20,17 @@ const session = useSessionStore()
       <p class="narration text-muted-foreground">Le manoir t’attend. Choisis ton thème et entre.</p>
     </div>
 
-    <Card aria-labelledby="titre-parties" role="region">
+    <Card aria-labelledby="titre-jouer" role="region">
       <CardHeader>
-        <CardTitle id="titre-parties" class="text-2xl">Mes parties</CardTitle>
-        <CardDescription>Tu n’as pas encore de partie en cours.</CardDescription>
+        <CardTitle id="titre-jouer" class="text-2xl">Jouer</CardTitle>
+        <CardDescription>
+          Choisis un thème et des types d’énigmes, l’IA prépare ta partie.
+        </CardDescription>
       </CardHeader>
-      <CardContent class="flex flex-wrap items-center gap-3">
-        <Button disabled>Jouer</Button>
-        <span class="text-sm text-muted-foreground">Les parties arrivent bientôt.</span>
+      <CardContent>
+        <Button as-child>
+          <RouterLink :to="{ name: 'nouvelle-partie' }">Nouvelle partie</RouterLink>
+        </Button>
       </CardContent>
     </Card>
   </main>

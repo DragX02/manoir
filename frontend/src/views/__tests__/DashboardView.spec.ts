@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import { useSessionStore, type Utilisateur } from '@/stores/session'
-import { monterAvecRouteur, trouverBouton } from '@/test/outils'
+import { monterAvecRouteur, trouverLien } from '@/test/outils'
 
 import DashboardView from '../DashboardView.vue'
 
@@ -29,11 +29,18 @@ describe('DashboardView', () => {
     expect(wrapper.get('h1').text()).toBe('Bienvenue, Léa')
   })
 
-  // Protège : le jeu n'existe pas encore, le bouton ne doit pas laisser croire le contraire.
-  it('affiche un bouton « Jouer » désactivé', async () => {
+  // Protège : le joueur peut lancer une partie depuis son tableau de bord.
+  it('propose un lien « Nouvelle partie » vers la création de partie', async () => {
     const wrapper = await monter()
-    expect(trouverBouton(wrapper.element, 'Jouer').disabled).toBe(true)
-    expect(wrapper.text()).toContain('bientôt')
+    const lien = trouverLien(wrapper.element, 'Nouvelle partie')
+    expect(lien.getAttribute('href')).toBe('/partie/nouvelle')
+    expect(wrapper.text()).not.toContain('bientôt')
+  })
+
+  // Protège : le lien est un vrai lien (cliquable, utilisable au clavier), pas un bouton grisé.
+  it('n’a plus de bouton désactivé', async () => {
+    const wrapper = await monter()
+    expect(wrapper.find('button[disabled]').exists()).toBe(false)
   })
 
   // Protège : les informations du compte sont sur leur propre page, plus sur le tableau de bord.
