@@ -4,8 +4,7 @@ import { PAGE_DU_JOUEUR } from '@/lib/redirection'
 import { useSessionStore } from '@/stores/session'
 import LandingView from '@/views/LandingView.vue'
 
-// Les pages tarifs et mentions légales sont provisoires :
-// elles partagent la même vue, qui affiche le titre donné dans `meta`.
+// La page tarifs est provisoire : sa vue affiche le titre donné dans `meta`.
 // `meta.invite` : page réservée aux visiteurs, un joueur déjà connecté est renvoyé à son tableau de bord.
 // `meta.requiertConnexion` : page réservée aux joueurs connectés, un visiteur est renvoyé à la connexion.
 // Les routes sont exportées pour pouvoir être testées avec un historique en mémoire.
@@ -62,7 +61,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/mentions-legales',
     name: 'mentions-legales',
-    component: () => import('@/views/BientotDisponibleView.vue'),
+    component: () => import('@/views/MentionsLegalesView.vue'),
     meta: { titre: 'Mentions légales' },
   },
   {
@@ -100,7 +99,7 @@ export function ajouterGardes(routeur: Router) {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to) => (to.hash ? { el: to.hash } : { top: 0 }),
 })
 ajouterGardes(router)
 

@@ -58,7 +58,6 @@ const nuancier = computed(() =>
         Règne ici : <strong class="font-semibold">{{ theme.antagoniste }}</strong> · effet
         {{ theme.effet }}
       </p>
-      <p class="text-xs opacity-70">Contenu généré par IA</p>
     </div>
   </article>
 </template>

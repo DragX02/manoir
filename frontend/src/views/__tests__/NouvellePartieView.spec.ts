@@ -102,6 +102,13 @@ describe('NouvellePartieView', () => {
     expect(wrapper.find('a[href="/admin/login/?next=/partie/nouvelle"]').exists()).toBe(true)
   })
 
+  it('affiche la mention « Contenu généré par une IA » avec son lien', async () => {
+    serveurNormal()
+    const { wrapper } = await monter()
+    expect(wrapper.text()).toContain('Contenu généré par une IA')
+    expect(wrapper.find('a[href="/mentions-legales#transparence-ia"]').exists()).toBe(true)
+  })
+
   it('coche tous les types et choisit le premier thème au départ', async () => {
     serveurNormal()
     const { wrapper } = await monter()

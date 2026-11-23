@@ -9,10 +9,10 @@ import FooterSection from '../FooterSection.vue'
 import PrincipeSection from '../PrincipeSection.vue'
 
 describe('FaqSection', () => {
-  it('affiche 6 questions repliées au départ', async () => {
+  it('affiche 5 questions repliées au départ', async () => {
     const { wrapper } = await monterAvecRouteur(FaqSection, { attachTo: document.body })
     const questions = wrapper.findAll('button[aria-expanded]')
-    expect(questions).toHaveLength(6)
+    expect(questions).toHaveLength(5)
     expect(questions.every((q) => q.attributes('aria-expanded') === 'false')).toBe(true)
     wrapper.unmount()
   })
@@ -72,10 +72,31 @@ describe('FooterSection', () => {
     for (const lien of liensSections) expect(hrefs).toContain(lien.href)
   })
 
-  it('rappelle les avertissements 18+ et IA', async () => {
+  it('rappelle l’avertissement IA, sans mention gore ni 18+', async () => {
     const { wrapper } = await monterAvecRouteur(FooterSection)
-    expect(wrapper.text()).toContain('18+')
+    expect(wrapper.text()).not.toContain('gore')
     expect(wrapper.text()).toContain('Propulsé par IA')
+    expect(wrapper.text()).not.toContain('18+')
+  })
+
+  it('renvoie vers les sections légales de la page d’informations', async () => {
+    const { wrapper } = await monterAvecRouteur(FooterSection)
+    const hrefs = wrapper.findAll('a').map((a) => a.attributes('href'))
+    for (const attendu of [
+      '/mentions-legales#confidentialite',
+      '/mentions-legales#conditions',
+      '/mentions-legales#transparence-ia',
+    ]) {
+      expect(hrefs).toContain(attendu)
+    }
+  })
+
+  it('affiche la mention « Contenu généré par une IA » avec un lien vers la transparence IA', async () => {
+    const { wrapper } = await monterAvecRouteur(FooterSection)
+    expect(wrapper.text()).toContain('Contenu généré par une IA')
+    expect(trouverLien(wrapper.element, 'En savoir plus').getAttribute('href')).toBe(
+      '/mentions-legales#transparence-ia',
+    )
   })
 
   it('affiche l’année courante', async () => {

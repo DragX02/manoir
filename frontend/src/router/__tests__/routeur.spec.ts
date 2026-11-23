@@ -78,14 +78,18 @@ describe('App + routeur', () => {
   })
 
   // Protège : chaque page provisoire affiche son titre et « bientôt disponible », avec retour à l'accueil.
-  it.each([
-    ['/tarifs', 'Tarifs'],
-    ['/mentions-legales', 'Mentions légales'],
-  ])('affiche la page provisoire %s', async (chemin, titre) => {
-    const { wrapper } = await monterA(chemin)
-    expect(wrapper.get('h1').text()).toBe(titre)
+  it('affiche la page provisoire /tarifs', async () => {
+    const { wrapper } = await monterA('/tarifs')
+    expect(wrapper.get('h1').text()).toBe('Tarifs')
     expect(wrapper.text()).toContain('bientôt disponible')
     expect(wrapper.get('a[href="/"]').text()).toContain('Retour à l’accueil'.replace('’', "'"))
+    wrapper.unmount()
+  })
+
+  it('affiche la page des informations légales sur /mentions-legales', async () => {
+    const { wrapper } = await monterA('/mentions-legales')
+    expect(wrapper.get('h1').text()).toBe('Informations légales')
+    expect(wrapper.text()).not.toContain('bientôt disponible')
     wrapper.unmount()
   })
 

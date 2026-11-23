@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import MentionIA from '@/components/MentionIA.vue'
 import ApercuTheme from '@/components/partie/ApercuTheme.vue'
 import ChoixTypes from '@/components/partie/ChoixTypes.vue'
 import { ErreurApi } from '@/lib/api'
@@ -170,6 +171,7 @@ onMounted(charger)
               </li>
             </ul>
             <p v-if="generation" role="status" class="font-serif text-lg">L’IA écrit le thème…</p>
+            <p><MentionIA /></p>
           </fieldset>
 
           <ApercuTheme v-if="theme" :theme="theme" />

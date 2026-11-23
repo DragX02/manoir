@@ -19,10 +19,10 @@ describe('HeroSection', () => {
     expect(trouverLien(wrapper.element, 'Se connecter').getAttribute('href')).toBe('/connexion')
   })
 
-  it('affiche l’avertissement 18+ gore dès le hero', async () => {
+  it('n’affiche aucun avertissement gore ni 18+ dans le hero', async () => {
     const { wrapper } = await monterAvecRouteur(HeroSection)
-    expect(wrapper.text()).toContain('18+')
-    expect(wrapper.text()).toContain('gore explicite')
+    expect(wrapper.text()).not.toContain('18+')
+    expect(wrapper.text()).not.toContain('gore')
   })
 
   it('cache le fond décoratif aux lecteurs d’écran et donne un alt vide aux images décoratives', async () => {
