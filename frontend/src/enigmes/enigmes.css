@@ -1,0 +1,133 @@
+.enigme-zone,
+.enigme-zone * {
+  box-sizing: border-box;
+}
+
+.enigme-zone {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  color: #e6dcc8;
+}
+
+.enigme-consigne {
+  margin: 0;
+  max-width: 60ch;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #b8ab96;
+}
+
+.enigme-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.enigme-bouton {
+  padding: 0.55rem 1rem;
+  border: 1px solid #3a2a26;
+  border-radius: 6px;
+  background: #1a1214;
+  color: #e6dcc8;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.enigme-bouton:hover:not(:disabled) {
+  border-color: #7a5a50;
+}
+
+.enigme-bouton:focus-visible,
+.enigme-saisie:focus-visible,
+.enigme-case:focus-visible {
+  outline: 2px solid #d7263d;
+  outline-offset: 2px;
+}
+
+.enigme-bouton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.enigme-bouton.principal {
+  border-color: #b3122a;
+  background: #3a0a10;
+}
+
+.enigme-saisie {
+  width: 9rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #3a2a26;
+  border-radius: 6px;
+  background: #0c0a0a;
+  color: #e6dcc8;
+  font: inherit;
+  font-size: 1.2rem;
+  letter-spacing: 0.2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.enigme-case {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #3a2a26;
+  border-radius: 4px;
+  background: #120d0e;
+  color: #e6dcc8;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.enigme-faux {
+  animation: secousse 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.enigme-juste {
+  filter: drop-shadow(0 0 12px rgb(245 206 133 / 0.5));
+}
+
+@keyframes secousse {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-6px);
+  }
+  40%,
+  60% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes vacille {
+  0% {
+    transform: translateX(-50%) scale(1, 1);
+  }
+  33% {
+    transform: translateX(-52%) scale(0.92, 1.06);
+  }
+  66% {
+    transform: translateX(-48%) scale(1.04, 0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enigme-faux {
+    animation: none;
+  }
+}

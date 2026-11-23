@@ -13,7 +13,6 @@ import TarifsSection from '@/components/landing/TarifsSection.vue'
 </script>
 
 <template>
-  <!-- Lien d'évitement : invisible, il apparaît au focus clavier (touche Tab). -->
   <a
     href="#contenu"
     class="sr-only z-[60] rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"

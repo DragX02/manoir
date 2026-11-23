@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "manoir": {
+      "command": "uv",
+      "args": ["run", "--directory", "mcp-manoir", "manoir-mcp"],
+      "env": {
+        "MANOIR_API_URL": "${MANOIR_API_URL:-https://manoir.olbrechts.cloud/api/admin}",
+        "MANOIR_JETON_LECTURE": "${MANOIR_JETON_LECTURE:-}",
+        "MANOIR_JETON_ECRITURE": "${MANOIR_JETON_ECRITURE:-}",
+        "COOLIFY_URL": "${COOLIFY_URL:-}",
+        "COOLIFY_JETON": "${COOLIFY_JETON:-}",
+        "COOLIFY_APP_BACKEND": "${COOLIFY_APP_BACKEND:-}",
+        "COOLIFY_APP_FRONTEND": "${COOLIFY_APP_FRONTEND:-}",
+        "COOLIFY_APP_WORKER": "${COOLIFY_APP_WORKER:-}"
+      }
+    }
+  }
+}

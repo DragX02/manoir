@@ -16,10 +16,8 @@ class Command(BaseCommand):
         except User.DoesNotExist:
             raise CommandError(f"Aucun compte avec l'adresse {email}.")
 
-        # Le rôle administrateur = appartenir au groupe « admin ».
         groupe, _ = Group.objects.get_or_create(name=NOM_GROUPE_ADMIN)
         user.groups.add(groupe)
-        # Django exige ces deux droits pour entrer dans son interface d'administration.
         user.is_staff = True
         user.is_superuser = True
         user.save(update_fields=["is_staff", "is_superuser"])

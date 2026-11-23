@@ -71,6 +71,18 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/TestThemesView.vue'),
     meta: { titre: 'Test des thèmes' },
   },
+  {
+    path: '/partie/nouvelle',
+    name: 'nouvelle-partie',
+    component: () => import('@/views/NouvellePartieView.vue'),
+    meta: { titre: 'Nouvelle partie' },
+  },
+  {
+    path: '/partie/:id',
+    name: 'partie',
+    component: () => import('@/views/PartieView.vue'),
+    meta: { titre: 'Partie' },
+  },
 ]
 
 // Avant chaque page, on sait qui est connecté (le serveur n'est interrogé qu'une fois, ensuite le store s'en souvient).
@@ -88,7 +100,6 @@ export function ajouterGardes(routeur: Router) {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  // Revient en haut de page à chaque changement de route.
   scrollBehavior: () => ({ top: 0 }),
 })
 ajouterGardes(router)

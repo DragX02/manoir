@@ -22,7 +22,6 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { familles, nombreTypes, typesEnigmes } from '@/data/produit'
 
-// Une icône par famille et une par type, choisies par `id` (voir src/data/produit.ts).
 const iconesFamilles: Record<string, Component> = {
   visuelle: Eye,
   logique: Brain,
@@ -44,7 +43,6 @@ const iconesTypes: Record<string, Component> = {
   miroirs: Contrast,
 }
 
-// On regroupe les types par famille pour afficher une carte par famille.
 const groupes = familles.map((famille) => ({
   ...famille,
   types: typesEnigmes.filter((type) => type.famille === famille.id),

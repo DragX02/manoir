@@ -9,18 +9,14 @@ import { Button } from '@/components/ui/button'
 
 <template>
   <section class="relative isolate flex min-h-[85svh] items-center overflow-hidden">
-    <!-- Fond décoratif : tout ce bloc est ignoré par les lecteurs d'écran. -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
-      <!-- Brume : deux nappes très pâles qui dérivent lentement. -->
       <div class="brume brume-haut"></div>
       <div class="brume brume-bas"></div>
 
-      <!-- Halo de bougie, derrière le texte. -->
       <div class="absolute inset-0 flex items-center justify-center">
         <div class="halo"></div>
       </div>
 
-      <!-- Coulure de sang en haut de la section. -->
       <img
         :src="coulure"
         alt=""
@@ -29,7 +25,6 @@ import { Button } from '@/components/ui/button'
         class="absolute inset-x-0 top-0 h-20 w-full object-cover object-left-top opacity-90 sm:h-32 lg:h-40"
       />
 
-      <!-- Dégradé vers le fond, pour enchaîner avec la section suivante. -->
       <div
         class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent"
       ></div>
@@ -80,7 +75,6 @@ import { Button } from '@/components/ui/button'
 </template>
 
 <style scoped>
-/* Version fixe (sans animation) : c'est ce que voit quelqu'un qui réduit les animations. */
 .halo {
   width: min(70rem, 150vw);
   aspect-ratio: 1;
@@ -111,8 +105,6 @@ import { Button } from '@/components/ui/button'
   top: 50%;
 }
 
-/* Animations : seulement si l'utilisateur n'a pas demandé de les réduire.
-   On n'anime que opacity et transform, ce qui reste léger pour le navigateur. */
 @media (prefers-reduced-motion: no-preference) {
   .halo {
     animation: vacille 5s ease-in-out infinite;

@@ -1,3 +1,4 @@
+import logging
 import time
 from datetime import timedelta
 from decimal import Decimal
@@ -10,6 +11,8 @@ from pydantic import ValidationError
 from .models import AppelIA
 
 URL_OPENROUTER = "https://openrouter.ai/api/v1"
+
+journal_ia = logging.getLogger("game.ia")
 
 MESSAGES = {
     "delai": "L'IA met trop de temps à répondre. Réessaie.",
@@ -25,6 +28,7 @@ CLES_RETIREES = {
     "maxItems",
     "minItems",
     "description",
+    "pattern",
 }
 
 
@@ -38,10 +42,35 @@ class FormatRefuse(Exception):
     pass
 
 
-def creer_client():
+OLLAMA = "ollama"
+OPENROUTER = "openrouter"
+
+
+def url_ollama(url):
+    url = url.rstrip("/")
+    return url if url.endswith("/v1") else f"{url}/v1"
+
+
+def entetes_ollama():
+    entetes = {}
+    if settings.OLLAMA_CLIENT_ID:
+        entetes[settings.OLLAMA_ENTETE_ID] = settings.OLLAMA_CLIENT_ID
+    if settings.OLLAMA_CLIENT_SECRET:
+        entetes[settings.OLLAMA_ENTETE_SECRET] = settings.OLLAMA_CLIENT_SECRET
+    return entetes
+
+
+def creer_client(fournisseur=OPENROUTER):
+    entetes = None
+    if fournisseur == OLLAMA:
+        url, cle = url_ollama(settings.OLLAMA_URL), "ollama"
+        entetes = entetes_ollama() or None
+    else:
+        url, cle = URL_OPENROUTER, settings.OPENROUTER_API_KEY
     return OpenAI(
-        base_url=URL_OPENROUTER,
-        api_key=settings.OPENROUTER_API_KEY,
+        base_url=url,
+        api_key=cle,
+        default_headers=entetes,
         timeout=settings.IA_DELAI_SECONDES,
         max_retries=0,
     )
@@ -58,11 +87,15 @@ def verifier_quota(utilisateur):
 
 def simplifier(schema):
     if isinstance(schema, dict):
-        return {
-            cle: simplifier(valeur)
-            for cle, valeur in schema.items()
-            if cle not in CLES_RETIREES
-        }
+        resultat = {}
+        for cle, valeur in schema.items():
+            if cle == "properties" and isinstance(valeur, dict):
+                resultat[cle] = {
+                    nom: simplifier(champ) for nom, champ in valeur.items()
+                }
+            elif cle not in CLES_RETIREES:
+                resultat[cle] = simplifier(valeur)
+        return resultat
     if isinstance(schema, list):
         return [simplifier(valeur) for valeur in schema]
     return schema
@@ -81,6 +114,14 @@ def format_reponse(schema, strict):
     }
 
 
+def extraire_json(texte):
+    debut = texte.find("{")
+    fin = texte.rfind("}")
+    if debut == -1 or fin < debut:
+        return texte
+    return texte[debut : fin + 1]
+
+
 def categorie_de(erreur):
     if isinstance(erreur, APITimeoutError):
         return "delai"
@@ -89,9 +130,25 @@ def categorie_de(erreur):
     return "panne"
 
 
-def appeler(client, messages, schema, strict, usage, modele, max_jetons, utilisateur):
+def appeler(
+    client,
+    messages,
+    schema,
+    strict,
+    usage,
+    modele,
+    max_jetons,
+    utilisateur,
+    fournisseur=OPENROUTER,
+):
     journal = AppelIA(utilisateur=utilisateur, usage=usage, modele=modele)
     debut = time.monotonic()
+    extra = {}
+    if fournisseur == OPENROUTER:
+        extra["extra_body"] = {
+            "usage": {"include": True},
+            "provider": {"data_collection": "deny", "require_parameters": True},
+        }
     try:
         reponse = client.chat.completions.create(
             model=modele,
@@ -99,10 +156,7 @@ def appeler(client, messages, schema, strict, usage, modele, max_jetons, utilisa
             response_format=format_reponse(schema, strict),
             max_tokens=max_jetons,
             temperature=0.9,
-            extra_body={
-                "usage": {"include": True},
-                "provider": {"data_collection": "deny", "require_parameters": True},
-            },
+            **extra,
         )
     except APIStatusError as erreur:
         if strict and erreur.status_code in (400, 404):
@@ -123,12 +177,13 @@ def appeler(client, messages, schema, strict, usage, modele, max_jetons, utilisa
         journal.cout = Decimal(str((reponse.usage.model_extra or {}).get("cost") or 0))
     choix = reponse.choices[0]
     if choix.finish_reason == "length":
-        journal.erreur = "inexploitable"
+        journal.erreur = "coupee"
         journal.save()
+        journal_ia.warning("Réponse coupée (%s jetons max) pour %s", max_jetons, usage)
         raise ErreurIA("inexploitable")
     journal.succes = True
     journal.save()
-    return choix.message.content or ""
+    return choix.message.content or "", journal
 
 
 def generer_json(
@@ -141,10 +196,11 @@ def generer_json(
     utilisateur=None,
     verifier=None,
     essais=3,
+    fournisseur=OPENROUTER,
 ):
-    if not settings.OPENROUTER_API_KEY:
+    if fournisseur == OPENROUTER and not settings.OPENROUTER_API_KEY:
         raise ErreurIA("panne")
-    client = creer_client()
+    client = creer_client(fournisseur)
     messages = [
         {"role": "system", "content": systeme},
         {"role": "user", "content": consigne},
@@ -152,16 +208,32 @@ def generer_json(
     strict = True
     for _ in range(essais):
         try:
-            texte = appeler(
-                client, messages, schema, strict, usage, modele, max_jetons, utilisateur
+            texte, journal = appeler(
+                client,
+                messages,
+                schema,
+                strict,
+                usage,
+                modele,
+                max_jetons,
+                utilisateur,
+                fournisseur,
             )
         except FormatRefuse:
             strict = False
-            texte = appeler(
-                client, messages, schema, strict, usage, modele, max_jetons, utilisateur
+            texte, journal = appeler(
+                client,
+                messages,
+                schema,
+                strict,
+                usage,
+                modele,
+                max_jetons,
+                utilisateur,
+                fournisseur,
             )
         try:
-            objet = schema.model_validate_json(texte)
+            objet = schema.model_validate_json(extraire_json(texte))
             problemes = verifier(objet) if verifier else []
         except ValidationError as erreur:
             problemes = [
@@ -169,6 +241,10 @@ def generer_json(
             ]
         if not problemes:
             return objet
+        journal.succes = False
+        journal.erreur = "rejet"
+        journal.save()
+        journal_ia.warning("Réponse rejetée pour %s : %s", usage, " | ".join(problemes))
         messages += [
             {"role": "assistant", "content": texte},
             {

@@ -1,5 +1,19 @@
 import { appelerApi } from './api'
 
+export type Effet = 'bougies' | 'brume' | 'givre'
+
+export type Palette = {
+  fond: string
+  panneau: string
+  sol: string
+  sol2: string
+  mur: string
+  accent: string
+  sur_accent: string
+  lueur: string
+  texte: string
+}
+
 export type Theme = {
   id: number
   nom: string
@@ -8,6 +22,8 @@ export type Theme = {
   ambiance: string
   lieux: string[]
   antagoniste: string
+  palette: Palette
+  effet: Effet
   cree_le: string
 }
 

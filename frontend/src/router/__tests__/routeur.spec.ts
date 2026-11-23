@@ -28,6 +28,8 @@ describe('routes', () => {
       '/tarifs',
       '/mentions-legales',
       '/test/themes',
+      '/partie/nouvelle',
+      '/partie/:id',
     ])
   })
 
@@ -38,7 +40,6 @@ describe('routes', () => {
     }
   })
 
-  // Protège : les noms de routes restent uniques (nécessaire pour les liens nommés des autres features).
   it('a des noms de routes uniques', () => {
     const noms = routes.map((r) => r.name)
     expect(new Set(noms).size).toBe(noms.length)
@@ -59,7 +60,6 @@ describe('App + routeur', () => {
     return { wrapper, routeur }
   }
 
-  // Protège : l'accueil affiche bien la landing page.
   it('affiche la landing sur /', async () => {
     const { wrapper } = await monterA('/')
     expect(wrapper.find('h1').text()).toContain('Choisis ton thème')
@@ -89,10 +89,8 @@ describe('App + routeur', () => {
     wrapper.unmount()
   })
 
-  // Protège : cliquer sur « Jouer » mène à la page d'inscription (navigation réelle, pas seulement un href).
   it('mène à /inscription quand on clique sur « Jouer » dans le hero', async () => {
     const { wrapper, routeur } = await monterA('/')
-    // Le bouton « Jouer » du hero est dans une <section> (celui de l'en-tête n'y est pas).
     const jouer = document.querySelector('main section a[href="/inscription"]') as HTMLElement
     expect(jouer.textContent?.trim()).toBe('Jouer')
     jouer.click()

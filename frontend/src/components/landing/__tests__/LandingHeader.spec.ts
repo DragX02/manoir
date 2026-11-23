@@ -18,7 +18,6 @@ import LandingHeader from '../LandingHeader.vue'
 let wrapper: VueWrapper
 
 async function monter() {
-  // attachTo : le composant est inséré dans la page, ce qui permet de tester le focus.
   const resultat = await monterAvecRouteur(LandingHeader, { attachTo: document.body })
   wrapper = resultat.wrapper as VueWrapper
   return wrapper
@@ -34,14 +33,12 @@ describe('LandingHeader', () => {
     vi.unstubAllGlobals()
   })
 
-  // Protège : le CTA « Jouer » doit toujours mener à l'inscription, y compris sur téléphone.
   it('affiche un bouton « Jouer » vers /inscription et « Se connecter » vers /connexion', async () => {
     await monter()
     expect(trouverLien(wrapper.element, 'Jouer').getAttribute('href')).toBe('/inscription')
     expect(trouverLien(wrapper.element, 'Se connecter').getAttribute('href')).toBe('/connexion')
   })
 
-  // Protège : le logo est un lien vers l'accueil et a une alternative textuelle.
   it('a un logo avec un texte alternatif, lien vers l’accueil', async () => {
     await monter()
     const logo = wrapper.get('img')
@@ -49,7 +46,6 @@ describe('LandingHeader', () => {
     expect(logo.element.closest('a')?.getAttribute('href')).toBe('/')
   })
 
-  // Protège : l'en-tête reste synchronisé avec la liste partagée des sections.
   it('propose un lien d’ancre par section de navigation.ts', async () => {
     await monter()
     const nav = wrapper.get('nav[aria-label="Sections de la page"]')
@@ -57,7 +53,6 @@ describe('LandingHeader', () => {
     expect(hrefs).toEqual(liensSections.map((l) => l.href))
   })
 
-  // Protège : le menu mobile est fermé au départ et son bouton l'annonce (aria-expanded).
   it('démarre avec le menu mobile fermé', async () => {
     await monter()
     expect(boutonMenu().attributes('aria-expanded')).toBe('false')
@@ -65,7 +60,6 @@ describe('LandingHeader', () => {
     expect(panneau().isVisible()).toBe(false)
   })
 
-  // Protège : le bouton ouvre le menu et met à jour aria-expanded et le libellé pour les lecteurs d'écran.
   it('ouvre le menu au clic sur le bouton', async () => {
     await monter()
     await cliquer(boutonMenu().element as HTMLElement)
@@ -74,7 +68,6 @@ describe('LandingHeader', () => {
     expect(panneau().isVisible()).toBe(true)
   })
 
-  // Protège : un second clic referme le menu.
   it('referme le menu au second clic', async () => {
     await monter()
     await cliquer(boutonMenu().element as HTMLElement)
@@ -83,7 +76,6 @@ describe('LandingHeader', () => {
     expect(panneau().isVisible()).toBe(false)
   })
 
-  // Protège : Échap ferme le menu ET rend le focus au bouton (sinon le clavier est perdu).
   it('referme le menu avec Échap et rend le focus au bouton', async () => {
     await monter()
     await cliquer(boutonMenu().element as HTMLElement)
@@ -92,7 +84,6 @@ describe('LandingHeader', () => {
     expect(document.activeElement).toBe(boutonMenu().element)
   })
 
-  // Protège : après un clic sur un lien du menu, le panneau ne reste pas ouvert devant la page.
   it('referme le menu quand on clique sur un lien', async () => {
     await monter()
     await cliquer(boutonMenu().element as HTMLElement)
@@ -101,7 +92,6 @@ describe('LandingHeader', () => {
     expect(panneau().isVisible()).toBe(false)
   })
 
-  // Protège : Échap ne fait rien (et ne vole pas le focus) quand le menu est déjà fermé.
   it('ignore Échap quand le menu est fermé', async () => {
     await monter()
     ;(document.body.querySelector('a') as HTMLElement).focus()

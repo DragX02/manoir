@@ -4,7 +4,6 @@ import { Lightbulb, Palette, Puzzle, Trophy } from '@lucide/vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { nombreTypes, progression } from '@/data/produit'
 
-// Les chiffres viennent de src/data/produit.ts : on ne les écrit pas ici.
 const etapes = [
   {
     icone: Palette,

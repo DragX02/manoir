@@ -12,6 +12,18 @@ from game.models import AppelIA, Theme
 
 pytestmark = pytest.mark.django_db
 
+PALETTE = {
+    "fond": "#120809",
+    "panneau": "#1C0F10",
+    "sol": "#2b1517",
+    "sol2": "#331a1c",
+    "mur": "#5a2328",
+    "accent": "#b3122a",
+    "sur_accent": "#fbefe6",
+    "lueur": "#f0a64a",
+    "texte": "#ecdfcc",
+}
+
 REQUETE = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
 
 
@@ -28,6 +40,8 @@ def theme_json(**changements):
             "Caveau de la comtesse",
         ],
         "antagoniste": "Comtesse Ysolde, la Saigneuse",
+        "palette": PALETTE,
+        "effet": "bougies",
     }
     return json.dumps({**donnees, **changements})
 
@@ -70,7 +84,7 @@ def ia_factice(monkeypatch, settings):
 
     def installer(*sorties):
         client = FauxClient(sorties)
-        monkeypatch.setattr(ia, "creer_client", lambda: client)
+        monkeypatch.setattr(ia, "creer_client", lambda *_: client)
         return client
 
     return installer
@@ -237,3 +251,87 @@ def test_connexion_obligatoire():
         ).status_code
         == 401
     )
+
+
+def test_json_entoure_de_texte_accepte(client, ia_factice):
+    ia_factice(reponse("Voici le thème :\n```json\n" + theme_json() + "\n```"))
+    r = demander(client, "crypte")
+    assert r.status_code == 201
+
+
+def test_reponse_rejetee_notee_dans_le_journal(client, ia_factice):
+    ia_factice(reponse("{}"), reponse(theme_json()))
+    r = demander(client, "crypte")
+    assert r.status_code == 201
+    premier, second = AppelIA.objects.order_by("id")
+    assert not premier.succes and premier.erreur == "rejet"
+    assert second.succes and second.erreur == ""
+
+
+def test_reponse_coupee_notee_dans_le_journal(client, ia_factice):
+    ia_factice(reponse(theme_json(), fin="length"))
+    demander(client, "crypte")
+    assert AppelIA.objects.get().erreur == "coupee"
+
+
+def test_lieux_en_trop_limites_a_six(client, ia_factice):
+    lieux = [f"Salle numéro {i}" for i in range(8)]
+    ia_factice(reponse(theme_json(lieux=lieux)))
+    demander(client, "crypte")
+    assert len(Theme.objects.get().lieux) == 6
+
+
+def test_le_schema_envoye_a_l_ia_garde_tous_les_champs():
+    from game.ia import format_reponse
+    from game.themes import ThemeIA
+
+    schema = format_reponse(ThemeIA, strict=True)["json_schema"]["schema"]
+    assert set(schema["properties"]) == set(schema["required"])
+    assert "description" in schema["properties"]
+    assert "maxLength" not in schema["properties"]["nom"]
+
+
+def test_palette_et_effet_sauvegardes(client, ia_factice):
+    ia_factice(reponse(theme_json()))
+    r = demander(client, "crypte")
+    theme = Theme.objects.get()
+    assert theme.palette["panneau"] == "#1c0f10"
+    assert theme.effet == "bougies"
+    assert r.json()["theme"]["palette"]["accent"] == "#b3122a"
+
+
+def test_palette_illisible_redemandee(client, ia_factice):
+    illisible = {**PALETTE, "texte": "#2a1515"}
+    faux = ia_factice(
+        reponse(theme_json(palette=illisible)),
+        reponse(theme_json()),
+    )
+    r = demander(client, "crypte")
+    assert r.status_code == 201
+    assert "texte sur fond" in faux.appels[1]["messages"][-1]["content"]
+
+
+def test_couleur_mal_ecrite_redemandee(client, ia_factice):
+    faux = ia_factice(
+        reponse(theme_json(palette={**PALETTE, "accent": "rouge"})),
+        reponse(theme_json(effet="neige")),
+        reponse(theme_json()),
+    )
+    assert demander(client, "crypte").status_code == 201
+    assert len(faux.appels) == 3
+
+
+def test_ancien_theme_sans_palette_recoit_la_palette_par_defaut(client):
+    from game.palette import PALETTE_DEFAUT
+
+    ancien = Theme.objects.create(
+        nom="Vieux thème",
+        accroche="Une accroche assez longue.",
+        description="x" * 40,
+        ambiance="y" * 20,
+        lieux=["A", "B", "C"],
+        antagoniste="Comte",
+    )
+    donnees = client.get(f"/api/themes/{ancien.id}").json()
+    assert donnees["palette"] == PALETTE_DEFAUT
+    assert donnees["effet"] == "bougies"
