@@ -30,7 +30,7 @@ const styleLien = 'text-sm text-muted-foreground transition-colors hover:text-fo
         <div>
           <img :src="logo" alt="Le Manoir Valcourt" width="287" height="64" class="h-9 w-auto" />
           <p class="mt-3 max-w-xs text-sm text-muted-foreground">
-            Choisis ton thème, l’IA écrit les énigmes. Dark fantasy, gore explicite.
+            Choisis ton thème, l’IA écrit les énigmes. Dark fantasy.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ const styleLien = 'text-sm text-muted-foreground transition-colors hover:text-fo
       >
         <p>© {{ annee }} Le Manoir Valcourt</p>
         <p>
-          Contenu gore explicite · Propulsé par IA : réponses non garanties ·
+          Propulsé par IA : réponses non garanties ·
           <MentionIA />
         </p>
       </div>

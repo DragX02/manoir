@@ -25,11 +25,6 @@ const questions = [
       'Ton pseudo, ton e-mail, ton mot de passe (conservé haché, jamais en clair) et ta progression. Les textes sont générés par un fournisseur d’IA qui ne conserve pas les données.',
   },
   {
-    question: 'Pourquoi du gore ?',
-    reponse:
-      'Le Manoir Valcourt est un jeu dark fantasy à l’ambiance sanglante, réservé aux adultes (18+). Les descriptions peuvent être explicites.',
-  },
-  {
     question: 'Comment fonctionne le quota ?',
     reponse:
       'Chaque offre fixe un nombre d’énigmes que tu peux jouer par période de 24 heures. Les offres sont encore à définir.',

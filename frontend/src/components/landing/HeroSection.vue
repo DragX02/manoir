@@ -3,7 +3,6 @@ import { RouterLink } from 'vue-router'
 
 import embleme from '@/assets/marque/embleme.svg'
 import coulure from '@/assets/ui/coulure-bord.svg'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 </script>
 
@@ -39,14 +38,6 @@ import { Button } from '@/components/ui/button'
         class="apparait size-16"
         style="--delai: 0s"
       />
-
-      <Badge
-        variant="outline"
-        class="apparait border-sang bg-card/70 px-4 py-1 text-sm text-foreground"
-        style="--delai: 0.1s"
-      >
-        18+ · Contenu gore explicite
-      </Badge>
 
       <h1 class="apparait text-4xl font-semibold leading-tight sm:text-6xl" style="--delai: 0.2s">
         Choisis ton thème. L'IA écrit les énigmes.
