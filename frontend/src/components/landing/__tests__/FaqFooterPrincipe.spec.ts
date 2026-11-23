@@ -72,10 +72,31 @@ describe('FooterSection', () => {
     for (const lien of liensSections) expect(hrefs).toContain(lien.href)
   })
 
-  it('rappelle les avertissements 18+ et IA', async () => {
+  it('rappelle les avertissements gore et IA, sans mention 18+', async () => {
     const { wrapper } = await monterAvecRouteur(FooterSection)
-    expect(wrapper.text()).toContain('18+')
+    expect(wrapper.text()).toContain('gore')
     expect(wrapper.text()).toContain('Propulsé par IA')
+    expect(wrapper.text()).not.toContain('18+')
+  })
+
+  it('renvoie vers les sections légales de la page d’informations', async () => {
+    const { wrapper } = await monterAvecRouteur(FooterSection)
+    const hrefs = wrapper.findAll('a').map((a) => a.attributes('href'))
+    for (const attendu of [
+      '/mentions-legales#confidentialite',
+      '/mentions-legales#conditions',
+      '/mentions-legales#transparence-ia',
+    ]) {
+      expect(hrefs).toContain(attendu)
+    }
+  })
+
+  it('affiche la mention « Contenu généré par une IA » avec un lien vers la transparence IA', async () => {
+    const { wrapper } = await monterAvecRouteur(FooterSection)
+    expect(wrapper.text()).toContain('Contenu généré par une IA')
+    expect(trouverLien(wrapper.element, 'En savoir plus').getAttribute('href')).toBe(
+      '/mentions-legales#transparence-ia',
+    )
   })
 
   it('affiche l’année courante', async () => {

@@ -4,6 +4,7 @@ import '@/enigmes/enigmes.css'
 import { computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import MentionIA from '@/components/MentionIA.vue'
 import FenetreEnigme from '@/components/enigmes/FenetreEnigme.vue'
 import GuideFantome from '@/components/partie/GuideFantome.vue'
 import { usePartie } from '@/enigmes/partie'
@@ -40,6 +41,7 @@ onMounted(reprendre)
       <div>
         <p class="sur-titre text-(--p-lueur)">Le Manoir Valcourt</p>
         <h1>{{ partie?.theme ?? 'Énigmes du manoir' }}</h1>
+        <p><MentionIA /></p>
       </div>
       <dl v-if="partie" class="hud">
         <div>

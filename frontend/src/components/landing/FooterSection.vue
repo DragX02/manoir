@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 
 import logo from '@/assets/marque/logo.svg'
+import MentionIA from '@/components/MentionIA.vue'
 import { liensSections } from '@/data/navigation'
 
 const liensCompte = [
@@ -12,6 +13,9 @@ const liensCompte = [
 const liensInfos = [
   { to: '/tarifs', texte: 'Offres et tarifs' },
   { to: '/mentions-legales', texte: 'Mentions légales' },
+  { to: '/mentions-legales#confidentialite', texte: 'Confidentialité' },
+  { to: '/mentions-legales#conditions', texte: 'Conditions d’utilisation' },
+  { to: '/mentions-legales#transparence-ia', texte: 'Transparence IA' },
 ]
 
 const annee = new Date().getFullYear()
@@ -64,7 +68,10 @@ const styleLien = 'text-sm text-muted-foreground transition-colors hover:text-fo
         class="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-sm text-muted-foreground md:flex-row md:justify-between"
       >
         <p>© {{ annee }} Le Manoir Valcourt</p>
-        <p>18+ · Contenu gore explicite · Propulsé par IA : réponses non garanties</p>
+        <p>
+          Contenu gore explicite · Propulsé par IA : réponses non garanties ·
+          <MentionIA />
+        </p>
       </div>
     </div>
   </footer>

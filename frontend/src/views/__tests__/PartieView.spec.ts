@@ -92,6 +92,14 @@ describe('PartieView', () => {
     wrapper.unmount()
   })
 
+  it('affiche la mention « Contenu généré par une IA » avec son lien', async () => {
+    simulerServeur({ 'GET /api/parties/7': () => reponse(200, vue()) })
+    const { wrapper } = await monter()
+    expect(wrapper.text()).toContain('Contenu généré par une IA')
+    expect(wrapper.find('a[href="/mentions-legales#transparence-ia"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('révèle un indice', async () => {
     simulerServeur({
       'GET /api/parties/7': () => reponse(200, vue()),
