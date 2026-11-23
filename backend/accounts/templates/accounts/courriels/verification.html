@@ -1,0 +1,20 @@
+{% extends "accounts/courriels/base.html" %}
+
+{% block titre %}Confirme ton adresse e-mail{% endblock %}
+{% block apercu %}Plus qu'une étape pour entrer dans le manoir : confirme ton adresse e-mail.{% endblock %}
+
+{% block contenu %}
+<p style="margin:0 0 10px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#a3121d;">
+  Vérification du compte
+</p>
+<h1 class="titre" style="margin:0 0 26px;font-family:Georgia,'Times New Roman',Times,serif;font-size:32px;line-height:38px;font-weight:normal;color:#140f0f;">
+  Confirme ton adresse e-mail
+</h1>
+<p style="margin:0 0 16px;">Bonjour <strong>{{ pseudo }}</strong>,</p>
+<p style="margin:0 0 32px;">
+  Bienvenue au Manoir Valcourt. Pour activer ton compte, il te reste à confirmer ton adresse e-mail.
+</p>
+{% include "accounts/courriels/bouton.html" with lien=lien texte="Confirmer mon adresse" largeur=280 %}
+{% include "accounts/courriels/lien_de_secours.html" with lien=lien %}
+{% include "accounts/courriels/note.html" with icone="horloge" gras="Ce lien est valable 24&nbsp;heures." texte="Si tu n'es pas à l'origine de cette inscription, ignore simplement ce message&nbsp;: aucun compte ne sera activé." %}
+{% endblock %}

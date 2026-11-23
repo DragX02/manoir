@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { Menu, X } from '@lucide/vue'
 import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import logo from '@/assets/marque/logo.svg'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { liensSections } from '@/data/navigation'
+import { useSessionStore } from '@/stores/session'
+
+const session = useSessionStore()
+const router = useRouter()
+
+async function seDeconnecter() {
+  fermerMenu()
+  await session.seDeconnecter()
+  await router.push('/')
+}
 
 const menuOuvert = ref(false)
 const boutonMenu = ref<HTMLButtonElement | null>(null)
@@ -43,12 +53,22 @@ function fermerMenu(rendreLeFocus = false) {
       </nav>
 
       <div class="flex items-center gap-2">
-        <Button as-child variant="ghost" size="sm" class="hidden lg:inline-flex">
-          <RouterLink to="/connexion">Se connecter</RouterLink>
-        </Button>
-        <Button as-child size="sm">
-          <RouterLink to="/inscription">Jouer</RouterLink>
-        </Button>
+        <template v-if="session.utilisateur">
+          <span class="hidden text-sm text-muted-foreground lg:inline">
+            {{ session.utilisateur.pseudo }}
+          </span>
+          <Button variant="outline" size="sm" class="hidden lg:inline-flex" @click="seDeconnecter">
+            Se déconnecter
+          </Button>
+        </template>
+        <template v-else>
+          <Button as-child variant="ghost" size="sm" class="hidden lg:inline-flex">
+            <RouterLink to="/connexion">Se connecter</RouterLink>
+          </Button>
+          <Button as-child size="sm">
+            <RouterLink to="/inscription">Jouer</RouterLink>
+          </Button>
+        </template>
 
         <button
           ref="boutonMenu"
@@ -80,7 +100,16 @@ function fermerMenu(rendreLeFocus = false) {
         >
           {{ lien.texte }}
         </a>
+        <button
+          v-if="session.utilisateur"
+          type="button"
+          class="rounded-md px-3 py-3 text-left text-foreground hover:bg-accent"
+          @click="seDeconnecter"
+        >
+          Se déconnecter ({{ session.utilisateur.pseudo }})
+        </button>
         <RouterLink
+          v-else
           to="/connexion"
           class="rounded-md px-3 py-3 text-foreground hover:bg-accent"
           @click="fermerMenu()"

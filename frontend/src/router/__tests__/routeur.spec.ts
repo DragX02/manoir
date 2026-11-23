@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -12,12 +13,18 @@ function creerRouteur() {
 }
 
 describe('routes', () => {
+  // Protège : les routes demandées existent (accueil, connexion, inscription + pages provisoires).
   it('déclare l’accueil et les pages connexion, inscription, tarifs et mentions légales', () => {
     const chemins = routes.map((r) => r.path)
     expect(chemins).toEqual([
       '/',
       '/connexion',
       '/inscription',
+      '/mot-de-passe-oublie',
+      '/reinitialisation-mot-de-passe',
+      '/dashboard',
+      '/compte',
+      '/verification-email',
       '/tarifs',
       '/mentions-legales',
       '/test/themes',
@@ -26,7 +33,8 @@ describe('routes', () => {
     ])
   })
 
-  it('donne un titre à chaque page provisoire', () => {
+  // Protège : chaque page a un titre (la vue « bientôt disponible » l'affiche).
+  it('donne un titre à chaque page', () => {
     for (const route of routes.filter((r) => r.path !== '/')) {
       expect(route.meta?.titre, route.path).toBeTruthy()
     }
@@ -44,7 +52,10 @@ describe('App + routeur', () => {
     const routeur = creerRouteur()
     await routeur.push(chemin)
     await routeur.isReady()
-    const wrapper = mount(App, { global: { plugins: [routeur] }, attachTo: document.body })
+    const wrapper = mount(App, {
+      global: { plugins: [routeur, createPinia()] },
+      attachTo: document.body,
+    })
     await flushPromises()
     return { wrapper, routeur }
   }
@@ -55,9 +66,19 @@ describe('App + routeur', () => {
     wrapper.unmount()
   })
 
+  // Protège : chaque page de formulaire affiche son titre et son formulaire.
   it.each([
     ['/connexion', 'Connexion'],
     ['/inscription', 'Inscription'],
+  ])('affiche la page %s', async (chemin, titre) => {
+    const { wrapper } = await monterA(chemin)
+    expect(wrapper.get('h1').text()).toBe(titre)
+    expect(wrapper.find('form').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  // Protège : chaque page provisoire affiche son titre et « bientôt disponible », avec retour à l'accueil.
+  it.each([
     ['/tarifs', 'Tarifs'],
     ['/mentions-legales', 'Mentions légales'],
   ])('affiche la page provisoire %s', async (chemin, titre) => {

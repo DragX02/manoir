@@ -28,6 +28,10 @@ DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 ALLOWED_HOSTS = liste("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 CSRF_TRUSTED_ORIGINS = liste("CSRF_TRUSTED_ORIGINS")
+if DEBUG:
+    # En local, le navigateur est sur le site Vite (port 5173) et le proxy relaie les appels vers
+    # Django (port 8000) : l'en-tête Origin ne correspond pas à l'hôte vu par Django, sans cette ligne.
+    CSRF_TRUSTED_ORIGINS += ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -86,6 +90,47 @@ DATABASES = {
     )
 }
 
+# Le cache sert à compter les tentatives de connexion (voir accounts/limites.py). Il est dans la
+# base car gunicorn lance plusieurs processus : un cache en mémoire aurait un compteur par processus.
+# La table se crée avec `python manage.py createcachetable` (à lancer aussi au déploiement).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_django",
+    }
+}
+
+# --- E-mails (vérification du compte) ---
+# Par défaut, les e-mails s'affichent dans la console de `runserver` : rien n'est envoyé en local.
+# En production : EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend, et la clé API Resend
+# dans EMAIL_HOST_PASSWORD (Resend s'utilise comme un serveur SMTP, l'identifiant est « resend »).
+_backend_email = (
+    os.environ.get("EMAIL_BACKEND") or "django.core.mail.backends.console.EmailBackend"
+)
+MAILERS = {"default": {"BACKEND": _backend_email}}
+if _backend_email.endswith("smtp.EmailBackend"):
+    MAILERS["default"]["OPTIONS"] = {
+        "host": os.environ.get("EMAIL_HOST", "smtp.resend.com"),
+        "port": int(os.environ.get("EMAIL_PORT", "587")),
+        "username": os.environ.get("EMAIL_HOST_USER", "resend"),
+        "password": variable_obligatoire("EMAIL_HOST_PASSWORD"),
+        "use_tls": True,
+    }
+# Adresse d'expéditeur : son domaine doit être vérifié dans Resend.
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@localhost")
+# Adresse du site, pour les liens placés dans les e-mails (sans « / » final).
+URL_DU_SITE = os.environ.get("URL_DU_SITE", "http://localhost:5173")
+
+# Nombre de proxys entre le joueur et Django (0 en local). Sert à retrouver l'adresse IP du joueur
+# dans X-Forwarded-For. Trop bas : tous les joueurs semblent avoir l'IP du proxy et partagent la même
+# limite. Trop haut : un visiteur peut falsifier son IP et contourner la limite.
+NOMBRE_DE_PROXYS = int(os.environ.get("NOMBRE_DE_PROXYS", "0"))
+
+
+# --- Mots de passe ---
+
+# Durée de validité du lien « mot de passe oublié », en secondes (une heure).
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -115,13 +160,6 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
-
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
 
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")

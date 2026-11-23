@@ -1,0 +1,11 @@
+{% autoescape off %}Bonjour {{ pseudo }},
+
+Tu as demandé à réinitialiser le mot de passe de ton compte. Pour en choisir un nouveau :
+
+{{ lien }}
+
+Ce lien est valable 1 heure et ne sert qu'une fois.
+Si tu n'as rien demandé, ignore simplement ce message : ton mot de passe ne change pas.
+
+{{ nom_du_site }}
+{% endautoescape %}

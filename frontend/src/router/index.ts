@@ -1,20 +1,57 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
 
+import { PAGE_DU_JOUEUR } from '@/lib/redirection'
+import { useSessionStore } from '@/stores/session'
 import LandingView from '@/views/LandingView.vue'
 
+// Les pages tarifs et mentions légales sont provisoires :
+// elles partagent la même vue, qui affiche le titre donné dans `meta`.
+// `meta.invite` : page réservée aux visiteurs, un joueur déjà connecté est renvoyé à son tableau de bord.
+// `meta.requiertConnexion` : page réservée aux joueurs connectés, un visiteur est renvoyé à la connexion.
+// Les routes sont exportées pour pouvoir être testées avec un historique en mémoire.
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'accueil', component: LandingView },
+  { path: '/', name: 'accueil', component: LandingView, meta: { invite: true } },
   {
     path: '/connexion',
     name: 'connexion',
-    component: () => import('@/views/BientotDisponibleView.vue'),
-    meta: { titre: 'Connexion' },
+    component: () => import('@/views/ConnexionView.vue'),
+    meta: { titre: 'Connexion', invite: true },
   },
   {
     path: '/inscription',
     name: 'inscription',
-    component: () => import('@/views/BientotDisponibleView.vue'),
-    meta: { titre: 'Inscription' },
+    component: () => import('@/views/InscriptionView.vue'),
+    meta: { titre: 'Inscription', invite: true },
+  },
+  {
+    path: '/mot-de-passe-oublie',
+    name: 'mot-de-passe-oublie',
+    component: () => import('@/views/MotDePasseOublieView.vue'),
+    meta: { titre: 'Mot de passe oublié', invite: true },
+  },
+  {
+    path: '/reinitialisation-mot-de-passe',
+    name: 'reinitialisation-mot-de-passe',
+    component: () => import('@/views/ReinitialisationMotDePasseView.vue'),
+    meta: { titre: 'Nouveau mot de passe' },
+  },
+  {
+    path: '/dashboard',
+    name: 'dashboard',
+    component: () => import('@/views/DashboardView.vue'),
+    meta: { titre: 'Tableau de bord', requiertConnexion: true },
+  },
+  {
+    path: '/compte',
+    name: 'compte',
+    component: () => import('@/views/CompteView.vue'),
+    meta: { titre: 'Mon compte', requiertConnexion: true },
+  },
+  {
+    path: '/verification-email',
+    name: 'verification-email',
+    component: () => import('@/views/VerificationEmailView.vue'),
+    meta: { titre: 'Vérification de l’e-mail' },
   },
   {
     path: '/tarifs',
@@ -48,10 +85,23 @@ export const routes: RouteRecordRaw[] = [
   },
 ]
 
+// Avant chaque page, on sait qui est connecté (le serveur n'est interrogé qu'une fois, ensuite le store s'en souvient).
+export function ajouterGardes(routeur: Router) {
+  routeur.beforeEach(async (to) => {
+    const session = useSessionStore()
+    await session.charger()
+    if (to.meta.invite && session.utilisateur) return PAGE_DU_JOUEUR
+    if (to.meta.requiertConnexion && !session.utilisateur) {
+      return { name: 'connexion', query: { redirection: to.fullPath } }
+    }
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior: () => ({ top: 0 }),
 })
+ajouterGardes(router)
 
 export default router

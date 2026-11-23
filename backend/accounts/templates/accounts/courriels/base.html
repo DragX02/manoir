@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <!-- Ce gabarit est conçu en clair : on demande aux clients de ne pas inverser les couleurs. -->
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <title>{% block titre %}{{ nom_du_site }}{% endblock %}</title>
+  <!--[if mso]>
+  <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+  <![endif]-->
+  <style>
+    /* Seulement pour les clients qui le gèrent (le reste est en styles « en ligne » ci-dessous). */
+    body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    table { border-collapse: collapse; }
+    img { border: 0; }
+    @media only screen and (max-width: 620px) {
+      .conteneur { width: 100% !important; }
+      .carte { padding: 32px 22px 0 !important; }
+      .entete { padding: 28px 16px !important; }
+      .nom { font-size: 17px !important; letter-spacing: 3px !important; }
+      .titre { font-size: 27px !important; line-height: 33px !important; }
+      .bouton a { display: block !important; padding-left: 16px !important; padding-right: 16px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#efe9e0;">
+  <!-- Aperçu affiché dans la liste des e-mails, invisible dans le message. -->
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+    {% block apercu %}{% endblock %}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#efe9e0;">
+    <tr>
+      <td align="center" style="padding:32px 14px;">
+
+        <table role="presentation" class="conteneur" width="600" cellspacing="0" cellpadding="0" border="0" style="width:600px;max-width:600px;">
+
+          <!-- Bandeau de marque -->
+          <tr>
+            <td class="entete" align="center" bgcolor="#140f0f" style="background-color:#140f0f;padding:34px 24px 30px;border-bottom:2px solid #a3121d;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" style="padding:0 0 16px 0;">
+                    <img src="cid:emblem" width="56" height="56" alt="" style="border:0;outline:none;text-decoration:none;">
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" class="nom" style="font-family:Georgia,'Times New Roman',Times,serif;font-size:20px;line-height:28px;letter-spacing:5px;text-transform:uppercase;color:#e8dcc6;">
+                    {{ nom_du_site }}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Carte du message -->
+          <tr>
+            <td class="carte" bgcolor="#ffffff" style="background-color:#ffffff;padding:40px 44px 0;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#1f1a18;">
+              {% block contenu %}{% endblock %}
+            </td>
+          </tr>
+
+          <!-- Pied de page -->
+          <tr>
+            <td align="center" bgcolor="#f7f3ed" style="background-color:#f7f3ed;padding:22px 32px;border-top:1px solid #e8e0d6;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#8a7f78;">
+              {% block pied %}{% endblock %}
+              {{ nom_du_site }}<br>
+              Cet e-mail t'a été envoyé automatiquement : merci de ne pas y répondre.
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

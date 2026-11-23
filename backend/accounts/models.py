@@ -20,6 +20,8 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email, pseudo, password=None, **champs):
         champs.setdefault("is_staff", True)
         champs.setdefault("is_superuser", True)
+        # Un administrateur créé en ligne de commande n'a pas à confirmer son adresse par e-mail.
+        champs.setdefault("email_verifie", True)
         return self.create_user(email, pseudo, password, **champs)
 
     def get_by_natural_key(self, email):
@@ -45,6 +47,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField("actif", default=True)
     is_staff = models.BooleanField("accès à l'admin Django", default=False)
     date_joined = models.DateTimeField("date d'inscription", default=timezone.now)
+    # Vrai une fois que le joueur a cliqué sur le lien reçu par e-mail (voir accounts/verification.py).
+    email_verifie = models.BooleanField("e-mail vérifié", default=False)
 
     objects = UserManager()
 

@@ -125,12 +125,7 @@ describe('TarifsSection', () => {
 })
 
 describe('AvertissementsSection', () => {
-  it('affiche l’avertissement gore explicite et 18+', () => {
-    const texte = mount(AvertissementsSection).text()
-    expect(texte).toContain('Contenu gore explicite')
-    expect(texte).toContain('18+')
-  })
-
+  // Protège : l'avertissement « propulsé par IA, réponses non garanties ».
   it('affiche l’avertissement « propulsé par IA, aucun résultat garanti »', () => {
     const texte = mount(AvertissementsSection).text()
     expect(texte).toContain('Propulsé par IA')

@@ -1,0 +1,11 @@
+{% autoescape off %}Bonjour {{ pseudo }},
+
+Bienvenue au Manoir Valcourt. Pour activer ton compte, confirme ton adresse e-mail :
+
+{{ lien }}
+
+Ce lien est valable 24 heures.
+Si tu n'es pas à l'origine de cette inscription, ignore simplement ce message : aucun compte ne sera activé.
+
+{{ nom_du_site }}
+{% endautoescape %}
