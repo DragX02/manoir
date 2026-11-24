@@ -11,7 +11,7 @@ class ConfigInvalide(Exception):
 
 
 def adresse_locale(hote):
-    if hote in ("localhost", "127.0.0.1", "::1"):
+    if hote in ("localhost", "127.0.0.1", "::1") or "." not in hote:
         return True
     try:
         return ip_address(hote).is_private
