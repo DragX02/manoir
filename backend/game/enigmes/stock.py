@@ -3,7 +3,9 @@ import json
 import logging
 import random
 import threading
-from concurrent.futures import ThreadPoolExecutor
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import timedelta
 
 from django.conf import settings
@@ -20,12 +22,16 @@ from .mecaniques import MECANIQUES, Enigme, generer, points, verifier
 
 NIVEAU_MAX = 10
 ESSAIS_UNICITE = 30
+ESSAIS_PRECHARGEMENT = 3
+PAUSE_ESSAI = 2
+PARALLELES_MAX = 16
 
 journal = logging.getLogger("game.enigmes")
 
 _file = ThreadPoolExecutor(max_workers=1, thread_name_prefix="enigmes")
 _en_attente = set()
 _verrou = threading.Lock()
+_verrous_prechargement = {}
 
 
 def mecanique(enigme_stockee):
@@ -315,3 +321,76 @@ def precharger(theme, types, niveaux, par_type):
                 fabriquer(theme, type_enigme, niveau)
                 faites += 1
     return faites
+
+
+def manquantes(themes, types, niveaux, par_type):
+    themes = list(themes)
+    types = nettoyer_types(types)
+    niveaux = list(niveaux)
+    existantes = Counter(
+        EnigmeStockee.objects.filter(
+            theme__in=themes, type__in=types, niveau__in=niveaux, retiree=False
+        ).values_list("theme_id", "type", "niveau")
+    )
+    taches = [
+        (theme, type_enigme, niveau)
+        for theme in themes
+        for niveau in niveaux
+        for type_enigme in types
+        for _ in range(max(0, par_type - existantes[theme.id, type_enigme, niveau]))
+    ]
+    return sorted(taches, key=lambda t: (t[2], t[0].nom, types.index(t[1])))
+
+
+def verrou_prechargement(theme, type_enigme):
+    with _verrou:
+        return _verrous_prechargement.setdefault(
+            (theme.id, type_enigme), threading.Lock()
+        )
+
+
+def fabriquer_avec_essais(theme, type_enigme, niveau, arret):
+    try:
+        for essai in range(1, ESSAIS_PRECHARGEMENT + 1):
+            if arret.is_set():
+                return None
+            try:
+                with verrou_prechargement(theme, type_enigme):
+                    return fabriquer(theme, type_enigme, niveau)
+            except ErreurIA as erreur:
+                if erreur.categorie == "credit":
+                    arret.set()
+                    raise
+                if essai == ESSAIS_PRECHARGEMENT:
+                    raise
+                time.sleep(PAUSE_ESSAI)
+        return None
+    finally:
+        connection.close()
+
+
+def precharger_parallele(taches, paralleles, afficher):
+    arret = threading.Event()
+    bilan = {"ajoutees": 0, "echecs": 0, "credit": False}
+    total = len(taches)
+    with ThreadPoolExecutor(max_workers=paralleles) as pool:
+        futurs = {
+            pool.submit(fabriquer_avec_essais, *tache, arret): tache for tache in taches
+        }
+        for rang, futur in enumerate(as_completed(futurs), start=1):
+            theme, type_enigme, niveau = futurs[futur]
+            nom = f"niveau {niveau} · {theme.nom} · {type_enigme}"
+            try:
+                enigme = futur.result()
+            except ErreurIA as erreur:
+                bilan["echecs"] += 1
+                bilan["credit"] = bilan["credit"] or erreur.categorie == "credit"
+                afficher(f"! échec {nom} : {erreur.categorie} ({rang}/{total})")
+                continue
+            except Exception:
+                arret.set()
+                raise
+            if enigme is not None:
+                bilan["ajoutees"] += 1
+                afficher(f"+ {nom} ({rang}/{total})")
+    return bilan
