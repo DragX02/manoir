@@ -12,7 +12,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
-from game.ia import OLLAMA, ErreurIA, verifier_quota
+from game.ia import OLLAMA, ErreurIA, quota_atteint
 from game.models import EnigmeStockee, Partie, Resolution
 from game.palette import PALETTE_DEFAUT, palette_valide
 
@@ -75,11 +75,26 @@ def inedite(theme, type_enigme, niveau, joueur):
     return enigme, cle
 
 
+def modele_pour(utilisateur):
+    fournisseur, modele = settings.IA_FOURNISSEUR_ENIGME, settings.IA_MODELE_ENIGME
+    if utilisateur is None or fournisseur == OLLAMA or not quota_atteint(utilisateur):
+        return fournisseur, modele
+    if not settings.IA_MODELE_SECOURS:
+        raise ErreurIA("credit")
+    return settings.IA_FOURNISSEUR_SECOURS, settings.IA_MODELE_SECOURS
+
+
 def fabriquer(theme, type_enigme, niveau, utilisateur=None):
-    if utilisateur is not None and settings.IA_FOURNISSEUR_ENIGME != OLLAMA:
-        verifier_quota(utilisateur)
+    fournisseur, modele = modele_pour(utilisateur)
     enigme, cle = inedite(theme, type_enigme, niveau, utilisateur)
-    texte = habillage.habiller(enigme, theme, theme.enigmes.count() + 1, utilisateur)
+    texte = habillage.habiller(
+        enigme,
+        theme,
+        theme.enigmes.count() + 1,
+        utilisateur,
+        fournisseur=fournisseur,
+        modele=modele,
+    )
     return EnigmeStockee.objects.create(
         theme=theme,
         type=type_enigme,
@@ -87,7 +102,7 @@ def fabriquer(theme, type_enigme, niveau, utilisateur=None):
         donnees=enigme.public,
         solution=enigme.solution,
         empreinte=cle,
-        modele=settings.IA_MODELE_ENIGME,
+        modele=modele,
         **texte,
     )
 
