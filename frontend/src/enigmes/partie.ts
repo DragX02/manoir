@@ -57,6 +57,7 @@ export function usePartie(id: number | string) {
   const partie = ref<VuePartie | null>(null)
   const suivante = ref<VuePartie | null>(null)
   const chargement = ref(false)
+  const attenteIA = ref(false)
   const erreur = ref('')
   const statut = ref(0)
   const echec = ref(0)
@@ -91,9 +92,12 @@ export function usePartie(id: number | string) {
   }
 
   async function repondre(reponse: Record<string, unknown>) {
+    const delai = setTimeout(() => (attenteIA.value = true), 400)
     const resultat = await proteger(() =>
       appelerApi<Resultat>(`/parties/${id}/reponse`, { methode: 'POST', corps: { reponse } }),
     )
+    clearTimeout(delai)
+    attenteIA.value = false
     if (!resultat || !partie.value) return
     if (!resultat.correct) {
       echec.value += 1
@@ -123,6 +127,7 @@ export function usePartie(id: number | string) {
   return {
     partie,
     chargement,
+    attenteIA,
     erreur,
     statut,
     echec,
