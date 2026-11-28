@@ -19,11 +19,13 @@ class FausseIA:
     def __init__(self):
         self.appels = 0
         self.panne = False
+        self.options = {}
 
-    def habiller(self, enigme, theme, numero, utilisateur=None):
+    def habiller(self, enigme, theme, numero, utilisateur=None, **options):
         if self.panne:
             raise ia.ErreurIA("panne")
         self.appels += 1
+        self.options = options
         return {
             "titre": f"Énigme {numero}",
             "mise_en_scene": f"Dans {theme.nom}, quelque chose attend.",
@@ -185,8 +187,34 @@ def test_worker_ignore_les_parties_terminees(joueur, theme, fausse_ia):
     assert stock.remplir_un() is None
 
 
-def test_quota_donne_une_erreur_credit(joueur, theme, fausse_ia, settings):
+def test_quota_atteint_passe_au_modele_de_secours(joueur, theme, fausse_ia, settings):
     settings.IA_FOURNISSEUR_ENIGME = "openrouter"
+    settings.IA_MODELE_ENIGME = "deepseek/x"
+    settings.IA_FOURNISSEUR_SECOURS = "ollama"
+    settings.IA_MODELE_SECOURS = "ministral-3:latest"
+    settings.IA_QUOTA_JOUR = 0
+    partie = stock.demarrer(joueur, theme, ["suite"])
+    assert partie.courante.modele == "ministral-3:latest"
+    assert fausse_ia.options == {
+        "fournisseur": "ollama",
+        "modele": "ministral-3:latest",
+    }
+
+
+def test_quota_non_atteint_garde_le_modele_principal(
+    joueur, theme, fausse_ia, settings
+):
+    settings.IA_FOURNISSEUR_ENIGME = "openrouter"
+    settings.IA_MODELE_ENIGME = "deepseek/x"
+    settings.IA_QUOTA_JOUR = 30
+    partie = stock.demarrer(joueur, theme, ["suite"])
+    assert partie.courante.modele == "deepseek/x"
+    assert fausse_ia.options == {"fournisseur": "openrouter", "modele": "deepseek/x"}
+
+
+def test_quota_sans_secours_donne_une_erreur_credit(joueur, theme, fausse_ia, settings):
+    settings.IA_FOURNISSEUR_ENIGME = "openrouter"
+    settings.IA_MODELE_SECOURS = ""
     settings.IA_QUOTA_JOUR = 0
     with pytest.raises(ia.ErreurIA) as erreur:
         stock.demarrer(joueur, theme, ["suite"])

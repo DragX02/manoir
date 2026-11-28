@@ -183,6 +183,9 @@ if not IA_MODELE_ENIGME:
     IA_MODELE_ENIGME = (
         "ministral-3:latest" if IA_FOURNISSEUR_ENIGME == "ollama" else IA_MODELE_THEME
     )
+IA_FOURNISSEUR_SECOURS, IA_MODELE_SECOURS = separer_modele(
+    os.environ.get("IA_MODELE_SECOURS", "ollama:ministral-3:latest"), "ollama"
+)
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434/v1")
 OLLAMA_CLIENT_ID = os.environ.get("OLLAMA_CF_ID", "")
 OLLAMA_CLIENT_SECRET = os.environ.get("OLLAMA_CF_SECRET", "")

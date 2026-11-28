@@ -63,7 +63,7 @@ class FausseIA:
     def __init__(self):
         self.appels = 0
 
-    def habiller(self, enigme, theme, numero, utilisateur=None):
+    def habiller(self, enigme, theme, numero, utilisateur=None, **options):
         self.appels += 1
         return {
             "titre": f"Énigme {numero}",

@@ -21,7 +21,7 @@ class FausseIA:
         self.pannes = {}
         self.credit = False
 
-    def habiller(self, enigme, theme, numero, utilisateur=None):
+    def habiller(self, enigme, theme, numero, utilisateur=None, **options):
         with self.verrou:
             self.appels += 1
             cle = (theme.nom, enigme.type, enigme.niveau)
