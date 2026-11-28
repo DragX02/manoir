@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import AttenteIA from '@/components/partie/AttenteIA.vue'
+git gimport AttenteIA from '@/components/partie/AttenteIA.vue'
 import { FAMILLES, PAR_SLUG, type Famille } from '@/enigmes/catalogue'
 import type { VueEnigme } from '@/enigmes/partie'
 import type { Effet } from '@/lib/themes'
