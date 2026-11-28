@@ -83,6 +83,8 @@ CHANCES_ENCHANT = {
 
 PARCHEMINS = {"arme": "parchemin_arme", "armure": "parchemin_armure"}
 
+MATERIAUX = ["poudre_d_os", "cuir_tanne", "encre_de_sang"]
+
 ETOFFES = {
     "etoffe_runique": "Etoffe runique",
     "etoffe_spectrale": "Etoffe spectrale",

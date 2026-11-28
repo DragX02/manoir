@@ -5,6 +5,7 @@ import pytest
 from faux_llm import FauxLLM
 from manoir_agents.agents import assets, carte, items, quete
 from manoir_agents.carte import generer_labyrinthe
+from manoir_agents.depot import Depot
 from manoir_agents.schemas import Palette
 
 PALETTE = {"principale": "#2b0a0a", "secondaire": "#4a4a55", "accent": "#b91c1c", "sol": "#1a1a1a", "murs": "#3a2f2f"}
@@ -46,9 +47,13 @@ def test_carte_et_quete():
     assert not quete.verifier_sortie(la_quete, items_deposes=["calice"])
 
 
+def depot():
+    return Depot("sqlite://")
+
+
 def test_item_stats_par_le_code():
     faux = FauxLLM([{"nom": "Lame du crepuscule", "description": "Elle boit la lumiere."}])
-    item = lancer(items.creer_item(faux, "arme", 10, "epique", "vampires", enchant=8))
+    item = lancer(items.creer_item(faux, depot(), "arme", 10, "epique", "vampires", enchant=8))
     assert item["aura"]["nom"] == "violet"
     assert item["stats"]["degats"] > 0
 
@@ -56,16 +61,20 @@ def test_item_stats_par_le_code():
 def test_asset_reessaie_si_invalide():
     bon = {"nom": "Guerrier", "type": "personnage", "pieces": [{"forme": "capsule", "taille": [0.3, 1.2, 0], "position": [0, 0.9, 0], "couleur": "#4a4a55"}]}
     faux = FauxLLM(["pas du json", bon])
-    perso = lancer(assets.asset_joueur(faux, "guerrier", Palette(**PALETTE)))
+    perso, depuis_cache = lancer(assets.asset_joueur(faux, depot(), "guerrier", "vampires", Palette(**PALETTE)))
+    assert not depuis_cache
     assert perso.pieces[0].forme == "capsule"
     assert len(faux.appels) == 2
 
 
 def test_asset_classe_inconnue():
     with pytest.raises(ValueError):
-        lancer(assets.asset_joueur(FauxLLM([]), "paladin", Palette(**PALETTE)))
+        lancer(assets.asset_joueur(FauxLLM([]), depot(), "paladin", "vampires", Palette(**PALETTE)))
 
 
 def test_butin_deterministe():
     assert items.tirer_butin(5, "boss", 3) == items.tirer_butin(5, "boss", 3)
     assert len(items.tirer_butin(5, "sous_boss", 3)) == 3
+    for tirage in items.tirer_butin(5, "boss", 11):
+        if tirage["type"] == "materiau":
+            assert not tirage["matiere"].startswith("etoffe")
