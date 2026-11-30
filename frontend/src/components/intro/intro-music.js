@@ -52,7 +52,7 @@ export async function initMusic() {
   try {
     await initStrudel()
     ready = true
-  } catch (e) {
+  } catch {
     ready = false
   }
 }

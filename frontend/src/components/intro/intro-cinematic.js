@@ -181,7 +181,8 @@ function makeScreen() {
         const y = 20 + j * 30
         ctx.beginPath()
         ctx.moveTo(x, y)
-        h ? ctx.lineTo(x + 32, y) : ctx.lineTo(x, y + 30)
+        if (h) ctx.lineTo(x + 32, y)
+        else ctx.lineTo(x, y + 30)
         ctx.stroke()
       }
     }
@@ -359,7 +360,8 @@ function makePortal() {
       const r = a * 9
       const x = 128 + Math.cos(a + i) * r
       const y = 128 + Math.sin(a + i) * r
-      a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+      if (a === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
     }
     ctx.stroke()
   }
