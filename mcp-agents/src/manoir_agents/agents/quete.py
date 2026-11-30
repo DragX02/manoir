@@ -1,11 +1,9 @@
 from ..garde import encadrer, normaliser
 from ..llm import ClientLLM, generer
 from ..schemas import Quete
+from ..skills import charger
 
-ROLE = (
-    "Agent Quete. Tu ecris une quete courte pour sortir du donjon : une intro, un indice par sous-boss avec un item cle, "
-    "un boss final et une enigme dont la reponse tient en un ou deux mots et se deduit uniquement des indices."
-)
+ROLE = charger("quete")
 
 
 async def creer_quete(client: ClientLLM, carte: dict) -> dict:

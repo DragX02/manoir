@@ -6,11 +6,9 @@ from ..garde import encadrer
 from ..llm import ClientLLM, generer
 from ..regles import MATERIAUX, RARETES, aura_pour_enchant, stats_armure, stats_arme, stats_potion
 from ..schemas import TexteItem
+from ..skills import charger
 
-ROLE = (
-    "Agent Items. Tu donnes un nom court et une description d'ambiance a un objet du donjon. "
-    "Tu ne donnes jamais de chiffres : ils sont calcules par le jeu."
-)
+ROLE = charger("items")
 
 TYPES = ("arme", "armure", "potion", "materiau")
 SORTES_POTION = ("vie", "mana", "attaque")

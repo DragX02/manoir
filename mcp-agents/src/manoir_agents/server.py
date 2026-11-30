@@ -5,6 +5,7 @@ import uuid
 from mcp.server.mcpserver import MCPServer
 
 from . import inventaire as inv
+from . import skills
 from .agents import assets, carte, items, quete
 from .depot import Depot
 from .garde import TexteRefuse, verifier_texte
@@ -191,6 +192,18 @@ def enregistrer_outils_admin():
     async def admin_lister_parties() -> dict:
         """Admin : liste les dernieres parties."""
         return {"parties": depot.lister_parties()}
+
+    @mcp.tool()
+    async def admin_lister_skills() -> dict:
+        """Admin : liste les skills qui donnent leurs consignes aux 4 agents."""
+        return {"skills": skills.lister()}
+
+    @mcp.tool()
+    async def admin_voir_skill(nom: str) -> dict:
+        """Admin : affiche le contenu d'un skill."""
+        if nom not in {s["nom"] for s in skills.lister()}:
+            return {"erreur": "skill inconnu"}
+        return {"nom": nom, "contenu": skills.charger(nom)}
 
     @mcp.tool()
     async def admin_stats_cache() -> dict:

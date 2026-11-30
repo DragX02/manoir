@@ -27,7 +27,21 @@ OPENROUTER_API_KEY=... uv run manoir-agents
 
 ## Outils admin (`MANOIR_ADMIN=1`)
 
-`admin_creer_item`, `admin_donner_matiere`, `admin_voir_partie`, `admin_lister_parties`, `admin_stats_cache`.
+`admin_creer_item`, `admin_donner_matiere`, `admin_voir_partie`, `admin_lister_parties`, `admin_stats_cache`, `admin_lister_skills`, `admin_voir_skill`.
+
+## Skills des agents
+
+Les consignes des agents sont dans `src/manoir_agents/skills/<nom>/SKILL.md` :
+
+| Skill | Utilisé par |
+|---|---|
+| `regles-communes` | tous les agents (univers, format JSON, anti-injection) |
+| `assets` | agent Assets |
+| `items` | agent Items |
+| `carte` | agent Carte |
+| `quete` | agent Quête |
+
+Pour changer le comportement d'un agent, on modifie son `SKILL.md` : le code n'a pas à bouger.
 
 ## Coolify
 

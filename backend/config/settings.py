@@ -177,14 +177,14 @@ def separer_modele(valeur, fournisseur):
 
 IA_FOURNISSEUR_ENIGME, IA_MODELE_ENIGME = separer_modele(
     os.environ.get("IA_MODELE_ENIGME") or os.environ.get("IA_MODELE_RAPIDE") or "",
-    os.environ.get("IA_FOURNISSEUR_ENIGME", "ollama").lower(),
+    os.environ.get("IA_FOURNISSEUR_ENIGME", "openrouter").lower(),
 )
 if not IA_MODELE_ENIGME:
     IA_MODELE_ENIGME = (
         "ministral-3:latest" if IA_FOURNISSEUR_ENIGME == "ollama" else IA_MODELE_THEME
     )
 IA_FOURNISSEUR_SECOURS, IA_MODELE_SECOURS = separer_modele(
-    os.environ.get("IA_MODELE_SECOURS", "ollama:ministral-3:latest"), "ollama"
+    os.environ.get("IA_MODELE_SECOURS", ""), "openrouter"
 )
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434/v1")
 OLLAMA_CLIENT_ID = os.environ.get("OLLAMA_CF_ID", "")
