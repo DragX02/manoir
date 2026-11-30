@@ -1,0 +1,120 @@
+import type { Classe, Stat } from './regles'
+
+export type Vec3 = [number, number, number]
+
+export type Piece = {
+  forme: 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'capsule'
+  taille: Vec3
+  position: Vec3
+  rotation?: Vec3
+  couleur: string
+  metal?: number
+  rugosite?: number
+}
+
+export type Asset = {
+  nom: string
+  type: string
+  pieces: Piece[]
+  point_attache?: Vec3
+  emission?: string | null
+}
+
+export type Murs = { n: boolean; s: boolean; e: boolean; o: boolean }
+
+export type Cellule = { x: number; y: number; murs: Murs }
+
+export type Salle = {
+  id: string
+  x: number
+  y: number
+  role: 'depart' | 'sous_boss' | 'tresor' | 'boss'
+  nom?: string
+  description?: string
+}
+
+export type Palette = {
+  principale: string
+  secondaire: string
+  accent: string
+  sol: string
+  murs: string
+}
+
+export type Carte = {
+  largeur: number
+  hauteur: number
+  cellules: Cellule[][]
+  salles: Salle[]
+  palette: Palette
+  theme: string
+}
+
+export type Quete = {
+  titre: string
+  intro: string
+  boss: string
+  enigme: string
+  items_cles: string[]
+}
+
+export type Aura = { nom: string; couleur: string; unique: boolean }
+
+export type Objet = {
+  id: string
+  type: 'arme' | 'armure' | 'potion'
+  niveau: number
+  rarete: string
+  enchant: number
+  nom: string
+  description: string
+  aura: Aura | null
+  sorte?: 'vie' | 'mana' | 'attaque'
+  stats: {
+    degats?: number
+    armure?: number
+    soin?: number
+    mana?: number
+    bonus_attaque_pct?: number
+    duree_s?: number
+  }
+}
+
+export type Inventaire = { objets: Objet[]; matieres: Record<string, number> }
+
+export type PotionAuto = { actif: boolean; seuil: number }
+
+export type Profil = {
+  classe: Classe
+  niveau: number
+  experience: number
+  dans_niveau: number
+  pour_niveau: number
+  stats: Partial<Record<Stat, number>>
+  competences: Record<string, number>
+  equipement: { arme?: string; armure?: string }
+  potions_auto: { vie?: PotionAuto; mana?: PotionAuto }
+}
+
+export type NouvellePartie = {
+  partie_id: string
+  carte: Carte
+  quete: Quete
+  personnage: Asset
+  personnage_depuis_cache: boolean
+  inventaire: Inventaire
+}
+
+export type Indice = { sous_boss: string; texte: string; item_cle: string }
+
+export type ResultatButin = {
+  butin: (Objet | { type: 'materiau'; matiere: string; quantite: number })[]
+  inventaire: Inventaire
+}
+
+export type ResultatEnchant = {
+  reussi: boolean
+  enchant: number
+  chance: number
+  inventaire: Inventaire
+}

@@ -29,6 +29,8 @@ describe('routes', () => {
       '/mentions-legales',
       '/test/themes',
       '/intro',
+      '/donjon',
+      '/donjon/partie/:id',
       '/partie/nouvelle',
       '/partie/:id',
     ])

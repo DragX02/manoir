@@ -22,6 +22,7 @@ OPENROUTER_API_KEY=... uv run manoir-agents
 | `fouiller(partie_id, x, y)` | cherche une étoffe dans une cachette |
 | `enchanter(joueur_id, objet_id)` | +1 garanti jusqu'à +5, sinon risque de retour à +0 |
 | `fabriquer_parchemin(joueur_id, formule)` | fabrique un parchemin d'enchantement |
+| `utiliser_potion(joueur_id, objet_id)` | retire une potion bue de l'inventaire |
 | `repondre_enigme(partie_id, reponse)` | sortie par l'énigme |
 | `deposer_items(partie_id, items_cles)` | sortie par les items |
 

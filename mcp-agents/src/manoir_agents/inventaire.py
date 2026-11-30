@@ -36,3 +36,13 @@ def enchanter_objet(inventaire: dict, objet_id: str, hasard: random.Random) -> t
     nouvel_objet = {**objet, "enchant": resultat["enchant"], "aura": resultat["aura"], "stats": stats}
     objets = [nouvel_objet if o["id"] == objet_id else o for o in inventaire["objets"]]
     return {"objets": objets, "matieres": matieres}, resultat
+
+
+def retirer_potion(inventaire: dict, objet_id: str) -> tuple[dict, dict]:
+    objet = next((o for o in inventaire["objets"] if o["id"] == objet_id), None)
+    if objet is None:
+        raise ValueError("objet introuvable dans l'inventaire")
+    if objet["type"] != "potion":
+        raise ValueError("seules les potions se boivent")
+    objets = [o for o in inventaire["objets"] if o["id"] != objet_id]
+    return {**inventaire, "objets": objets}, objet
