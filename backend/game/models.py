@@ -178,3 +178,51 @@ class JournalAdmin(models.Model):
 
     def __str__(self):
         return f"{self.action} · {self.cible}"
+
+
+class PartieDonjon(models.Model):
+    EN_COURS = "en_cours"
+    GAGNEE = "gagnee"
+    ABANDONNEE = "abandonnee"
+
+    id = models.CharField(primary_key=True, max_length=32)
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="parties_donjon"
+    )
+    theme = models.CharField(max_length=80)
+    classe = models.CharField(max_length=20)
+    statut = models.CharField(max_length=12, default=EN_COURS)
+    butins = models.JSONField(default=dict, blank=True)
+    indices = models.JSONField(default=list, blank=True)
+    assets = models.PositiveSmallIntegerField(default=0)
+    fouilles = models.PositiveSmallIntegerField(default=0)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    maj_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "partie de donjon"
+        verbose_name_plural = "parties de donjon"
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.joueur} · {self.theme} · {self.classe}"
+
+
+class ProfilDonjon(models.Model):
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profil_donjon"
+    )
+    classe = models.CharField(max_length=20, default="guerrier")
+    experience = models.PositiveIntegerField(default=0)
+    stats = models.JSONField(default=dict, blank=True)
+    competences = models.JSONField(default=dict, blank=True)
+    equipement = models.JSONField(default=dict, blank=True)
+    potions_auto = models.JSONField(default=dict, blank=True)
+    maj_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "profil de donjon"
+        verbose_name_plural = "profils de donjon"
+
+    def __str__(self):
+        return f"{self.joueur} · {self.classe}"

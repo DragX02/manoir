@@ -11,7 +11,7 @@ export class ErreurApi extends Error {
 }
 
 type Options = {
-  methode?: 'GET' | 'POST'
+  methode?: 'GET' | 'POST' | 'PUT'
   corps?: unknown
 }
 
@@ -47,7 +47,7 @@ async function envoyer(chemin: string, options: Options) {
 
 export async function appelerApi<T>(chemin: string, options: Options = {}): Promise<T> {
   let reponse = await envoyer(chemin, options)
-  if (reponse.status === 403 && options.methode === 'POST') {
+  if (reponse.status === 403 && (options.methode === 'POST' || options.methode === 'PUT')) {
     jetonCsrf = ''
     reponse = await envoyer(chemin, options)
   }

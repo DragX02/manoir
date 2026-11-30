@@ -1,0 +1,73 @@
+import type {
+  Asset,
+  Indice,
+  Inventaire,
+  NouvellePartie,
+  Objet,
+  Profil,
+  ResultatButin,
+  ResultatEnchant,
+} from '@/donjon/types'
+
+import { appelerApi } from './api'
+
+export type ProfilEnvoye = Omit<Profil, 'niveau' | 'dans_niveau' | 'pour_niveau'>
+
+export const lireProfil = () => appelerApi<Profil>('/donjon/profil')
+
+export const ecrireProfil = (profil: ProfilEnvoye) =>
+  appelerApi<Profil>('/donjon/profil', { methode: 'PUT', corps: profil })
+
+export const lireInventaire = () => appelerApi<Inventaire>('/donjon/inventaire')
+
+export const enchanter = (objet_id: string) =>
+  appelerApi<ResultatEnchant>('/donjon/inventaire/enchanter', {
+    methode: 'POST',
+    corps: { objet_id },
+  })
+
+export const fabriquerParchemin = (formule: string) =>
+  appelerApi<{ inventaire: Inventaire }>('/donjon/inventaire/parchemins', {
+    methode: 'POST',
+    corps: { formule },
+  })
+
+export const boirePotion = (objet_id: string) =>
+  appelerApi<{ potion: Objet; inventaire: Inventaire }>('/donjon/inventaire/potions', {
+    methode: 'POST',
+    corps: { objet_id },
+  })
+
+export const creerPartie = (theme: string, style: string) =>
+  appelerApi<NouvellePartie>('/donjon/parties', { methode: 'POST', corps: { theme, style } })
+
+export const assetMonstre = (partie: string, nom: string, taille: number) =>
+  appelerApi<{ asset: Asset }>(`/donjon/parties/${partie}/monstres`, {
+    methode: 'POST',
+    corps: { nom, taille },
+  })
+
+export const demanderIndice = (partie: string, salle_id: string) =>
+  appelerApi<Indice>(`/donjon/parties/${partie}/indices`, { methode: 'POST', corps: { salle_id } })
+
+export const demanderButin = (
+  partie: string,
+  source: 'monstre' | 'sous_boss' | 'boss',
+  niveau: number,
+) =>
+  appelerApi<ResultatButin>(`/donjon/parties/${partie}/butin`, {
+    methode: 'POST',
+    corps: { source, niveau },
+  })
+
+export const fouiller = (partie: string, x: number, y: number) =>
+  appelerApi<{ vide: boolean; etoffe?: string }>(`/donjon/parties/${partie}/fouiller`, {
+    methode: 'POST',
+    corps: { x, y },
+  })
+
+export const sortir = (partie: string, corps: { reponse?: string; items?: string[] }) =>
+  appelerApi<{ sortie: boolean }>(`/donjon/parties/${partie}/sortie`, { methode: 'POST', corps })
+
+export const abandonner = (partie: string) =>
+  appelerApi<{ statut: string }>(`/donjon/parties/${partie}/abandon`, { methode: 'POST' })

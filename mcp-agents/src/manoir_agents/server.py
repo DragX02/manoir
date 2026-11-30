@@ -132,6 +132,17 @@ async def enchanter(joueur_id: str, objet_id: str) -> dict:
 
 
 @mcp.tool()
+async def utiliser_potion(joueur_id: str, objet_id: str) -> dict:
+    """Retire une potion bue de l'inventaire du joueur et renvoie ses effets."""
+    try:
+        contenu, potion = inv.retirer_potion(depot.inventaire(joueur_id), objet_id)
+    except ValueError as e:
+        return erreur(str(e))
+    depot.sauver_inventaire(joueur_id, contenu)
+    return {"potion": potion, "inventaire": contenu}
+
+
+@mcp.tool()
 async def fabriquer_parchemin(joueur_id: str, formule: str) -> dict:
     """Fabrique un parchemin d'enchantement avec les matieres de l'inventaire."""
     try:

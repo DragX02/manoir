@@ -1,0 +1,450 @@
+<script setup lang="ts">
+import '@/donjon/donjon.css'
+
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { Button } from '@/components/ui/button'
+import { calculerStats } from '@/donjon/combat'
+import {
+  MoteurDonjon,
+  type EffetPotion,
+  type EtatHud,
+  type SortePotion,
+  type SourceMonstre,
+} from '@/donjon/moteur'
+import { CLASSES, MATIERES } from '@/donjon/regles'
+import type { Indice } from '@/donjon/types'
+import { ErreurApi } from '@/lib/api'
+import {
+  abandonner,
+  assetMonstre,
+  boirePotion,
+  demanderButin,
+  demanderIndice,
+  fouiller,
+  sortir,
+} from '@/lib/donjon'
+import { useDonjonStore } from '@/stores/donjon'
+
+const route = useRoute()
+const router = useRouter()
+const donjon = useDonjonStore()
+const partie = computed(() => donjon.partie)
+const scene = ref<HTMLDivElement | null>(null)
+const moteur = shallowRef<MoteurDonjon | null>(null)
+const hud = ref<EtatHud | null>(null)
+const journal = ref<{ id: number; texte: string; ton: string }[]>([])
+const indices = ref<Indice[]>([])
+const dialogue = ref<'' | 'autel' | 'mort' | 'victoire'>('')
+const reponse = ref('')
+const messageAutel = ref('')
+const auto = reactive({
+  vie: donjon.profil?.potions_auto.vie ?? { actif: true, seuil: 35 },
+  mana: donjon.profil?.potions_auto.mana ?? { actif: true, seuil: 25 },
+})
+let numero = 0
+
+const classe = computed(() => (donjon.profil ? CLASSES[donjon.profil.classe] : null))
+const itemsCles = computed(() => indices.value.map((i) => i.item_cle))
+const tousLesItems = computed(
+  () => !!partie.value && partie.value.quete.items_cles.every((i) => itemsCles.value.includes(i)),
+)
+
+function noter(texte: string, ton = 'info') {
+  journal.value = [{ id: numero++, texte, ton }, ...journal.value].slice(0, 40)
+}
+
+function erreurDe(e: unknown, defaut: string) {
+  return e instanceof ErreurApi ? e.message : defaut
+}
+
+function nomButin(b: { type: string; nom?: string; matiere?: string; quantite?: number }) {
+  if (b.type === 'materiau') return `${b.quantite} ${MATIERES[b.matiere ?? ''] ?? b.matiere}`
+  return b.nom ?? b.type
+}
+
+async function recupererButin(source: SourceMonstre, niveau: number) {
+  if (!partie.value) return
+  try {
+    const resultat = await demanderButin(partie.value.partie_id, source, niveau)
+    donjon.inventaire = resultat.inventaire
+    for (const b of resultat.butin) {
+      noter(`Butin : ${nomButin(b)}`, 'butin')
+      moteur.value?.afficherAuJoueur(nomButin(b), '#d8c07a')
+    }
+  } catch (e) {
+    noter(erreurDe(e, 'Le butin n’a pas pu être récupéré.'), 'mauvais')
+  }
+}
+
+async function surMonstreTue(source: SourceMonstre, salleId: string | null) {
+  const niveau = donjon.profil?.niveau ?? 1
+  if (source === 'sous_boss' && salleId && partie.value) {
+    try {
+      const indice = await demanderIndice(partie.value.partie_id, salleId)
+      indices.value = [...indices.value, indice]
+      noter(
+        `${indice.sous_boss} est vaincu. Indice : ${indice.texte} Item clé : ${indice.item_cle}.`,
+        'bon',
+      )
+    } catch (e) {
+      noter(erreurDe(e, 'Indice introuvable.'), 'mauvais')
+    }
+  }
+  if (source === 'boss')
+    noter(`${partie.value?.quete.boss ?? 'Le boss'} s’effondre. L’autel attend ta réponse.`, 'bon')
+  await recupererButin(source, niveau)
+}
+
+function surExperience(gain: number) {
+  if (donjon.gagnerExperience(gain) && donjon.profil && donjon.stats) {
+    noter(`Niveau ${donjon.profil.niveau} : places tes nouveaux points à la préparation.`, 'bon')
+    moteur.value?.afficherAuJoueur(`NIVEAU ${donjon.profil.niveau}`, '#e0a84a')
+    moteur.value?.majStats(donjon.stats)
+    sauverProgression()
+  }
+}
+
+async function sauverProgression() {
+  try {
+    await donjon.sauver()
+  } catch (e) {
+    noter(erreurDe(e, 'Progression non sauvegardée.'), 'mauvais')
+  }
+}
+
+function surBoire(sorte: SortePotion, automatique: boolean): EffetPotion | null {
+  const potion = donjon.potions[sorte][0]
+  if (!potion) return null
+  donjon.inventaire = {
+    ...donjon.inventaire,
+    objets: donjon.inventaire.objets.filter((o) => o.id !== potion.id),
+  }
+  boirePotion(potion.id).catch(() =>
+    noter('La potion bue n’a pas été retirée du sac sur le serveur.', 'mauvais'),
+  )
+  if (automatique) noter(`${potion.nom} bue automatiquement.`)
+  if (sorte === 'vie') return { soin: potion.stats.soin ?? 40 }
+  if (sorte === 'mana') return { mana: potion.stats.mana ?? 30 }
+  return { bonus: potion.stats.bonus_attaque_pct ?? 10, duree: potion.stats.duree_s ?? 30 }
+}
+
+async function surFouille(x: number, y: number) {
+  if (!partie.value) return
+  try {
+    const trouve = await fouiller(partie.value.partie_id, x, y)
+    if (trouve.vide) noter('Rien dans ce recoin.')
+    else {
+      noter(`Trouvé : ${MATIERES[trouve.etoffe ?? ''] ?? trouve.etoffe}.`, 'butin')
+      moteur.value?.afficherAuJoueur(MATIERES[trouve.etoffe ?? ''] ?? 'Étoffe', '#d8c07a')
+      donjon.inventaire = {
+        ...donjon.inventaire,
+        matieres: {
+          ...donjon.inventaire.matieres,
+          [trouve.etoffe ?? '']: (donjon.inventaire.matieres[trouve.etoffe ?? ''] ?? 0) + 1,
+        },
+      }
+    }
+  } catch (e) {
+    noter(erreurDe(e, 'Fouille impossible.'), 'mauvais')
+  }
+}
+
+function ouvrirDialogue(nom: 'autel' | 'mort' | 'victoire') {
+  dialogue.value = nom
+  if (moteur.value) moteur.value.pause = true
+}
+
+function fermerDialogue() {
+  dialogue.value = ''
+  if (moteur.value) moteur.value.pause = false
+}
+
+async function repondre(items: boolean) {
+  if (!partie.value) return
+  messageAutel.value = ''
+  try {
+    const resultat = await sortir(
+      partie.value.partie_id,
+      items ? { items: itemsCles.value } : { reponse: reponse.value },
+    )
+    if (resultat.sortie) {
+      dialogue.value = 'victoire'
+      await sauverProgression()
+    } else
+      messageAutel.value = items
+        ? 'Les items ne suffisent pas à ouvrir la porte.'
+        : 'L’autel reste froid. Ce n’est pas le bon mot.'
+  } catch (e) {
+    messageAutel.value = erreurDe(e, 'L’autel ne répond pas.')
+  }
+}
+
+function ranimer() {
+  moteur.value?.ranimer()
+  dialogue.value = ''
+  noter('Tu te relèves à l’entrée du donjon.', 'mauvais')
+}
+
+async function quitter(abandon: boolean) {
+  if (abandon && partie.value) await abandonner(partie.value.partie_id).catch(() => null)
+  await sauverProgression()
+  donjon.partie = null
+  router.push({ name: 'donjon' })
+}
+
+function basculerAuto(sorte: 'vie' | 'mana') {
+  auto[sorte] = { ...auto[sorte], actif: !auto[sorte].actif }
+  moteur.value?.majPotionsAuto({ vie: auto.vie, mana: auto.mana })
+  noter(
+    `Potion de ${sorte} : ${auto[sorte].actif ? `automatique sous ${auto[sorte].seuil} %` : 'manuelle'}.`,
+  )
+}
+
+async function chargerModeles() {
+  const p = partie.value
+  if (!p) return
+  const demandes: [SourceMonstre, string, number][] = [
+    ['monstre', `Serviteur de ${p.quete.boss}`, 1.2],
+    ['sous_boss', p.carte.salles.find((s) => s.role === 'sous_boss')?.nom ?? 'Gardien', 2.1],
+    ['boss', p.quete.boss, 3.1],
+  ]
+  await Promise.all(
+    demandes.map(async ([source, nom, taille]) => {
+      try {
+        const { asset } = await assetMonstre(p.partie_id, nom.slice(0, 60), taille)
+        moteur.value?.remplacerModele(source, asset)
+      } catch {
+        noter(`Le modèle de « ${nom} » n’a pas pu être généré : forme par défaut.`)
+      }
+    }),
+  )
+}
+
+onMounted(async () => {
+  if (!donjon.profil) await donjon.charger()
+  const p = partie.value
+  if (!p || p.partie_id !== route.params.id || !scene.value || !donjon.profil || !donjon.stats) {
+    router.replace({ name: 'donjon' })
+    return
+  }
+  moteur.value = new MoteurDonjon({
+    conteneur: scene.value,
+    carte: p.carte,
+    classe: donjon.profil.classe,
+    personnage: p.personnage,
+    stats: calculerStats(donjon.profil, donjon.arme, donjon.armure),
+    potionsAuto: { vie: auto.vie, mana: auto.mana },
+    rappels: {
+      hud: (etat) => (hud.value = etat),
+      monstreTue: surMonstreTue,
+      experience: surExperience,
+      autel: () => ouvrirDialogue('autel'),
+      fouille: surFouille,
+      tresor: () => recupererButin('monstre', (donjon.profil?.niveau ?? 1) + 1),
+      mort: () => ouvrirDialogue('mort'),
+      boire: surBoire,
+      message: noter,
+    },
+  })
+  noter(p.quete.intro, 'info')
+  chargerModeles()
+})
+
+onBeforeUnmount(() => moteur.value?.detruire())
+
+const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b || 1)) * 100))}%`
+</script>
+
+<template>
+  <main
+    v-if="partie && classe"
+    class="donjon mx-auto grid max-w-[1400px] gap-4 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+  >
+    <section class="flex flex-col gap-3">
+      <div ref="scene" class="donjon-scene">
+        <div v-if="hud" class="donjon-hud">
+          <div class="donjon-barre donjon-pv">
+            <i :style="{ width: pourcent(hud.pv, hud.pvMax) }" />
+            <span>PV {{ Math.ceil(hud.pv) }} / {{ Math.round(hud.pvMax) }}</span>
+          </div>
+          <div class="donjon-barre donjon-mana">
+            <i :style="{ width: pourcent(hud.mana, hud.manaMax) }" />
+            <span>Mana {{ Math.floor(hud.mana) }} / {{ Math.round(hud.manaMax) }}</span>
+          </div>
+          <div v-if="donjon.profil" class="donjon-barre donjon-xp">
+            <i :style="{ width: pourcent(donjon.profil.dans_niveau, donjon.profil.pour_niveau) }" />
+          </div>
+          <div class="flex flex-wrap gap-1">
+            <span
+              v-for="b in hud.buffs"
+              :key="b.nom"
+              class="donjon-effet"
+              :style="{ borderColor: b.couleur }"
+            >
+              {{ b.nom }} {{ Math.ceil(b.restant) }} s
+            </span>
+          </div>
+        </div>
+        <div v-if="hud?.banniere" class="donjon-banniere">{{ hud.banniere }}</div>
+      </div>
+
+      <div class="donjon-actions" role="toolbar" aria-label="Barre d’actions">
+        <button
+          v-for="i in 9"
+          :key="i"
+          type="button"
+          class="donjon-case"
+          :class="{
+            eteinte:
+              !classe.sorts[i - 1] ||
+              (donjon.profil?.niveau ?? 1) < (classe.sorts[i - 1]?.niveauRequis ?? 99) ||
+              (hud?.mana ?? 0) < (classe.sorts[i - 1]?.mana ?? 0),
+          }"
+          :disabled="!classe.sorts[i - 1]"
+          :title="
+            classe.sorts[i - 1]
+              ? `${classe.sorts[i - 1]!.nom} · ${classe.sorts[i - 1]!.mana} mana · ${classe.sorts[i - 1]!.recharge} s`
+              : 'Emplacement libre'
+          "
+          @click="moteur?.lancerSort(i - 1)"
+        >
+          <span class="touche">{{ i }}</span>
+          <span class="abrege">{{ classe.sorts[i - 1]?.abrege }}</span>
+          <i
+            v-if="classe.sorts[i - 1] && hud"
+            class="recharge"
+            :style="{
+              height: pourcent(
+                hud.recharges[classe.sorts[i - 1]!.id] ?? 0,
+                classe.sorts[i - 1]!.recharge,
+              ),
+            }"
+          />
+        </button>
+        <span class="w-3" />
+        <button
+          v-for="[sorte, touche, couleur] in [
+            ['vie', 'R', '#e5484d'],
+            ['mana', 'T', '#3b82f6'],
+            ['attaque', 'G', '#f97316'],
+          ] as const"
+          :key="sorte"
+          type="button"
+          class="donjon-case potion"
+          :class="{ eteinte: !donjon.potions[sorte].length }"
+          :style="{ borderColor: couleur }"
+          :title="
+            sorte === 'attaque'
+              ? 'Potion d’attaque'
+              : `Potion de ${sorte} · clic droit : automatique`
+          "
+          @click="moteur?.boire(sorte, false)"
+          @contextmenu.prevent="sorte !== 'attaque' && basculerAuto(sorte)"
+        >
+          <span class="touche">{{ touche }}</span>
+          <span class="abrege" :style="{ color: couleur }">{{
+            sorte === 'vie' ? 'PV' : sorte === 'mana' ? 'PM' : 'At'
+          }}</span>
+          <span class="compte">{{ donjon.potions[sorte].length }}</span>
+          <span v-if="sorte !== 'attaque' && auto[sorte].actif" class="auto">auto</span>
+          <i
+            v-if="sorte !== 'attaque' && hud"
+            class="recharge"
+            :style="{ height: pourcent(hud.rechargesPotions[sorte], 4) }"
+          />
+        </button>
+      </div>
+      <p class="text-center text-sm text-muted-foreground">
+        Clic gauche maintenu : caméra · clic droit maintenu : caméra et personnage · les deux :
+        avancer · molette : zoom · clic simple : attaques · Z/S avancer, Q/D tourner · 1 à 9 sorts ·
+        R T G potions · E agir
+      </p>
+      <ol class="donjon-journal" aria-live="polite">
+        <li v-for="ligne in journal" :key="ligne.id" :class="`ton-${ligne.ton}`">
+          {{ ligne.texte }}
+        </li>
+      </ol>
+    </section>
+
+    <aside class="flex flex-col gap-4">
+      <div class="rounded-xl border p-4">
+        <h2 class="text-lg font-semibold">{{ partie.quete.titre }}</h2>
+        <p class="text-sm text-muted-foreground">
+          Gardiens restants : {{ hud?.sousBossRestants ?? '…' }} · Boss :
+          {{ hud?.bossVivant === false ? 'vaincu' : partie.quete.boss }}
+        </p>
+      </div>
+      <div class="rounded-xl border p-4">
+        <h2 class="mb-2 font-semibold">Indices et items clés</h2>
+        <ul class="flex flex-col gap-2 text-sm">
+          <li
+            v-for="item in partie.quete.items_cles"
+            :key="item"
+            class="rounded-md border p-2"
+            :class="itemsCles.includes(item) ? 'border-amber-500' : 'opacity-60'"
+          >
+            <strong>{{ item }}</strong>
+            <span class="block text-muted-foreground">
+              {{ indices.find((i) => i.item_cle === item)?.texte ?? 'Gardé par un sous-boss.' }}
+            </span>
+          </li>
+        </ul>
+      </div>
+      <div class="rounded-xl border p-4 text-sm">
+        <h2 class="mb-2 font-semibold">Sac</h2>
+        <p>
+          {{ donjon.inventaire.objets.length }} objets · potions
+          {{ donjon.potions.vie.length }} vie, {{ donjon.potions.mana.length }} mana,
+          {{ donjon.potions.attaque.length }} attaque
+        </p>
+        <p class="text-muted-foreground">
+          <template v-for="(n, m, i) in donjon.inventaire.matieres" :key="m"
+            >{{ i ? ' · ' : '' }}{{ MATIERES[m] ?? m }} {{ n }}</template
+          >
+        </p>
+      </div>
+      <Button variant="outline" @click="quitter(true)">Quitter le donjon</Button>
+    </aside>
+
+    <div v-if="dialogue" class="donjon-dialogue" role="dialog" aria-modal="true">
+      <div class="donjon-boite">
+        <template v-if="dialogue === 'autel'">
+          <h2 class="text-xl font-semibold">L’autel de sortie</h2>
+          <p class="italic">« {{ partie.quete.enigme }} »</p>
+          <input
+            v-model="reponse"
+            maxlength="60"
+            aria-label="Ta réponse"
+            class="h-11 w-full rounded-md border bg-background px-3 text-base"
+            @keydown.enter="repondre(false)"
+          />
+          <div class="flex flex-wrap gap-2">
+            <Button :disabled="!reponse.trim()" @click="repondre(false)">Répondre</Button>
+            <Button variant="outline" :disabled="!tousLesItems" @click="repondre(true)"
+              >Déposer les items clés</Button
+            >
+            <Button variant="ghost" @click="fermerDialogue">Fermer</Button>
+          </div>
+          <p v-if="messageAutel" role="alert" class="text-destructive">{{ messageAutel }}</p>
+        </template>
+        <template v-else-if="dialogue === 'mort'">
+          <h2 class="text-xl font-semibold">Tu es tombé</h2>
+          <p>
+            Ici, si tu meurs, tu meurs… presque. Tu peux te relever à l’entrée ou quitter le donjon.
+          </p>
+          <div class="flex gap-2">
+            <Button @click="ranimer">Se relever à l’entrée</Button>
+            <Button variant="outline" @click="quitter(true)">Quitter</Button>
+          </div>
+        </template>
+        <template v-else>
+          <h2 class="text-xl font-semibold">Le portail s’ouvre</h2>
+          <p>Tu sors du donjon. Ton butin et ton expérience sont sauvegardés.</p>
+          <Button @click="quitter(false)">Retour à la préparation</Button>
+        </template>
+      </div>
+    </div>
+  </main>
+</template>

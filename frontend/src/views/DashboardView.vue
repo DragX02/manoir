@@ -33,5 +33,19 @@ const session = useSessionStore()
         </Button>
       </CardContent>
     </Card>
+
+    <Card aria-labelledby="titre-donjon" role="region">
+      <CardHeader>
+        <CardTitle id="titre-donjon" class="text-2xl">Le donjon</CardTitle>
+        <CardDescription>
+          Labyrinthe 3D généré par les agents : choisis ta classe, prépare ton équipement et descends.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button as-child variant="outline">
+          <RouterLink :to="{ name: 'donjon' }">Préparer une descente</RouterLink>
+        </Button>
+      </CardContent>
+    </Card>
   </main>
 </template>
