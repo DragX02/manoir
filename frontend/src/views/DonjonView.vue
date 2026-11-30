@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
+import AttenteIA from '@/components/partie/AttenteIA.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -17,6 +18,7 @@ import {
   type Classe,
   type Stat,
 } from '@/donjon/regles'
+import { PHRASES_CREATION, PHRASES_PROFIL, messageErreurDonjon } from '@/donjon/attente'
 import type { Objet } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
 import { creerPartie, enchanter, fabriquerParchemin } from '@/lib/donjon'
@@ -147,7 +149,14 @@ async function entrer() {
     donjon.inventaire = partie.inventaire
     router.push({ name: 'donjon-partie', params: { id: partie.partie_id } })
   } catch (e) {
-    dire(e instanceof ErreurApi ? e.message : 'Le donjon n’a pas pu être créé.', 'mauvais')
+    dire(
+      messageErreurDonjon(
+        e instanceof ErreurApi ? e.statut : undefined,
+        e instanceof Error ? e.message : '',
+        'Le donjon n’a pas pu être créé.',
+      ),
+      'mauvais',
+    )
   } finally {
     occupe.value = false
     entree.value = false
@@ -159,6 +168,24 @@ onMounted(donjon.charger)
 
 <template>
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10">
+    <div
+      v-if="entree"
+      class="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Création du donjon"
+    >
+      <div class="w-full max-w-lg rounded-xl border bg-card p-6">
+        <AttenteIA
+          effet="brume"
+          titre="Les agents préparent ton donjon…"
+          :phrases="PHRASES_CREATION"
+        />
+        <p class="text-center text-sm text-muted-foreground">
+          La génération peut prendre jusqu’à une minute et demie.
+        </p>
+      </div>
+    </div>
     <EnteteJoueur />
     <div class="flex flex-col gap-2">
       <h1 class="text-4xl font-semibold">Le donjon</h1>
@@ -168,7 +195,12 @@ onMounted(donjon.charger)
       </p>
     </div>
 
-    <p v-if="donjon.chargement" class="text-muted-foreground">Chargement du profil…</p>
+    <AttenteIA
+      v-if="donjon.chargement"
+      effet="bougies"
+      titre="Le donjon s’éveille…"
+      :phrases="PHRASES_PROFIL"
+    />
     <p v-else-if="donjon.erreur" role="alert" class="text-destructive">{{ donjon.erreur }}</p>
 
     <template v-else-if="donjon.profil && classe && donjon.stats">
