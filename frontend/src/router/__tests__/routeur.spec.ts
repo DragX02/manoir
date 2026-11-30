@@ -28,6 +28,7 @@ describe('routes', () => {
       '/tarifs',
       '/mentions-legales',
       '/test/themes',
+      '/intro',
       '/partie/nouvelle',
       '/partie/:id',
     ])

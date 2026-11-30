@@ -2,11 +2,9 @@ from ..carte import generer_labyrinthe
 from ..garde import encadrer
 from ..llm import ClientLLM, generer
 from ..schemas import Ambiance
+from ..skills import charger
 
-ROLE = (
-    "Agent Carte. Tu donnes une palette de couleurs au donjon et un nom et une description a chaque salle. "
-    "Tu ne modifies jamais la liste des salles ni leurs id."
-)
+ROLE = charger("carte")
 
 
 async def creer_carte(client: ClientLLM, theme: str, graine: int, nb_sous_boss: int = 3, taille: int = 9) -> dict:

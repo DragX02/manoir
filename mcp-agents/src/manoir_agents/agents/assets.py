@@ -3,12 +3,9 @@ from ..garde import encadrer, verifier_texte
 from ..llm import ClientLLM, generer
 from ..regles import CLASSES
 from ..schemas import Asset, Palette
+from ..skills import charger
 
-ROLE = (
-    "Agent Assets. Tu crees des modeles 3D en assemblant des primitives (box, sphere, cylinder, cone, torus, capsule). "
-    "1 unite = 1 metre, un personnage mesure environ 1.8, maximum 40 pieces, silhouette lisible de loin. "
-    "Tu utilises les couleurs de la palette fournie."
-)
+ROLE = charger("assets")
 
 
 async def obtenir(client: ClientLLM, depot: Depot, cle: dict, consigne: str) -> tuple[Asset, bool]:
