@@ -4,7 +4,9 @@ import '@/donjon/donjon.css'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import AttenteIA from '@/components/partie/AttenteIA.vue'
 import { Button } from '@/components/ui/button'
+import { PHRASES_AUTEL, PHRASES_MONSTRES, messageErreurDonjon } from '@/donjon/attente'
 import { calculerStats } from '@/donjon/combat'
 import {
   MoteurDonjon,
@@ -39,6 +41,8 @@ const indices = ref<Indice[]>([])
 const dialogue = ref<'' | 'autel' | 'mort' | 'victoire'>('')
 const reponse = ref('')
 const messageAutel = ref('')
+const modelesEnCours = ref(true)
+const verification = ref(false)
 const auto = reactive({
   vie: donjon.profil?.potions_auto.vie ?? { actif: true, seuil: 35 },
   mana: donjon.profil?.potions_auto.mana ?? { actif: true, seuil: 25 },
@@ -56,7 +60,7 @@ function noter(texte: string, ton = 'info') {
 }
 
 function erreurDe(e: unknown, defaut: string) {
-  return e instanceof ErreurApi ? e.message : defaut
+  return e instanceof ErreurApi ? messageErreurDonjon(e.statut, e.message, defaut) : defaut
 }
 
 function nomButin(b: { type: string; nom?: string; matiere?: string; quantite?: number }) {
@@ -158,12 +162,13 @@ function ouvrirDialogue(nom: 'autel' | 'mort' | 'victoire') {
 
 function fermerDialogue() {
   dialogue.value = ''
-  if (moteur.value) moteur.value.pause = false
+  if (moteur.value && !modelesEnCours.value) moteur.value.pause = false
 }
 
 async function repondre(items: boolean) {
-  if (!partie.value) return
+  if (!partie.value || verification.value) return
   messageAutel.value = ''
+  verification.value = true
   try {
     const resultat = await sortir(
       partie.value.partie_id,
@@ -178,6 +183,8 @@ async function repondre(items: boolean) {
         : 'L’autel reste froid. Ce n’est pas le bon mot.'
   } catch (e) {
     messageAutel.value = erreurDe(e, 'L’autel ne répond pas.')
+  } finally {
+    verification.value = false
   }
 }
 
@@ -205,6 +212,7 @@ function basculerAuto(sorte: 'vie' | 'mana') {
 async function chargerModeles() {
   const p = partie.value
   if (!p) return
+  if (moteur.value) moteur.value.pause = true
   const demandes: [SourceMonstre, string, number][] = [
     ['monstre', `Serviteur de ${p.quete.boss}`, 1.2],
     ['sous_boss', p.carte.salles.find((s) => s.role === 'sous_boss')?.nom ?? 'Gardien', 2.1],
@@ -220,6 +228,8 @@ async function chargerModeles() {
       }
     }),
   )
+  modelesEnCours.value = false
+  if (moteur.value && !dialogue.value) moteur.value.pause = false
 }
 
 onMounted(async () => {
@@ -264,6 +274,9 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
   >
     <section class="flex flex-col gap-3">
       <div ref="scene" class="donjon-scene">
+        <div v-if="modelesEnCours" class="donjon-attente">
+          <AttenteIA effet="bougies" titre="Les monstres arrivent…" :phrases="PHRASES_MONSTRES" />
+        </div>
         <div v-if="hud" class="donjon-hud">
           <div class="donjon-barre donjon-pv">
             <i :style="{ width: pourcent(hud.pv, hud.pvMax) }" />
@@ -420,7 +433,13 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
             class="h-11 w-full rounded-md border bg-background px-3 text-base"
             @keydown.enter="repondre(false)"
           />
-          <div class="flex flex-wrap gap-2">
+          <AttenteIA
+            v-if="verification"
+            effet="bougies"
+            titre="L’autel délibère…"
+            :phrases="PHRASES_AUTEL"
+          />
+          <div v-else class="flex flex-wrap gap-2">
             <Button :disabled="!reponse.trim()" @click="repondre(false)">Répondre</Button>
             <Button variant="outline" :disabled="!tousLesItems" @click="repondre(true)"
               >Déposer les items clés</Button

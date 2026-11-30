@@ -6,6 +6,7 @@ import type { Effet } from '@/lib/themes'
 const props = defineProps<{
   effet: Effet
   titre?: string
+  phrases?: string[]
 }>()
 
 const PHRASES: Record<Effet, string[]> = {
@@ -26,7 +27,9 @@ const PHRASES: Record<Effet, string[]> = {
   ],
 }
 
-const phrases = computed(() => PHRASES[props.effet] ?? PHRASES.bougies)
+const phrases = computed(() =>
+  props.phrases?.length ? props.phrases : (PHRASES[props.effet] ?? PHRASES.bougies),
+)
 const indice = ref(0)
 let minuteur: ReturnType<typeof setInterval> | undefined
 
