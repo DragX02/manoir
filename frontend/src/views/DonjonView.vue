@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
@@ -19,7 +19,7 @@ import {
   type Stat,
 } from '@/donjon/regles'
 import { PHRASES_CREATION, PHRASES_PROFIL, messageErreurDonjon } from '@/donjon/attente'
-import type { Objet } from '@/donjon/types'
+import type { NouvellePartie, Objet } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
 import { creerPartie, enchanter, fabriquerParchemin } from '@/lib/donjon'
 import { useDonjonStore } from '@/stores/donjon'
@@ -139,15 +139,53 @@ const peutFabriquer = (formule: string) =>
   )
 const libelleAura = (enchant: number) => auraPour(enchant)?.nom ?? 'aucune'
 
+const IntroCinematique = defineAsyncComponent(
+  () => import('@/components/intro/IntroCinematique.vue'),
+)
+const CLE_INTRO = 'manoir.donjon.intro-vue'
+const cinematique = ref(false)
+let partiePrete: NouvellePartie | null = null
+
+function introDejaVue() {
+  try {
+    return localStorage.getItem(CLE_INTRO) === 'oui'
+  } catch {
+    return false
+  }
+}
+
+function retenirIntroVue() {
+  try {
+    localStorage.setItem(CLE_INTRO, 'oui')
+  } catch {
+    return
+  }
+}
+
+function allerEnPartie(partie: NouvellePartie) {
+  donjon.partie = partie
+  donjon.inventaire = partie.inventaire
+  router.push({ name: 'donjon-partie', params: { id: partie.partie_id } })
+}
+
+function finCinematique() {
+  cinematique.value = false
+  retenirIntroVue()
+  const partie = partiePrete
+  partiePrete = null
+  if (partie) allerEnPartie(partie)
+}
+
 async function entrer() {
   occupe.value = true
   entree.value = true
+  partiePrete = null
   dire('')
+  if (!introDejaVue()) cinematique.value = true
   try {
     const partie = await creerPartie(theme.value, style.value)
-    donjon.partie = partie
-    donjon.inventaire = partie.inventaire
-    router.push({ name: 'donjon-partie', params: { id: partie.partie_id } })
+    if (cinematique.value) partiePrete = partie
+    else allerEnPartie(partie)
   } catch (e) {
     dire(
       messageErreurDonjon(
@@ -168,8 +206,9 @@ onMounted(donjon.charger)
 
 <template>
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10">
+    <IntroCinematique v-if="cinematique" @fin="finCinematique" />
     <div
-      v-if="entree"
+      v-if="entree && !cinematique"
       class="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -210,6 +249,14 @@ onMounted(donjon.charger)
           <CardDescription>
             Les agents génèrent un labyrinthe neuf à chaque partie, sa quête, son boss et son
             énigme.
+            <button
+              type="button"
+              class="ml-1 underline underline-offset-2 hover:text-foreground"
+              :disabled="occupe"
+              @click="cinematique = true"
+            >
+              Revoir la cinématique
+            </button>
           </CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-3 md:flex-row md:items-end">
