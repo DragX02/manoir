@@ -1,6 +1,17 @@
 import type { Carte, Salle } from './types'
 
-export const BLOC = 2.4
+export const COULOIR = 5
+export const MUR = 1.2
+export const PAS = COULOIR + MUR
+
+export const largeurBloc = (i: number) => (i % 2 ? COULOIR : MUR)
+export const debutBloc = (i: number) => Math.floor(i / 2) * PAS + (i % 2 ? MUR : 0)
+export const centreBloc = (i: number) => debutBloc(i) + largeurBloc(i) / 2
+
+export function indiceBloc(v: number) {
+  const n = Math.floor(v / PAS)
+  return v - n * PAS < MUR ? 2 * n : 2 * n + 1
+}
 
 export type Labyrinthe = {
   taille: number
@@ -11,13 +22,13 @@ export type Labyrinthe = {
 }
 
 export const versMonde = (cx: number, cy: number) => ({
-  x: (2 * cx + 1) * BLOC,
-  z: (2 * cy + 1) * BLOC,
+  x: centreBloc(2 * cx + 1),
+  z: centreBloc(2 * cy + 1),
 })
 
 export const versCellule = (x: number, z: number) => ({
-  x: Math.round((x / BLOC - 1) / 2),
-  y: Math.round((z / BLOC - 1) / 2),
+  x: Math.floor((x - MUR / 2) / PAS),
+  y: Math.floor((z - MUR / 2) / PAS),
 })
 
 export function construireLabyrinthe(carte: Carte): Labyrinthe {
@@ -82,7 +93,7 @@ export function entreeDe(carte: Carte, salle: Salle) {
   ]
   const sortie = sorties.find(([mur]) => murs && !murs[mur])
   if (!sortie) return centre
-  return { x: centre.x + sortie[1] * BLOC, z: centre.z + sortie[2] * BLOC }
+  return { x: centre.x + (sortie[1] * PAS) / 2, z: centre.z + (sortie[2] * PAS) / 2 }
 }
 
 export function bloque(lab: Labyrinthe, x: number, z: number, rayon: number) {
@@ -92,8 +103,8 @@ export function bloque(lab: Labyrinthe, x: number, z: number, rayon: number) {
     [-rayon, rayon],
     [rayon, rayon],
   ] as const) {
-    const bx = Math.round((x + ox) / BLOC)
-    const bz = Math.round((z + oz) / BLOC)
+    const bx = indiceBloc(x + ox)
+    const bz = indiceBloc(z + oz)
     if (!lab.blocs[bz]?.[bx]) return true
   }
   return false

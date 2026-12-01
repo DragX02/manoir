@@ -10,7 +10,8 @@ import {
 } from './assets3d'
 import type { StatsCombat } from './combat'
 import {
-  BLOC,
+  debutBloc,
+  largeurBloc,
   bloque,
   construireLabyrinthe,
   entreeDe,
@@ -251,18 +252,18 @@ export class MoteurDonjon {
     const lune = new THREE.DirectionalLight(0x9fb4ff, 0.4)
     lune.position.set(10, 30, 6)
     this.scene.add(lune, this.torche, this.monde)
-    const t = this.lab.taille
+    const t = debutBloc(this.lab.taille)
     this.sol = new THREE.Mesh(
-      new THREE.PlaneGeometry(t * BLOC, t * BLOC),
+      new THREE.PlaneGeometry(t, t),
       new THREE.MeshStandardMaterial({ color: palette.sol, roughness: 0.95 }),
     )
     this.sol.rotation.x = -Math.PI / 2
-    this.sol.position.set(((t - 1) * BLOC) / 2, 0, ((t - 1) * BLOC) / 2)
+    this.sol.position.set(t / 2, 0, t / 2)
     this.monde.add(this.sol)
     let nombre = 0
     for (const ligne of this.lab.blocs) for (const ouvert of ligne) if (!ouvert) nombre++
     this.murs = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(BLOC, 2.8, BLOC),
+      new THREE.BoxGeometry(1, 2.8, 1),
       new THREE.MeshStandardMaterial({ color: palette.murs, roughness: 0.85 }),
       nombre,
     )
@@ -271,7 +272,12 @@ export class MoteurDonjon {
     this.lab.blocs.forEach((ligne, by) =>
       ligne.forEach((ouvert, bx) => {
         if (ouvert) return
-        repere.position.set(bx * BLOC, 1.4, by * BLOC)
+        repere.position.set(
+          debutBloc(bx) + largeurBloc(bx) / 2,
+          1.4,
+          debutBloc(by) + largeurBloc(by) / 2,
+        )
+        repere.scale.set(largeurBloc(bx), 1, largeurBloc(by))
         repere.updateMatrix()
         this.murs!.setMatrixAt(i++, repere.matrix)
       }),
@@ -1262,25 +1268,28 @@ export class MoteurDonjon {
   private dessinerFondMini() {
     const c = this.fondMini.getContext('2d')
     if (!c) return
-    const t = this.lab.taille
-    const s = 150 / t
+    const s = 150 / debutBloc(this.lab.taille)
     c.fillStyle = '#0c0809'
     c.fillRect(0, 0, 150, 150)
     c.fillStyle = '#3a2f33'
     this.lab.blocs.forEach((ligne, y) =>
-      ligne.forEach((ouvert, x) => ouvert && c.fillRect(x * s, y * s, s, s)),
+      ligne.forEach(
+        (ouvert, x) =>
+          ouvert &&
+          c.fillRect(debutBloc(x) * s, debutBloc(y) * s, largeurBloc(x) * s, largeurBloc(y) * s),
+      ),
     )
   }
 
   private dessinerMini() {
     const c = this.carteMini.getContext('2d')
     if (!c) return
-    const s = 150 / this.lab.taille
+    const s = 150 / debutBloc(this.lab.taille)
     c.drawImage(this.fondMini, 0, 0)
     const point = (x: number, z: number, couleur: string, r: number) => {
       c.fillStyle = couleur
       c.beginPath()
-      c.arc((x / BLOC + 0.5) * s, (z / BLOC + 0.5) * s, r, 0, 7)
+      c.arc(x * s, z * s, r, 0, 7)
       c.fill()
     }
     for (const t of this.tresors) point(t.x, t.z, t.ouvert ? '#5a5060' : '#e0a84a', 2.4)

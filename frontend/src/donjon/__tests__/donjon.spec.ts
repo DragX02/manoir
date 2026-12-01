@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest'
 
 import { construireAsset } from '../assets3d'
 import { calculerStats } from '../combat'
-import { BLOC, bloque, construireLabyrinthe, versCellule, versMonde } from '../labyrinthe'
+import {
+  COULOIR,
+  MUR,
+  PAS,
+  bloque,
+  construireLabyrinthe,
+  entreeDe,
+  indiceBloc,
+  versCellule,
+  versMonde,
+} from '../labyrinthe'
 import {
   CLASSES,
   ORDRE_CLASSES,
@@ -71,7 +81,26 @@ describe('labyrinthe', () => {
     expect(bloque(lab, depart.x, depart.z, 0.38)).toBe(false)
     expect(bloque(lab, 0, 0, 0.38)).toBe(true)
     expect(versCellule(depart.x, depart.z)).toEqual({ x: 0, y: 0 })
-    expect(depart.x).toBe(BLOC)
+    expect(depart.x).toBe(MUR + COULOIR / 2)
+  })
+
+  it('élargit les couloirs et garde des murs fins', () => {
+    const lab = construireLabyrinthe(carte())
+    const depart = versMonde(0, 0)
+    expect(COULOIR).toBeGreaterThanOrEqual(4)
+    expect(indiceBloc(MUR / 2)).toBe(0)
+    expect(indiceBloc(MUR + 0.1)).toBe(1)
+    expect(indiceBloc(PAS + MUR / 2)).toBe(2)
+    expect(bloque(lab, depart.x - COULOIR / 2 + 0.5, depart.z, 0.38)).toBe(false)
+    expect(bloque(lab, depart.x, depart.z - COULOIR / 2 + 0.2, 0.38)).toBe(true)
+    expect(versCellule(depart.x + 2, depart.z - 2)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('place l’entrée d’une salle dans l’ouverture du mur', () => {
+    const c = carte()
+    const entree = entreeDe(c, { id: 'a', role: 'depart', x: 0, y: 0 })
+    const depart = versMonde(0, 0)
+    expect(Math.abs(entree.x - depart.x) + Math.abs(entree.z - depart.z)).toBeCloseTo(PAS / 2)
   })
 })
 
