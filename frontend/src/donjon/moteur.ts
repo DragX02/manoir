@@ -1,13 +1,6 @@
 import * as THREE from 'three'
 
-import {
-  MATIERE_ARME,
-  armeParDefaut,
-  construireAsset,
-  heroParDefaut,
-  liberer,
-  monstreParDefaut,
-} from './assets3d'
+import { MATIERE_ARME, armeParDefaut, construireAsset, liberer, monstreParDefaut } from './assets3d'
 import { heroAsset } from './heros'
 import type { StatsCombat } from './combat'
 import {
@@ -63,7 +56,6 @@ export type ConfigMoteur = {
   conteneur: HTMLElement
   carte: Carte
   classe: Classe
-  personnage: Asset | null
   stats: StatsCombat
   potionsAuto: { vie: PotionAuto; mana: PotionAuto }
   rappels: Rappels
@@ -316,11 +308,7 @@ export class MoteurDonjon {
   }
 
   private construireJoueur() {
-    const def = CLASSES[this.config.classe]
-    const modele =
-      construireAsset(this.config.personnage, 1.8) ??
-      construireAsset(heroAsset(this.config.classe, false), 1.8) ??
-      heroParDefaut(def.corps, def.cape)
+    const modele = construireAsset(heroAsset(this.config.classe, false), 1.8)!
     this.joueur.add(modele.racine)
     const arme = armeParDefaut(this.config.classe)
     this.pivotArme.add(arme.groupe)

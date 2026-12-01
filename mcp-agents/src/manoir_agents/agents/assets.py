@@ -1,7 +1,6 @@
 from ..depot import Depot
 from ..garde import encadrer, verifier_texte
 from ..llm import ClientLLM, generer
-from ..regles import CLASSES
 from ..schemas import Asset, Palette
 from ..skills import charger
 
@@ -15,17 +14,6 @@ async def obtenir(client: ClientLLM, depot: Depot, cle: dict, consigne: str) -> 
     asset = await generer(client, ROLE, consigne, Asset)
     depot.ecrire_asset(cle, asset.type, asset.model_dump())
     return asset, False
-
-
-async def asset_joueur(client: ClientLLM, depot: Depot, classe: str, theme: str, palette: Palette, style: str = "") -> tuple[Asset, bool]:
-    if classe not in CLASSES:
-        raise ValueError(f"classe inconnue : {classe}")
-    style = verifier_texte(style) if style else ""
-    cle = {"type": "personnage", "classe": classe, "theme": theme, "style": style}
-    consigne = f"Cree le personnage joueur de classe {classe}. Palette : {palette.model_dump_json()}. type = personnage."
-    if style:
-        consigne += f" Style demande par le joueur : {encadrer(style)}"
-    return await obtenir(client, depot, cle, consigne)
 
 
 async def asset_monstre(client: ClientLLM, depot: Depot, nom: str, theme: str, palette: Palette, taille: float = 1.8) -> tuple[Asset, bool]:

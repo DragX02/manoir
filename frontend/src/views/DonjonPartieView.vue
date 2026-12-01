@@ -243,7 +243,6 @@ onMounted(async () => {
     conteneur: scene.value,
     carte: p.carte,
     classe: donjon.profil.classe,
-    personnage: p.personnage,
     stats: calculerStats(donjon.profil, donjon.arme, donjon.armure),
     potionsAuto: { vie: auto.vie, mana: auto.mana },
     rappels: {

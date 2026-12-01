@@ -117,8 +117,6 @@ export type NouvellePartie = {
   partie_id: string
   carte: Carte
   quete: Quete
-  personnage: Asset
-  personnage_depuis_cache: boolean
   inventaire: Inventaire
 }
 

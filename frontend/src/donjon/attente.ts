@@ -8,7 +8,7 @@ export const PHRASES_CREATION = [
   'L’agent de la carte creuse les couloirs du labyrinthe…',
   'L’agent de la quête choisit le boss et son énigme…',
   'Les sous-boss prennent place dans leurs salles…',
-  'L’agent des assets sculpte ton héros, pièce par pièce…',
+  'Ton héros resserre les sangles de son armure…',
   'Ton arme sort de la forge, encore fumante…',
   'Les pièges s’arment dans l’ombre…',
 ]

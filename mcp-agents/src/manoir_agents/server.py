@@ -31,24 +31,21 @@ def carte_joueur(la_carte: dict) -> dict:
 
 
 @mcp.tool()
-async def nouvelle_partie(joueur_id: str, theme: str, classe: str, style_personnage: str = "") -> dict:
-    """Cree un donjon toujours nouveau (carte et quete), reutilise le personnage s'il existe deja en cache."""
+async def nouvelle_partie(joueur_id: str, theme: str, classe: str) -> dict:
+    """Cree un donjon toujours nouveau (carte et quete). Le heros est dessine par le front, sans IA."""
     try:
         theme = verifier_texte(theme)
         la_carte = await carte.creer_carte(client, theme, random.randint(1, 10**9))
         la_quete = await quete.creer_quete(client, la_carte)
-        perso, depuis_cache = await assets.asset_joueur(client, depot, classe, theme, Palette(**la_carte["palette"]), style_personnage)
     except ERREURS as e:
         return erreur(str(e))
     partie_id = uuid.uuid4().hex
-    donnees = {"carte": la_carte, "quete": la_quete, "classe": classe, "personnage": perso.model_dump(), "fouillees": []}
+    donnees = {"carte": la_carte, "quete": la_quete, "classe": classe, "fouillees": []}
     depot.sauver_partie(partie_id, joueur_id, donnees)
     return {
         "partie_id": partie_id,
         "carte": carte_joueur(la_carte),
         "quete": quete.version_joueur(la_quete),
-        "personnage": perso.model_dump(),
-        "personnage_depuis_cache": depuis_cache,
         "inventaire": depot.inventaire(joueur_id),
     }
 

@@ -28,7 +28,6 @@ const donjon = useDonjonStore()
 const router = useRouter()
 
 const theme = ref('Crypte des cendres')
-const style = ref('')
 const message = ref('')
 const tonMessage = ref<'bon' | 'mauvais' | ''>('')
 const occupe = ref(false)
@@ -173,7 +172,7 @@ async function entrer() {
   dire('')
   cinematique.value = !donjon.profil?.intro_vue
   try {
-    const partie = await creerPartie(theme.value, style.value)
+    const partie = await creerPartie(theme.value)
     if (cinematique.value) partiePrete = partie
     else allerEnPartie(partie)
   } catch (e) {
@@ -267,15 +266,6 @@ onMounted(async () => {
             <input
               v-model="theme"
               maxlength="80"
-              class="h-10 rounded-md border bg-background px-3 text-base"
-            />
-          </label>
-          <label class="flex flex-1 flex-col gap-1 text-sm">
-            Style du personnage (facultatif)
-            <input
-              v-model="style"
-              maxlength="120"
-              placeholder="chevalier déchu à la cape rouge"
               class="h-10 rounded-md border bg-background px-3 text-base"
             />
           </label>
