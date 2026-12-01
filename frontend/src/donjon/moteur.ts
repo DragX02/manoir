@@ -8,6 +8,7 @@ import {
   liberer,
   monstreParDefaut,
 } from './assets3d'
+import { heroAsset } from './heros'
 import type { StatsCombat } from './combat'
 import {
   debutBloc,
@@ -317,7 +318,9 @@ export class MoteurDonjon {
   private construireJoueur() {
     const def = CLASSES[this.config.classe]
     const modele =
-      construireAsset(this.config.personnage, 1.8) ?? heroParDefaut(def.corps, def.cape)
+      construireAsset(this.config.personnage, 1.8) ??
+      construireAsset(heroAsset(this.config.classe, false), 1.8) ??
+      heroParDefaut(def.corps, def.cape)
     this.joueur.add(modele.racine)
     const arme = armeParDefaut(this.config.classe)
     this.pivotArme.add(arme.groupe)

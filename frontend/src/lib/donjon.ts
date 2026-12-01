@@ -2,8 +2,10 @@ import type {
   Asset,
   Indice,
   Inventaire,
+  ListePersonnages,
   NouvellePartie,
   Objet,
+  Personnage,
   Profil,
   ResultatButin,
   ResultatEnchant,
@@ -11,7 +13,24 @@ import type {
 
 import { appelerApi } from './api'
 
-export type ProfilEnvoye = Omit<Profil, 'niveau' | 'dans_niveau' | 'pour_niveau'>
+export type ProfilEnvoye = Omit<
+  Profil,
+  'id' | 'pseudo' | 'intro_vue' | 'niveau' | 'dans_niveau' | 'pour_niveau'
+>
+
+export const listerPersonnages = () => appelerApi<ListePersonnages>('/donjon/personnages')
+
+export const creerPersonnage = (pseudo: string, classe: string) =>
+  appelerApi<Personnage>('/donjon/personnages', { methode: 'POST', corps: { pseudo, classe } })
+
+export const choisirPersonnage = (id: number) =>
+  appelerApi<Profil>(`/donjon/personnages/${id}/choisir`, { methode: 'POST' })
+
+export const marquerIntroVue = (id: number) =>
+  appelerApi<Personnage>(`/donjon/personnages/${id}/intro`, { methode: 'POST' })
+
+export const supprimerPersonnage = (id: number) =>
+  appelerApi<{ supprime: number }>(`/donjon/personnages/${id}`, { methode: 'DELETE' })
 
 export const lireProfil = () => appelerApi<Profil>('/donjon/profil')
 

@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { calculerStats } from '@/donjon/combat'
 import { CLASSES, POINTS_PAR_NIVEAU, niveauPour, type Classe } from '@/donjon/regles'
 import type { Inventaire, NouvellePartie, Objet, Profil } from '@/donjon/types'
+import { ErreurApi } from '@/lib/api'
 import { ecrireProfil, lireInventaire, lireProfil } from '@/lib/donjon'
 
 export const useDonjonStore = defineStore('donjon', () => {
@@ -12,6 +13,7 @@ export const useDonjonStore = defineStore('donjon', () => {
   const partie = ref<NouvellePartie | null>(null)
   const chargement = ref(false)
   const erreur = ref('')
+  const sansPersonnage = ref(false)
 
   const objet = (id: string | undefined, type: Objet['type']) =>
     inventaire.value.objets.find((o) => o.id === id && o.type === type) ?? null
@@ -40,10 +42,16 @@ export const useDonjonStore = defineStore('donjon', () => {
   async function charger() {
     chargement.value = true
     erreur.value = ''
+    sansPersonnage.value = false
     try {
       profil.value = await lireProfil()
       inventaire.value = await lireInventaire()
     } catch (e) {
+      if (e instanceof ErreurApi && e.categorie === 'personnage') {
+        sansPersonnage.value = true
+        profil.value = null
+        return
+      }
       erreur.value = e instanceof Error ? e.message : 'Erreur inattendue.'
     } finally {
       chargement.value = false
@@ -74,6 +82,12 @@ export const useDonjonStore = defineStore('donjon', () => {
     return progression.niveau > avant
   }
 
+  function oublier() {
+    profil.value = null
+    inventaire.value = { objets: [], matieres: {} }
+    partie.value = null
+  }
+
   function changerClasse(classe: Classe) {
     if (!profil.value || profil.value.classe === classe) return
     profil.value.classe = classe
@@ -87,6 +101,7 @@ export const useDonjonStore = defineStore('donjon', () => {
     partie,
     chargement,
     erreur,
+    sansPersonnage,
     arme,
     armure,
     stats,
@@ -97,5 +112,6 @@ export const useDonjonStore = defineStore('donjon', () => {
     sauver,
     gagnerExperience,
     changerClasse,
+    oublier,
   }
 })

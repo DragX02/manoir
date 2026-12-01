@@ -84,7 +84,24 @@ export type Inventaire = { objets: Objet[]; matieres: Record<string, number> }
 
 export type PotionAuto = { actif: boolean; seuil: number }
 
+export type Personnage = {
+  id: number
+  pseudo: string
+  classe: Classe
+  niveau: number
+  intro_vue: boolean
+}
+
+export type ListePersonnages = {
+  personnages: Personnage[]
+  max: number
+  actif: number | null
+}
+
 export type Profil = {
+  id: number
+  pseudo: string
+  intro_vue: boolean
   classe: Classe
   niveau: number
   experience: number

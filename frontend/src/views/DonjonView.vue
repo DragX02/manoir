@@ -21,7 +21,7 @@ import {
 import { PHRASES_CREATION, PHRASES_PROFIL, messageErreurDonjon } from '@/donjon/attente'
 import type { NouvellePartie, Objet } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
-import { creerPartie, enchanter, fabriquerParchemin } from '@/lib/donjon'
+import { creerPartie, enchanter, fabriquerParchemin, marquerIntroVue } from '@/lib/donjon'
 import { useDonjonStore } from '@/stores/donjon'
 
 const donjon = useDonjonStore()
@@ -151,7 +151,15 @@ function allerEnPartie(partie: NouvellePartie) {
   router.push({ name: 'donjon-partie', params: { id: partie.partie_id } })
 }
 
+function noterIntroVue() {
+  const profil = donjon.profil
+  if (!profil || profil.intro_vue) return
+  profil.intro_vue = true
+  marquerIntroVue(profil.id).catch(() => {})
+}
+
 function finCinematique() {
+  noterIntroVue()
   cinematique.value = false
   const partie = partiePrete
   partiePrete = null
@@ -163,7 +171,7 @@ async function entrer() {
   entree.value = true
   partiePrete = null
   dire('')
-  cinematique.value = true
+  cinematique.value = !donjon.profil?.intro_vue
   try {
     const partie = await creerPartie(theme.value, style.value)
     if (cinematique.value) partiePrete = partie
@@ -184,7 +192,10 @@ async function entrer() {
   }
 }
 
-onMounted(donjon.charger)
+onMounted(async () => {
+  await donjon.charger()
+  if (donjon.sansPersonnage) router.replace({ name: 'personnages' })
+})
 </script>
 
 <template>
@@ -211,6 +222,14 @@ onMounted(donjon.charger)
     <EnteteJoueur />
     <div class="flex flex-col gap-2">
       <h1 class="text-4xl font-semibold">Le donjon</h1>
+      <p v-if="donjon.profil" class="flex flex-wrap items-center gap-3">
+        <span class="text-lg font-semibold">{{ donjon.profil.pseudo }}</span>
+        <RouterLink
+          :to="{ name: 'personnages' }"
+          class="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >Changer de personnage</RouterLink
+        >
+      </p>
       <p class="narration text-muted-foreground">
         Tout se prépare ici, avant la descente : classe, stats, compétences, équipement, parchemins
         et potions.

@@ -53,6 +53,9 @@ function carte(): Carte {
 
 function profil(extra: Partial<Profil> = {}): Profil {
   return {
+    id: 1,
+    pseudo: 'Ombre',
+    intro_vue: true,
     classe: 'guerrier',
     niveau: 3,
     experience: 0,

@@ -65,6 +65,19 @@ def joueur():
 def client(joueur):
     c = Client()
     c.force_login(joueur)
+    reponse = c.post(
+        "/api/donjon/personnages",
+        data=json.dumps({"pseudo": "Ombre", "classe": "guerrier"}),
+        content_type="application/json",
+    )
+    assert reponse.status_code == 200
+    return c
+
+
+@pytest.fixture
+def sans_personnage(joueur):
+    c = Client()
+    c.force_login(joueur)
     return c
 
 
@@ -151,7 +164,7 @@ def test_nouvelle_partie(client, joueur, agents):
     outil, arguments = agents.appels[-1]
     assert outil == "nouvelle_partie"
     assert arguments["classe"] == "rodeur"
-    assert arguments["joueur_id"] == str(joueur.id)
+    assert arguments["joueur_id"] == ProfilDonjon.objects.get(joueur=joueur).cle_agents
     assert PartieDonjon.objects.get(id=partie_id).joueur == joueur
 
 
@@ -338,3 +351,82 @@ def test_agents_non_configures(settings):
     settings.MANOIR_AGENTS_URL = ""
     with pytest.raises(AgentsIndisponibles):
         appeler_agent("voir_inventaire", joueur_id="1")
+
+
+def creer_personnage(client, pseudo, classe="mage"):
+    return envoyer(client, "personnages", {"pseudo": pseudo, "classe": classe})
+
+
+def test_sans_personnage_choisi(sans_personnage):
+    reponse = sans_personnage.get("/api/donjon/profil")
+    assert reponse.status_code == 409
+    assert reponse.json()["categorie"] == "personnage"
+    assert envoyer(sans_personnage, "parties", {"theme": "Crypte"}).status_code == 409
+
+
+def test_trois_personnages_maximum(sans_personnage, settings):
+    settings.DONJON_PERSONNAGES_MAX = 3
+    for pseudo in ("Alpha", "Bravo", "Charlie"):
+        assert creer_personnage(sans_personnage, pseudo).status_code == 200
+    reponse = creer_personnage(sans_personnage, "Delta")
+    assert reponse.status_code == 409
+    assert reponse.json()["categorie"] == "limite"
+    liste = sans_personnage.get("/api/donjon/personnages").json()
+    assert [p["pseudo"] for p in liste["personnages"]] == ["Alpha", "Bravo", "Charlie"]
+    assert liste["max"] == 3
+
+
+def test_pseudo_unique_sans_casse(client):
+    autre = Client()
+    autre.force_login(creer_joueur("autre@example.com"))
+    reponse = creer_personnage(autre, "ombre")
+    assert reponse.status_code == 409
+    assert reponse.json()["categorie"] == "pseudo"
+
+
+@pytest.mark.parametrize("pseudo", ["ab", "un pseudo", "<script>", "a" * 21])
+def test_pseudo_invalide(sans_personnage, pseudo):
+    assert creer_personnage(sans_personnage, pseudo).status_code in (400, 422)
+
+
+def test_classe_inconnue(sans_personnage):
+    assert creer_personnage(sans_personnage, "Pirate", "pirate").status_code == 400
+
+
+def test_intro_une_seule_fois(sans_personnage):
+    personnage = creer_personnage(sans_personnage, "Novice").json()
+    assert personnage["intro_vue"] is False
+    assert sans_personnage.get("/api/donjon/profil").json()["intro_vue"] is False
+    envoyer(sans_personnage, f"personnages/{personnage['id']}/intro")
+    repris = envoyer(sans_personnage, f"personnages/{personnage['id']}/choisir").json()
+    assert repris["intro_vue"] is True
+    second = creer_personnage(sans_personnage, "Second").json()
+    assert second["intro_vue"] is False
+
+
+def test_choisir_change_le_personnage_actif(sans_personnage, agents):
+    premier = creer_personnage(sans_personnage, "Premier", "mage").json()
+    second = creer_personnage(sans_personnage, "Second", "demon").json()
+    assert sans_personnage.get("/api/donjon/profil").json()["id"] == second["id"]
+    envoyer(sans_personnage, f"personnages/{premier['id']}/choisir")
+    assert sans_personnage.get("/api/donjon/profil").json()["classe"] == "mage"
+    sans_personnage.get("/api/donjon/inventaire")
+    sans_personnage.post(f"/api/donjon/personnages/{second['id']}/choisir")
+    sans_personnage.get("/api/donjon/inventaire")
+    cles = [a["joueur_id"] for outil, a in agents.appels if outil == "voir_inventaire"]
+    assert len(set(cles)) == 2
+
+
+def test_personnage_d_un_autre_joueur(client, joueur):
+    personnage = ProfilDonjon.objects.get(joueur=joueur)
+    autre = Client()
+    autre.force_login(creer_joueur("intrus@example.com"))
+    assert envoyer(autre, f"personnages/{personnage.id}/choisir").status_code == 404
+    assert autre.delete(f"/api/donjon/personnages/{personnage.id}").status_code == 404
+
+
+def test_supprimer_libere_une_place(client, joueur):
+    personnage = ProfilDonjon.objects.get(joueur=joueur)
+    assert client.delete(f"/api/donjon/personnages/{personnage.id}").status_code == 200
+    assert client.get("/api/donjon/profil").status_code == 409
+    assert client.get("/api/donjon/personnages").json()["personnages"] == []
