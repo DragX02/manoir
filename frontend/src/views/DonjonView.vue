@@ -142,25 +142,8 @@ const libelleAura = (enchant: number) => auraPour(enchant)?.nom ?? 'aucune'
 const IntroCinematique = defineAsyncComponent(
   () => import('@/components/intro/IntroCinematique.vue'),
 )
-const CLE_INTRO = 'manoir.donjon.intro-vue'
 const cinematique = ref(false)
 let partiePrete: NouvellePartie | null = null
-
-function introDejaVue() {
-  try {
-    return localStorage.getItem(CLE_INTRO) === 'oui'
-  } catch {
-    return false
-  }
-}
-
-function retenirIntroVue() {
-  try {
-    localStorage.setItem(CLE_INTRO, 'oui')
-  } catch {
-    return
-  }
-}
 
 function allerEnPartie(partie: NouvellePartie) {
   donjon.partie = partie
@@ -170,7 +153,6 @@ function allerEnPartie(partie: NouvellePartie) {
 
 function finCinematique() {
   cinematique.value = false
-  retenirIntroVue()
   const partie = partiePrete
   partiePrete = null
   if (partie) allerEnPartie(partie)
@@ -181,12 +163,13 @@ async function entrer() {
   entree.value = true
   partiePrete = null
   dire('')
-  if (!introDejaVue()) cinematique.value = true
+  cinematique.value = true
   try {
     const partie = await creerPartie(theme.value, style.value)
     if (cinematique.value) partiePrete = partie
     else allerEnPartie(partie)
   } catch (e) {
+    cinematique.value = false
     dire(
       messageErreurDonjon(
         e instanceof ErreurApi ? e.statut : undefined,
@@ -206,7 +189,7 @@ onMounted(donjon.charger)
 
 <template>
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10">
-    <IntroCinematique v-if="cinematique" @fin="finCinematique" />
+    <IntroCinematique v-if="cinematique" auto @fin="finCinematique" />
     <div
       v-if="entree && !cinematique"
       class="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 backdrop-blur-sm"

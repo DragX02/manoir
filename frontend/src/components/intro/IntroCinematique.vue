@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { playIntro, type IntroControle } from './intro-cinematic.js'
 
+const props = defineProps<{ auto?: boolean }>()
 const emit = defineEmits<{ fin: [] }>()
 const scene = ref<HTMLElement | null>(null)
 const lancee = ref(false)
@@ -13,6 +14,10 @@ async function lancer() {
   lancee.value = true
   intro = await playIntro(scene.value, { onEnd: () => emit('fin') })
 }
+
+onMounted(() => {
+  if (props.auto) lancer()
+})
 
 onBeforeUnmount(() => intro?.stop())
 </script>
