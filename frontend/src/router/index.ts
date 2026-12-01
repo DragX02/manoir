@@ -77,6 +77,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Intro', requiertConnexion: true },
   },
   {
+    path: '/donjon/personnages',
+    name: 'personnages',
+    component: () => import('@/views/PersonnagesView.vue'),
+    meta: { titre: 'Mes personnages', requiertConnexion: true },
+  },
+  {
     path: '/donjon',
     name: 'donjon',
     component: () => import('@/views/DonjonView.vue'),

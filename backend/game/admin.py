@@ -86,5 +86,6 @@ class PartieDonjonAdmin(admin.ModelAdmin):
 
 @admin.register(ProfilDonjon)
 class ProfilDonjonAdmin(admin.ModelAdmin):
-    list_display = ("joueur", "classe", "experience", "maj_le")
-    list_filter = ("classe",)
+    list_display = ("pseudo", "joueur", "classe", "experience", "intro_vue", "maj_le")
+    list_filter = ("classe", "intro_vue")
+    search_fields = ("pseudo",)
