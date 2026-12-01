@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
@@ -41,9 +41,23 @@ function voirCreation(c: Classe) {
 }
 
 function decaler(sens: number) {
+  if (choisi.value) {
+    const i = personnages.value.findIndex((p) => p.id === selection.value)
+    const n = personnages.value.length
+    selection.value = personnages.value[(i + sens + n) % n]!.id
+    return
+  }
   const i = ORDRE_CLASSES.indexOf(classeAffichee.value)
   const n = ORDRE_CLASSES.length
   voirCreation(ORDRE_CLASSES[(i + sens + n) % n]!)
+}
+
+function surTouche(e: KeyboardEvent) {
+  const cible = e.target as HTMLElement | null
+  if (cible?.closest('input, textarea, select')) return
+  if (e.key === 'ArrowLeft') decaler(-1)
+  else if (e.key === 'ArrowRight') decaler(1)
+  else if (e.key === 'Escape') scene.value?.passer()
 }
 
 const placesLibres = computed(() => Math.max(0, max.value - personnages.value.length))
@@ -116,7 +130,12 @@ async function supprimer(personnage: Personnage) {
   }
 }
 
-onMounted(charger)
+onMounted(() => {
+  charger()
+  window.addEventListener('keydown', surTouche)
+})
+
+onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
 </script>
 
 <template>
@@ -134,7 +153,7 @@ onMounted(charger)
       aria-label="Aperçu du personnage"
       class="relative h-[clamp(320px,48vh,480px)] overflow-hidden rounded-xl border bg-black/40"
     >
-      <ScenePersonnage ref="scene" :classe="classeAffichee">
+      <ScenePersonnage v-if="!chargement" ref="scene" :classe="classeAffichee" :graine="choisi?.id">
         <div
           class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 p-4 text-center"
         >

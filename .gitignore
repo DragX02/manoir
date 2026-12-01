@@ -53,3 +53,5 @@ logs/
 
 # ── Outils d'IA (réglages locaux) ─────────────────────────────────
 .claude/settings.local.json
+
+atelier-heros/

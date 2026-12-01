@@ -71,6 +71,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Test des thèmes' },
   },
   {
+    path: '/test/heros',
+    name: 'test-heros',
+    component: () => import('@/views/TestHerosView.vue'),
+    meta: { titre: 'Atelier des héros' },
+  },
+  {
     path: '/intro',
     name: 'intro',
     component: () => import('@/views/IntroView.vue'),

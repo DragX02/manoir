@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 
 import { MATIERE_ARME, armeParDefaut, construireAsset, liberer, monstreParDefaut } from './assets3d'
-import { heroAsset } from './heros'
+import { construireHero, type HeroConstruit } from './heros3d'
+import { brouillardJeu, creerTorche, fondJeu, lumieresJeu, placerTorche } from './scene-jeu'
 import type { StatsCombat } from './combat'
 import {
   debutBloc,
@@ -56,6 +57,7 @@ export type ConfigMoteur = {
   conteneur: HTMLElement
   carte: Carte
   classe: Classe
+  graine?: number
   stats: StatsCombat
   potionsAuto: { vie: PotionAuto; mana: PotionAuto }
   rappels: Rappels
@@ -137,7 +139,8 @@ export class MoteurDonjon {
   private readonly joueur = new THREE.Group()
   private readonly pivotArme = new THREE.Group()
   private readonly aura = new THREE.PointLight(0xffffff, 0, 4.5)
-  private readonly torche = new THREE.PointLight(0xffc27a, 1.25, 16)
+  private readonly torche = creerTorche()
+  private hero: HeroConstruit | null = null
   private readonly couche: HTMLDivElement
   private readonly carteMini: HTMLCanvasElement
   private readonly fondMini: HTMLCanvasElement
@@ -169,7 +172,6 @@ export class MoteurDonjon {
   private mana: number
   private recharge1 = 0
   private recharge2 = 0
-  private elan = 0
   private bond: {
     dx: number
     dz: number
@@ -238,13 +240,10 @@ export class MoteurDonjon {
 
   private construireScene() {
     const palette = this.config.carte.palette
-    const fond = new THREE.Color(palette.sol).multiplyScalar(0.35)
+    const fond = fondJeu(palette)
     this.scene.background = fond
-    this.scene.fog = new THREE.Fog(fond, 10, 34)
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.35))
-    const lune = new THREE.DirectionalLight(0x9fb4ff, 0.4)
-    lune.position.set(10, 30, 6)
-    this.scene.add(lune, this.torche, this.monde)
+    this.scene.fog = brouillardJeu(fond)
+    this.scene.add(...lumieresJeu(), this.torche, this.monde)
     const t = debutBloc(this.lab.taille)
     this.sol = new THREE.Mesh(
       new THREE.PlaneGeometry(t, t),
@@ -308,15 +307,14 @@ export class MoteurDonjon {
   }
 
   private construireJoueur() {
-    const modele = construireAsset(heroAsset(this.config.classe, false), 1.8)!
-    this.joueur.add(modele.racine)
+    this.hero = construireHero(this.config.classe, { graine: this.config.graine, arme: false })
+    this.joueur.add(this.hero.racine)
     const arme = armeParDefaut(this.config.classe)
     this.pivotArme.add(arme.groupe)
     this.aura.position.set(...arme.lueur)
     this.pivotArme.add(this.aura)
-    const point = modele.attache.getWorldPosition(new THREE.Vector3())
-    this.pivotArme.position.copy(point.y > 0.2 ? point : new THREE.Vector3(0.45, 0.8, 0))
-    this.joueur.add(this.pivotArme)
+    this.pivotArme.rotation.y = Math.PI
+    this.hero.attache.add(this.pivotArme)
     this.scene.add(this.joueur)
   }
 
@@ -828,7 +826,7 @@ export class MoteurDonjon {
       this.recharge1 = Math.max(this.recharge1, 0.3)
     }
     this.briserFurtivite()
-    this.elan = sorte === 1 ? 1 : 1.6
+    this.hero?.animateur.declencher('attaque')
     if (attaque.type === 'melee') {
       this.frapperArc(attaque.portee, attaque.arc, attaque.multiplicateur, attaque.critique ?? 0)
       if (sorte === 2) this.anneau(1.4, attaque.couleur ?? '#cfd3da')
@@ -1068,6 +1066,7 @@ export class MoteurDonjon {
           mz -= fx
         }
       }
+      this.hero?.animateur.marcher(Boolean(mx || mz))
       if (mx || mz) {
         const l = Math.hypot(mx, mz)
         const v = 5.2 * (arriere && !avant ? 0.6 : 1) * dt
@@ -1203,6 +1202,7 @@ export class MoteurDonjon {
   private blesser(valeur: number) {
     const reel = valeur * (1 - this.reductionTotale() / 100)
     this.pv -= reel
+    if (reel > 0) this.hero?.animateur.declencher('touche')
     this.texte(`-${Math.round(reel)}`, this.x, this.z, '#ff6b5e')
     if (this.pv <= 0) {
       this.pv = 0
@@ -1301,10 +1301,7 @@ export class MoteurDonjon {
     this.joueur.position.set(this.x, 0, this.z)
     this.joueur.rotation.y = this.face
     this.joueur.scale.setScalar(amortir(this.joueur.scale.x, this.buff('forme') ? 1.3 : 1, 8, dt))
-    if (this.elan > 0) {
-      this.elan = Math.max(0, this.elan - dt * 5)
-      this.pivotArme.rotation.y = (Math.min(1, this.elan) - 0.5) * 2.6
-    } else this.pivotArme.rotation.y = 0
+    this.hero?.animateur.maj(dt)
     const aura = auraPour(this.stats.enchantArme)
     if (aura) {
       const pulsation = 0.85 + 0.15 * Math.sin(this.temps * 4)
@@ -1316,7 +1313,7 @@ export class MoteurDonjon {
       MATIERE_ARME.emissiveIntensity = (0.5 + this.stats.enchantArme * 0.05) * pulsation
       this.aura.intensity = (0.6 + this.stats.enchantArme * 0.12) * pulsation
     }
-    this.torche.position.set(this.x, 3, this.z + 1)
+    placerTorche(this.torche, this.x, this.z)
     for (let i = this.anneaux.length - 1; i >= 0; i--) {
       const a = this.anneaux[i]!
       a.reste -= dt
@@ -1415,6 +1412,7 @@ export class MoteurDonjon {
     window.removeEventListener('keyup', this.surToucheHaut)
     window.removeEventListener('blur', this.toutRelacher)
     this.deverrouiller()
+    this.hero?.animateur.mixer.stopAllAction()
     liberer(this.scene)
     this.rendu.dispose()
     toile.remove()
