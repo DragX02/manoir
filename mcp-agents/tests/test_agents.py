@@ -1,7 +1,5 @@
 import asyncio
 
-import pytest
-
 from faux_llm import FauxLLM
 from manoir_agents.agents import assets, carte, items, quete
 from manoir_agents.carte import generer_labyrinthe
@@ -59,17 +57,12 @@ def test_item_stats_par_le_code():
 
 
 def test_asset_reessaie_si_invalide():
-    bon = {"nom": "Guerrier", "type": "personnage", "pieces": [{"forme": "capsule", "taille": [0.3, 1.2, 0], "position": [0, 0.9, 0], "couleur": "#4a4a55"}]}
+    bon = {"nom": "Goule", "type": "monstre", "pieces": [{"forme": "capsule", "taille": [0.3, 1.2, 0], "position": [0, 0.9, 0], "couleur": "#4a4a55"}]}
     faux = FauxLLM(["pas du json", bon])
-    perso, depuis_cache = lancer(assets.asset_joueur(faux, depot(), "guerrier", "vampires", Palette(**PALETTE)))
+    monstre, depuis_cache = lancer(assets.asset_monstre(faux, depot(), "Goule", "vampires", Palette(**PALETTE)))
     assert not depuis_cache
-    assert perso.pieces[0].forme == "capsule"
+    assert monstre.pieces[0].forme == "capsule"
     assert len(faux.appels) == 2
-
-
-def test_asset_classe_inconnue():
-    with pytest.raises(ValueError):
-        lancer(assets.asset_joueur(FauxLLM([]), depot(), "paladin", "vampires", Palette(**PALETTE)))
 
 
 def test_butin_deterministe():

@@ -57,8 +57,8 @@ export const boirePotion = (objet_id: string) =>
     corps: { objet_id },
   })
 
-export const creerPartie = (theme: string, style: string) =>
-  appelerApi<NouvellePartie>('/donjon/parties', { methode: 'POST', corps: { theme, style } })
+export const creerPartie = (theme: string) =>
+  appelerApi<NouvellePartie>('/donjon/parties', { methode: 'POST', corps: { theme } })
 
 export const assetMonstre = (partie: string, nom: string, taille: number) =>
   appelerApi<{ asset: Asset }>(`/donjon/parties/${partie}/monstres`, {

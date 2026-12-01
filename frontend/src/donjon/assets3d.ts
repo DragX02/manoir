@@ -153,30 +153,6 @@ export function armeParDefaut(classe: string) {
   return { groupe, lueur }
 }
 
-export function heroParDefaut(corps: number, cape: number) {
-  const groupe = new THREE.Group()
-  const tronc = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, 0.4, 1.1, 12),
-    new THREE.MeshStandardMaterial({ color: corps, metalness: 0.5, roughness: 0.45 }),
-  )
-  tronc.position.y = 0.55
-  const tete = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0xd9c2a5 }),
-  )
-  tete.position.y = 1.3
-  const manteau = new THREE.Mesh(
-    new THREE.BoxGeometry(0.7, 0.9, 0.06),
-    new THREE.MeshStandardMaterial({ color: cape }),
-  )
-  manteau.position.set(0, 0.75, 0.36)
-  groupe.add(tronc, tete, manteau)
-  const attache = new THREE.Object3D()
-  attache.position.set(0.45, 0.8, 0)
-  groupe.add(attache)
-  return { racine: groupe, attache, hauteur: 1.55 }
-}
-
 export function monstreParDefaut(type: 'monstre' | 'sous_boss' | 'boss') {
   let geo: THREE.BufferGeometry
   let couleur: number

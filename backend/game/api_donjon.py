@@ -81,7 +81,6 @@ class NouveauPersonnageSchema(Schema):
 
 class NouvellePartieSchema(Schema):
     theme: str = Field(min_length=2, max_length=80)
-    style: str = Field(default="", max_length=120)
 
 
 class MonstreSchema(Schema):
@@ -357,11 +356,6 @@ def nouvelle_partie(request, donnees: NouvellePartieSchema):
         return erreur(429, "Tu as atteint le nombre de donjons du jour.", "credit")
     try:
         theme = controler_entree(request.user, "donjon_theme", donnees.theme, 80)
-        style = (
-            controler_entree(request.user, "donjon_style", donnees.style, 120)
-            if donnees.style
-            else ""
-        )
     except DemandeRefusee as refus:
         return refus_de(refus)
     if len(theme) < 2:
@@ -371,7 +365,6 @@ def nouvelle_partie(request, donnees: NouvellePartieSchema):
         joueur_id=profil.cle_agents,
         theme=theme,
         classe=profil.classe,
-        style_personnage=style,
     )
     if isinstance(resultat, Status):
         return resultat

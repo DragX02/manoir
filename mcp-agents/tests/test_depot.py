@@ -10,7 +10,7 @@ from manoir_agents.depot import Depot
 from manoir_agents.schemas import Palette
 
 PALETTE = Palette(principale="#2b0a0a", secondaire="#4a4a55", accent="#b91c1c", sol="#1a1a1a", murs="#3a2f2f")
-GUERRIER = {"nom": "Guerrier", "type": "personnage", "pieces": [{"forme": "capsule", "taille": [0.3, 1.2, 0], "position": [0, 0.9, 0], "couleur": "#4a4a55"}]}
+GOULE = {"nom": "Goule", "type": "monstre", "pieces": [{"forme": "capsule", "taille": [0.3, 1.2, 0], "position": [0, 0.9, 0], "couleur": "#4a4a55"}]}
 
 
 def lancer(coro):
@@ -19,19 +19,19 @@ def lancer(coro):
 
 def test_asset_reutilise_entre_joueurs():
     depot = Depot("sqlite://")
-    faux = FauxLLM([GUERRIER])
-    _, cache1 = lancer(assets.asset_joueur(faux, depot, "guerrier", "Manoir de vampires", PALETTE))
-    _, cache2 = lancer(assets.asset_joueur(faux, depot, "guerrier", "  manoir de VAMPIRES ", PALETTE))
+    faux = FauxLLM([GOULE])
+    _, cache1 = lancer(assets.asset_monstre(faux, depot, "Goule", "Manoir de vampires", PALETTE))
+    _, cache2 = lancer(assets.asset_monstre(faux, depot, "Goule", "  manoir de VAMPIRES ", PALETTE))
     assert (cache1, cache2) == (False, True)
     assert len(faux.appels) == 1
     assert depot.stats_cache()["assets_utilisations"] == 2
 
 
-def test_autre_classe_regenere():
+def test_autre_monstre_regenere():
     depot = Depot("sqlite://")
-    faux = FauxLLM([GUERRIER, {**GUERRIER, "nom": "Mage"}])
-    lancer(assets.asset_joueur(faux, depot, "guerrier", "crypte", PALETTE))
-    lancer(assets.asset_joueur(faux, depot, "mage", "crypte", PALETTE))
+    faux = FauxLLM([GOULE, {**GOULE, "nom": "Spectre"}])
+    lancer(assets.asset_monstre(faux, depot, "Goule", "crypte", PALETTE))
+    lancer(assets.asset_monstre(faux, depot, "Spectre", "crypte", PALETTE))
     assert len(faux.appels) == 2
 
 

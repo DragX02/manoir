@@ -35,7 +35,6 @@ class FauxAgents:
                     "enigme": "?",
                     "items_cles": [],
                 },
-                "personnage": {"nom": "Héros", "type": "personnage", "pieces": []},
                 "inventaire": {"objets": [], "matieres": {}},
             }
         if outil in ("repondre_enigme", "deposer_items"):
@@ -164,6 +163,7 @@ def test_nouvelle_partie(client, joueur, agents):
     outil, arguments = agents.appels[-1]
     assert outil == "nouvelle_partie"
     assert arguments["classe"] == "rodeur"
+    assert "style_personnage" not in arguments
     assert arguments["joueur_id"] == ProfilDonjon.objects.get(joueur=joueur).cle_agents
     assert PartieDonjon.objects.get(id=partie_id).joueur == joueur
 

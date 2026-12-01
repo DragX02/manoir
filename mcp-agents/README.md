@@ -14,7 +14,7 @@ OPENROUTER_API_KEY=... uv run manoir-agents
 
 | Outil | Rôle |
 |---|---|
-| `nouvelle_partie(joueur_id, theme, classe, style_personnage?)` | nouveau donjon (carte + quête) + personnage (cache) + inventaire |
+| `nouvelle_partie(joueur_id, theme, classe)` | nouveau donjon (carte + quête) + inventaire ; le héros est dessiné par le front en JS, sans IA |
 | `asset_monstre(partie_id, nom, taille?)` | asset 3D d'un monstre (cache) |
 | `indice_sous_boss(partie_id, salle_id)` | indice et item clé d'un sous-boss |
 | `butin(partie_id, source, niveau)` | butin ajouté à l'inventaire du joueur |
@@ -59,6 +59,6 @@ Tables créées automatiquement au démarrage dans la base `MANOIR_AGENTS_DB` (S
 | `donjon_inventaire` | inventaire de chaque joueur (objets + matières) | sauvegardé à chaque changement |
 | `donjon_partie` | carte, quête et cachettes fouillées d'une partie | jamais : chaque donjon est généré à neuf |
 
-L'empreinte d'un asset personnage = classe + thème + style, normalisés (casse, accents, espaces). Deux joueurs qui prennent la même classe sur le même thème reçoivent le même asset sans appel IA. Les matériaux de craft ne passent jamais par l'IA.
+L'empreinte d'un asset de monstre = nom + thème + taille, normalisés (casse, accents, espaces). Deux joueurs qui croisent le même monstre sur le même thème reçoivent le même asset sans appel IA. Les héros des joueurs et les matériaux de craft ne passent jamais par l'IA.
 
 `joueur_id` est l'id du compte Django : seul le backend appelle ce serveur, avec le jeton.

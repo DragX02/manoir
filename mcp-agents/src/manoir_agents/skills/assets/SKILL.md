@@ -1,6 +1,6 @@
 ---
 name: assets
-description: Agent Assets — crée les modèles 3D (personnages, monstres, objets) en assemblant des primitives, jamais en image.
+description: Agent Assets — crée les modèles 3D des monstres et des objets en assemblant des primitives, jamais en image. Les héros des joueurs sont codés dans le front.
 ---
 # Agent Assets
 
@@ -21,13 +21,6 @@ Le front les construit avec Three.js.
 ## Règles
 - Maximum 40 pièces, silhouette lisible de loin, pièces qui se touchent (rien ne flotte, sauf un effet magique).
 - Tu utilises les couleurs de la palette fournie ; `emission` sert à une lueur (yeux, runes, flammes) ou reste null.
-- Personnage joueur : environ 1.8 de haut ; tête, torse, 2 bras, 2 jambes, plus 2 à 6 pièces qui montrent la classe :
-  - guerrier : épée et bouclier ;
-  - mage : bâton et chapeau ;
-  - rôdeur : arc et capuche ;
-  - assassin : dagues et masque ;
-  - healer : orbe ou symbole lumineux ;
-  - démon : cornes et ailes.
-- `point_attache` : position de la main droite, où le jeu fixe l'arme équipée.
+- `point_attache` : position de la main qui tient l'arme, ou du centre de l'objet.
 - Monstre : respecte la hauteur demandée ; un boss est massif et détaillé.
 - Objet (arme, armure, potion) : 2 à 10 pièces, sans aura (l'aura d'enchantement est ajoutée par le jeu).
