@@ -48,6 +48,9 @@ async function envoyer() {
           <p :class="echange.refus ? 'refus' : 'reponse'" role="status">{{ echange.reponse }}</p>
         </li>
       </ol>
+      <p class="mention-ia" role="note">
+        Vous parlez à une IA. Ses réponses peuvent contenir des erreurs.
+      </p>
       <form class="formulaire" @submit.prevent="envoyer">
         <label for="question-guide" class="sr-only">Ta question au guide</label>
         <textarea
@@ -62,7 +65,6 @@ async function envoyer() {
           {{ attente ? 'Le guide réfléchit…' : 'Demander' }}
         </button>
       </form>
-      <p class="mention">Réponses générées par IA.</p>
     </section>
     <button v-else type="button" class="ouvrir" :aria-expanded="ouvert" @click="ouvert = true">
       Demander au guide
@@ -134,11 +136,19 @@ h2 {
   cursor: pointer;
 }
 
-.vide,
-.mention {
+.vide {
   margin: 0;
   font-size: 0.85rem;
   opacity: 0.75;
+}
+
+.mention-ia {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-mur, #5a2328);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .echanges {

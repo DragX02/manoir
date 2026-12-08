@@ -2,7 +2,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 
-import { A_COMPLETER, sections } from '@/data/legal'
+import { editeur, sections } from '@/data/legal'
 import { monterAvecRouteur } from '@/test/outils'
 
 import MentionsLegalesView from '../MentionsLegalesView.vue'
@@ -60,8 +60,16 @@ describe('MentionsLegalesView', () => {
     for (const id of ids) expect(document.getElementById(id)).not.toBeNull()
   })
 
-  it('marque les informations manquantes de l’éditeur comme à compléter', () => {
-    expect(wrapper.text()).toContain(A_COMPLETER)
+  it('affiche les noms et l’e-mail des éditeurs, sans texte à compléter', () => {
+    const texte = wrapper.text()
+    expect(texte).toContain(editeur.nom)
+    expect(texte).toContain(editeur.contact)
+    expect(texte).not.toMatch(/À COMPLÉTER/i)
+  })
+
+  it('nomme les deux cookies déposés', () => {
+    expect(wrapper.text()).toContain('sessionid')
+    expect(wrapper.text()).toContain('csrftoken')
   })
 
   it('ne promet ni zéro conservation ni ZDR chez le fournisseur d’IA', () => {
