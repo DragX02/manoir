@@ -32,11 +32,10 @@ describe('MentionsLegalesView', () => {
     }
   })
 
-  it('contient les quatre sections attendues', () => {
+  it('contient les trois parties attendues', () => {
     expect(sections.map((s) => s.id)).toEqual([
       'mentions-legales',
       'confidentialite',
-      'conditions',
       'transparence-ia',
     ])
     for (const section of sections) {

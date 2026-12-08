@@ -8,8 +8,8 @@ Dernière vérification : 8 décembre 2026.
 
 | La question | Notre réponse | Notre case dans l'arbre | La preuve |
 | --- | --- | --- | --- |
-| 1. Qui édite le site ? | Deux étudiants, sans entreprise ni numéro BCE | Pas une entreprise : nos noms et une adresse e-mail | [`frontend/src/data/legal.ts` L1-6](../frontend/src/data/legal.ts#L1-L6), section « Mentions légales » |
-| 2. Que dépose le site sur l'appareil ? | `sessionid`, `csrftoken` (Django). Rien dans le stockage local | Tout est nécessaire : pas de bannière, les cookies sont cités dans la page | F12 > Application > Cookies, en navigation privée avant et après connexion ; [`backend/config/settings.py` L38-39](../backend/config/settings.py#L38-L39) ; [`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts) ; section [« Cookies »](../frontend/src/data/legal.ts#L153) |
+| 1. Qui édite le site ? | Deux étudiants, sans entreprise ni numéro BCE | Pas une entreprise : nos noms et une adresse e-mail | [`frontend/src/data/legal.ts` L1-5](../frontend/src/data/legal.ts#L1-L5), partie « Qui édite ce site » |
+| 2. Que dépose le site sur l'appareil ? | `sessionid`, `csrftoken` (Django). Rien dans le stockage local | Tout est nécessaire : pas de bannière, les cookies sont cités dans la page | F12 > Application > Cookies, en navigation privée avant et après connexion ; [`backend/config/settings.py` L38-39](../backend/config/settings.py#L38-L39) ; [`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts) ; paragraphe [« Cookies »](../frontend/src/data/legal.ts#L63) |
 | 3. Quelles données sur des personnes ? | Joueurs : pseudo, e-mail, mot de passe haché, parties, idée de thème, questions au guide, journal des appels IA, demandes refusées | Données personnelles : une politique, six traitements (tableau ci-dessous) | [`backend/accounts/models.py` L31](../backend/accounts/models.py#L31) ; [`backend/game/models.py`](../backend/game/models.py) (`Theme`, `AppelIA`, `Partie`, `DemandeBloquee`) |
 | 4. Un modèle parle ou génère ? | Le guide converse avec le joueur. Le modèle génère aussi thèmes, mises en scène et indices | Une personne converse : « Vous parlez à une IA » avant le premier message. Le modèle génère du texte : marquage lisible par une machine (rien trouvé, voir « Nos questions ») | [`frontend/src/components/partie/GuideFantome.vue` L51](../frontend/src/components/partie/GuideFantome.vue#L51) ; [`backend/game/ia.py` L154](../backend/game/ia.py#L154) |
 | 5. Le site vend-il en ligne ? | Non. Personne ne paie, `/tarifs` affiche « bientôt disponible » | Rien de plus | [`frontend/src/router/index.ts` L56](../frontend/src/router/index.ts#L56) ; aucun module de paiement dans `package.json` ni `pyproject.toml` |
@@ -31,7 +31,8 @@ Transferts hors UE (OpenRouter, Resend, Cloudflare) : clauses contractuelles typ
 
 - [x] Lien vers la page légale en pied de toutes les pages, pas seulement l'accueil : [`PiedDePageLegal.vue`](../frontend/src/components/legal/PiedDePageLegal.vue), [`App.vue`](../frontend/src/App.vue) — issue #?
 - [x] Guide : « Vous parlez à une IA » au-dessus du champ, avant le premier message (avant : « Réponses générées par IA » sous le champ) — issue #?
-- [x] La page affichait « À COMPLÉTER » pour l'éditeur, l'hébergement, les durées et les transferts — issue #?
+- [x] La page affichait « À COMPLÉTER » et suivait un modèle français (hébergeur, conditions d'utilisation) : réécrite en trois parties, « Qui édite ce site », « Vos données » (une phrase par traitement), « Intelligence artificielle » (conversation et marquage) — issue #?
+- [x] Retiré : le lien « Conditions d'utilisation » du pied de l'accueil, qui pointait vers une partie supprimée — même issue
 - [x] Le journal des appels IA et les demandes refusées étaient gardés sans limite : commande [`purger_donnees`](../backend/game/management/commands/purger_donnees.py) et son [test](../backend/game/tests/test_purger_donnees.py) — issue #?
 - [ ] Lancer `python manage.py purger_donnees` chaque nuit (tâche planifiée Coolify sur l'application backend) — même issue
 - [x] L'idée de thème restait après la suppression du compte : effacée dans [`api_compte.py` L197](../backend/accounts/api_compte.py#L197) — issue #?
@@ -42,6 +43,7 @@ Transferts hors UE (OpenRouter, Resend, Cloudflare) : clauses contractuelles typ
 | La promesse | Le fichier et la ligne, ou l'issue |
 | --- | --- |
 | « nos noms, contact@olbrechts.cloud » | [`legal.ts` L2-3](../frontend/src/data/legal.ts#L2-L3) |
+| « une phrase par traitement, avec base, durée et destinataires » | [`legal.ts` L43-52](../frontend/src/data/legal.ts#L43-L52) = tableau « Nos traitements » ci-dessus |
 | « deux cookies, sessionid et csrftoken » | Django par défaut, aucun `SESSION_COOKIE_NAME` dans [`settings.py`](../backend/config/settings.py) ; F12 en production |
 | « pas de mesure d'audience ni de traceur » | aucun script tiers dans [`index.html`](../frontend/index.html) |
 | « mot de passe chiffré (haché) » | `AbstractBaseUser` dans [`accounts/models.py` L31](../backend/accounts/models.py#L31) |
@@ -54,6 +56,7 @@ Transferts hors UE (OpenRouter, Resend, Cloudflare) : clauses contractuelles typ
 | « fournisseurs qui ne collectent pas les données » | `data_collection: "deny"` dans [`ia.py` L154](../backend/game/ia.py#L154) |
 | « limite de 30 générations par 24 h » | `IA_QUOTA_JOUR` et `quota_atteint` dans [`ia.py` L79](../backend/game/ia.py#L79) |
 | « bouton pour supprimer son compte » | [`SuppressionCompte.vue`](../frontend/src/components/compte/SuppressionCompte.vue), dans [`CompteView.vue` L66](../frontend/src/views/CompteView.vue#L66) |
+| « pas de marquage lisible par une machine, mention à l'écran » | [`legal.ts` L106](../frontend/src/data/legal.ts#L106) ; [`MentionIA.vue`](../frontend/src/components/MentionIA.vue) dans `NouvellePartieView.vue` et `PartieView.vue` |
 | « Vous parlez à une IA, avant votre premier message » | [`GuideFantome.vue` L51](../frontend/src/components/partie/GuideFantome.vue#L51), test dans `GuideFantome.spec.ts` |
 | « lien en bas de chaque page » | [`App.vue`](../frontend/src/App.vue), [`FooterSection.vue`](../frontend/src/components/landing/FooterSection.vue) sur l'accueil |
 
@@ -62,5 +65,6 @@ Transferts hors UE (OpenRouter, Resend, Cloudflare) : clauses contractuelles typ
 1. **Marquage des textes générés.** Recherche de « watermark », « C2PA » et « SynthID » dans la documentation d'OpenRouter et de DeepSeek le 8 décembre 2026 : rien trouvé pour le texte. En attendant, chaque texte généré est signalé à l'écran (« Contenu généré par une IA ») et la page le dit. Est-ce suffisant ?
 2. **« deny » n'est pas « zéro conservation ».** `data_collection: "deny"` écarte les fournisseurs qui gardent ou entraînent sur les données, mais OpenRouter propose aussi une option `zdr` plus stricte. Nous ne l'avons pas activée : DeepSeek risque de ne plus être disponible. La page ne promet donc pas « zéro conservation ».
 3. **Pays du fournisseur du modèle.** OpenRouter choisit l'hébergeur de DeepSeek à chaque appel. Nous ne savons pas d'avance dans quel pays il est. La page nomme OpenRouter et « le fournisseur du modèle DeepSeek ».
-4. **Contenu gore et mineurs.** Le jeu est en dark fantasy gore. Le chapitre ne dit rien sur un âge minimum. En attendant, nous ne demandons pas l'âge.
-5. **Service des agents du donjon.** C'est un service séparé (MCP sur Coolify) qui ne reçoit qu'une clé `perso-…`, sans nom ni e-mail. Est-ce une donnée personnelle tant que le compte existe chez nous ?
+4. **Personnes sans compte.** Aucune : seuls les joueurs inscrits laissent des données.
+5. **Contenu gore et mineurs.** Le jeu est en dark fantasy gore. Le chapitre ne dit rien sur un âge minimum. En attendant, nous ne demandons pas l'âge.
+6. **Service des agents du donjon.** C'est un service séparé (MCP sur Coolify) qui ne reçoit qu'une clé `perso-…`, sans nom ni e-mail. Est-ce une donnée personnelle tant que le compte existe chez nous ?

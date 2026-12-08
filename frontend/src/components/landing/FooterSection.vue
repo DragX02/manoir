@@ -14,7 +14,6 @@ const liensInfos = [
   { to: '/tarifs', texte: 'Offres et tarifs' },
   { to: '/mentions-legales', texte: 'Mentions légales' },
   { to: '/mentions-legales#confidentialite', texte: 'Confidentialité' },
-  { to: '/mentions-legales#conditions', texte: 'Conditions d’utilisation' },
   { to: '/mentions-legales#transparence-ia', texte: 'Transparence IA' },
 ]
 
