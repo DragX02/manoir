@@ -194,5 +194,6 @@ def supprimer_compte(request, donnees: SuppressionSchema):
         return Status(422, corps_422(MOT_DE_PASSE_INCORRECT))
 
     logout(request)
+    user.themes.update(idee="")
     user.delete()
     return Status(204, None)

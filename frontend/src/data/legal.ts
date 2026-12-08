@@ -1,18 +1,13 @@
-export const A_COMPLETER = 'À COMPLÉTER'
-
 export const editeur = {
-  nom: `${A_COMPLETER} : nom et prénom de l’éditeur`,
-  adresse: `${A_COMPLETER} : adresse postale`,
-  contact: `${A_COMPLETER} : adresse e-mail de contact`,
-  formation: `${A_COMPLETER} : nom de l’établissement et de la formation`,
-  dateMiseAJour: `${A_COMPLETER} : date de dernière mise à jour`,
+  nom: 'Adrien et Johan',
+  contact: 'contact@olbrechts.cloud',
+  formation: 'IFOSUP Wavre, cours 5IDEV (projet d’intégration de développement)',
+  dateMiseAJour: '8 décembre 2026',
 }
 
 export const quotaParJour = 30
 
-export type Bloc =
-  | { type: 'paragraphe'; texte: string }
-  | { type: 'liste'; elements: string[] }
+export type Bloc = { type: 'paragraphe'; texte: string } | { type: 'liste'; elements: string[] }
 
 export type SousSection = { id: string; titre: string; blocs: Bloc[] }
 
@@ -38,7 +33,6 @@ export const sections: SectionLegale[] = [
         titre: 'Éditeur du site',
         blocs: [
           p(`Éditeur : ${editeur.nom}.`),
-          p(`Adresse : ${editeur.adresse}.`),
           p(`Contact : ${editeur.contact}.`),
           p(`Formation : ${editeur.formation}.`),
           p(
@@ -53,7 +47,7 @@ export const sections: SectionLegale[] = [
           p(
             'Le site est auto-hébergé : il tourne sur un serveur géré avec Coolify, derrière un tunnel Cloudflare qui relaie le trafic jusqu’au serveur.',
           ),
-          p(`Lieu d’hébergement et coordonnées de l’hébergeur : ${A_COMPLETER}.`),
+          p('Le serveur appartient aux éditeurs et se trouve en Belgique.'),
         ],
       },
       {
@@ -66,7 +60,9 @@ export const sections: SectionLegale[] = [
           p(
             'Les textes générés par l’IA (thèmes, mises en scène, indices) sont produits à la demande du joueur. Ils servent au jeu et ne doivent pas être présentés comme l’œuvre d’un auteur humain.',
           ),
-          p(`Licences des composants et ressources tierces : ${A_COMPLETER}.`),
+          p(
+            'Les bibliothèques utilisées gardent leur propre licence, listée dans package.json et pyproject.toml.',
+          ),
         ],
       },
     ],
@@ -91,8 +87,8 @@ export const sections: SectionLegale[] = [
         blocs: [
           l(
             'Compte : pseudo, adresse e-mail et mot de passe. Le mot de passe est conservé sous forme hachée, nous ne pouvons pas le lire. Finalité : créer votre compte et vous connecter.',
-            'Parties : vos parties, votre progression, vos points et vos résolutions d’énigmes. Finalité : faire fonctionner le jeu.',
-            'Texte envoyé à l’IA : l’idée de thème que vous saisissez et les messages que vous écrivez au guide. Finalité : générer le thème, la mise en scène et les indices.',
+            'Parties : vos parties, votre progression, vos points, vos résolutions d’énigmes et vos personnages du donjon. Finalité : faire fonctionner le jeu.',
+            'Texte envoyé à l’IA : l’idée de thème que vous saisissez et les messages que vous écrivez au guide. Finalité : générer le thème, la mise en scène, les indices et les réponses du guide. Les questions au guide ne sont pas enregistrées chez nous.',
             'Demandes refusées : si un texte saisi est jugé suspect par nos protections, une copie tronquée est gardée avec la raison du refus. Finalité : protéger le service.',
             'Journal des appels à l’IA : modèle utilisé, nombre de jetons, coût, durée et réussite ou échec. Ce journal ne contient pas le texte échangé. Finalité : appliquer la limite quotidienne et suivre les coûts.',
             'E-mails de service : adresse e-mail et lien à usage unique, pour la vérification de l’adresse et la réinitialisation du mot de passe.',
@@ -107,7 +103,9 @@ export const sections: SectionLegale[] = [
             'Exécution du service que vous avez demandé : compte, parties, e-mails de service.',
             'Intérêt légitime : sécurité du service, lutte contre les abus, limite quotidienne.',
           ),
-          p('Nous n’utilisons pas vos données à des fins publicitaires et nous ne les vendons pas.'),
+          p(
+            'Nous n’utilisons pas vos données à des fins publicitaires et nous ne les vendons pas.',
+          ),
         ],
       },
       {
@@ -118,8 +116,12 @@ export const sections: SectionLegale[] = [
             'Les données de votre compte et de vos parties sont conservées tant que votre compte existe. Elles sont supprimées quand vous supprimez votre compte.',
           ),
           p(
-            `Durée de conservation du journal des appels à l’IA et des demandes refusées : ${A_COMPLETER}.`,
+            'Un thème généré reste dans le catalogue du jeu, mais votre idée de départ est effacée avec votre compte.',
           ),
+          p(
+            'Le journal des appels à l’IA est gardé 12 mois, le temps de comparer nos coûts sur une année. Son lien avec votre compte disparaît quand vous le supprimez.',
+          ),
+          p('Les demandes refusées sont gardées 90 jours, assez pour repérer des abus répétés.'),
         ],
       },
       {
@@ -127,11 +129,11 @@ export const sections: SectionLegale[] = [
         titre: 'Destinataires et sous-traitants',
         blocs: [
           l(
-            'OpenRouter : reçoit les textes envoyés à l’IA et les transmet au modèle de langage choisi. Nos requêtes demandent au fournisseur de ne pas conserver ni réutiliser les données pour l’entraînement.',
-            'Ollama : service d’IA auto-hébergé, utilisé pour une partie des générations. Les textes ne quittent pas notre infrastructure. Utilisation en production : à confirmer par l’éditeur.',
-            'Resend : envoie les e-mails de vérification et de réinitialisation, et reçoit pour cela votre adresse e-mail.',
-            'Cloudflare : relaie le trafic entre votre navigateur et notre serveur.',
-            'Hébergement : serveur auto-hébergé de l’éditeur.',
+            'OpenRouter (États-Unis) : reçoit les textes envoyés à l’IA et les transmet au fournisseur du modèle DeepSeek. Nos requêtes demandent au fournisseur de ne pas conserver ni réutiliser les données pour l’entraînement.',
+            'Ollama : service d’IA auto-hébergé, qui peut remplacer OpenRouter pour certaines générations. Les textes restent alors sur nos serveurs.',
+            'Resend (États-Unis) : envoie les e-mails de vérification et de réinitialisation, et reçoit pour cela votre adresse e-mail.',
+            'Cloudflare (États-Unis) : relaie le trafic entre votre navigateur et notre serveur.',
+            'Hébergement : serveur des éditeurs, en Belgique.',
           ),
           p(
             'Nous demandons aux fournisseurs d’IA de ne pas conserver ni réutiliser les données, mais nous ne pouvons pas garantir ce qui se passe chez eux. C’est pourquoi il ne faut pas écrire de données personnelles dans les champs envoyés à l’IA.',
@@ -143,7 +145,7 @@ export const sections: SectionLegale[] = [
         titre: 'Transferts hors de l’Union européenne',
         blocs: [
           p(
-            `Certains sous-traitants peuvent traiter des données hors de l’Union européenne. Garanties applicables à chacun (clauses contractuelles types ou décision d’adéquation) : ${A_COMPLETER}.`,
+            'OpenRouter, Resend et Cloudflare sont établis aux États-Unis. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne, prévues dans leurs conditions de traitement des données.',
           ),
         ],
       },
@@ -155,8 +157,8 @@ export const sections: SectionLegale[] = [
             'Le site utilise uniquement des cookies strictement nécessaires à son fonctionnement :',
           ),
           l(
-            'Cookie de session : vous garde connecté.',
-            'Cookie de protection CSRF : empêche qu’un autre site agisse à votre place.',
+            'sessionid, le cookie de session : vous garde connecté.',
+            'csrftoken, le cookie de protection CSRF : empêche qu’un autre site agisse à votre place.',
           ),
           p(
             'Nous n’utilisons ni cookie de mesure d’audience, ni traceur, ni publicité. Ces cookies sont exemptés de consentement, c’est pourquoi le site n’affiche pas de bandeau.',
@@ -260,7 +262,7 @@ export const sections: SectionLegale[] = [
         titre: 'Ce qui est généré par l’IA',
         blocs: [
           p(
-            'Les thèmes, les textes de mise en scène des énigmes, les indices et les réponses du guide sont générés par un modèle de langage. Le guide n’est pas une personne.',
+            'Les thèmes, les textes de mise en scène des énigmes, les indices et les réponses du guide sont générés par un modèle de langage. Le guide n’est pas une personne : la phrase « Vous parlez à une IA » est affichée au-dessus de son champ, avant votre premier message.',
           ),
           p(
             'Le code du jeu, lui, fabrique chaque énigme et sa solution : l’IA ne fait que les mettre en scène.',

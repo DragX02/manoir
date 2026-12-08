@@ -35,6 +35,16 @@ async function poser(question: string) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('GuideFantome', () => {
+  it('dit « Vous parlez à une IA » avant le premier message, au-dessus du champ', async () => {
+    const wrapper = mount(GuideFantome, { props: { partieId: 7 } })
+    await wrapper.find('button').trigger('click')
+    const mention = wrapper.find('.mention-ia')
+    expect(mention.text()).toContain('Vous parlez à une IA')
+    expect(wrapper.findAll('.echanges li')).toHaveLength(0)
+    const html = wrapper.html()
+    expect(html.indexOf('mention-ia')).toBeLessThan(html.indexOf('question-guide'))
+  })
+
   it('envoie la question et affiche la réponse du guide', async () => {
     const appels = simuler(() =>
       reponse(200, { reponse: 'Regarde les écarts.', competences: ['enigme'] }),
@@ -43,7 +53,7 @@ describe('GuideFantome', () => {
     expect(appels).toEqual([{ url: '/api/parties/7/guide', corps: { question: 'Une piste ?' } }])
     expect(wrapper.find('.reponse').text()).toBe('Regarde les écarts.')
     expect(wrapper.find('textarea').element.value).toBe('')
-    expect(wrapper.text()).toContain('Réponses générées par IA')
+    expect(wrapper.text()).toContain('Vous parlez à une IA')
   })
 
   it('affiche le refus du serveur', async () => {
