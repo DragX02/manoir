@@ -47,6 +47,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Mon compte', requiertConnexion: true },
   },
   {
+    path: '/tableau-admin',
+    name: 'tableau-admin',
+    component: () => import('@/views/AdminView.vue'),
+    meta: { titre: 'Administration', requiertConnexion: true, requiertAdmin: true },
+  },
+  {
     path: '/verification-email',
     name: 'verification-email',
     component: () => import('@/views/VerificationEmailView.vue'),
@@ -123,6 +129,7 @@ export function ajouterGardes(routeur: Router) {
     if (to.meta.requiertConnexion && !session.utilisateur) {
       return { name: 'connexion', query: { redirection: to.fullPath } }
     }
+    if (to.meta.requiertAdmin && !session.utilisateur?.est_admin) return PAGE_DU_JOUEUR
   })
 }
 
