@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import AttenteIA from '@/components/partie/AttenteIA.vue'
 import { FAMILLES, PAR_SLUG, type Famille } from '@/enigmes/catalogue'
 import type { VueEnigme } from '@/enigmes/partie'
+import type { Effet } from '@/lib/themes'
 
 const props = defineProps<{
   enigme: VueEnigme
   chargement: boolean
+  generation: boolean
+  effet: Effet
   erreur: string
   echec: number
   succes: { message: string; points: number; niveauMonte: boolean } | null
@@ -111,6 +115,12 @@ watch(
       </footer>
 
       <Transition name="succes">
+        <div v-if="generation && !succes" class="succes attente-ia">
+          <AttenteIA :effet="effet" />
+        </div>
+      </Transition>
+
+      <Transition name="succes">
         <div v-if="succes" class="succes" role="status">
           <p class="message">{{ succes.message }}</p>
           <p class="points">+{{ succes.points }} points</p>
@@ -121,7 +131,7 @@ watch(
             :disabled="chargement"
             @click="emit('continuer')"
           >
-            {{ chargement ? 'L’IA prépare l’énigme suivante…' : 'Énigme suivante' }}
+            Énigme suivante
           </button>
         </div>
       </Transition>
@@ -256,6 +266,14 @@ h2 {
   border-radius: 8px;
   background: radial-gradient(circle at 50% 40%, rgb(90 10 18 / 0.92), rgb(8 5 5 / 0.96) 70%);
   text-align: center;
+}
+
+.attente-ia {
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--p-panneau, #1c0f10) 94%, transparent),
+    rgb(8 5 5 / 0.97) 75%
+  );
 }
 
 .message {

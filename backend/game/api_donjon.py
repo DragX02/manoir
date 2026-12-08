@@ -1,0 +1,480 @@
+import re
+import uuid
+from datetime import timedelta
+
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from ninja import Router, Schema, Status
+from ninja.security import django_auth
+from pydantic import Field
+
+from .agents import AgentsIndisponibles, RefusAgents, appeler_agent
+from .donjon import (
+    ASSETS_PAR_PARTIE,
+    CLASSES,
+    FORMULES,
+    FOUILLES_PAR_PARTIE,
+    NIVEAU_MAX,
+    SOURCES_BUTIN,
+    niveau_pour,
+    problemes_profil,
+    progression,
+)
+from .models import PartieDonjon, ProfilDonjon
+from .securite import DemandeRefusee, controler_entree
+
+router_donjon = Router(tags=["donjon"], auth=django_auth)
+
+ERREURS = frozenset({400, 404, 409, 429, 503})
+SESSION_PERSONNAGE = "personnage_donjon"
+PSEUDO = re.compile(r"^[\w-]{3,20}$")
+
+
+class ErreurDonjonSchema(Schema):
+    detail: str
+    categorie: str
+
+
+class ProfilSchema(Schema):
+    id: int
+    pseudo: str
+    intro_vue: bool
+    classe: str
+    niveau: int
+    experience: int
+    dans_niveau: int
+    pour_niveau: int
+    stats: dict[str, int]
+    competences: dict[str, int]
+    equipement: dict[str, str]
+    potions_auto: dict[str, dict]
+
+
+class ProfilEntreeSchema(Schema):
+    classe: str = Field(max_length=20)
+    experience: int = Field(ge=0, le=10_000_000)
+    stats: dict[str, int] = Field(default_factory=dict)
+    competences: dict[str, int] = Field(default_factory=dict)
+    equipement: dict[str, str] = Field(default_factory=dict)
+    potions_auto: dict[str, dict] = Field(default_factory=dict)
+
+
+class PersonnageSchema(Schema):
+    id: int
+    pseudo: str
+    classe: str
+    niveau: int
+    intro_vue: bool
+
+
+class PersonnagesSchema(Schema):
+    personnages: list[PersonnageSchema]
+    max: int
+    actif: int | None
+
+
+class NouveauPersonnageSchema(Schema):
+    pseudo: str = Field(min_length=3, max_length=20)
+    classe: str = Field(max_length=20)
+
+
+class NouvellePartieSchema(Schema):
+    theme: str = Field(min_length=2, max_length=80)
+
+
+class MonstreSchema(Schema):
+    nom: str = Field(min_length=2, max_length=60)
+    taille: float = Field(default=1.8, ge=0.5, le=4)
+
+
+class IndiceSchema(Schema):
+    salle_id: str = Field(max_length=20)
+
+
+class ButinSchema(Schema):
+    source: str = Field(max_length=12)
+    niveau: int = Field(ge=1, le=NIVEAU_MAX)
+
+
+class FouilleSchema(Schema):
+    x: int = Field(ge=0, le=40)
+    y: int = Field(ge=0, le=40)
+
+
+class SortieSchema(Schema):
+    reponse: str = Field(default="", max_length=60)
+    items: list[str] = Field(default_factory=list, max_length=10)
+
+
+class ObjetSchema(Schema):
+    objet_id: str = Field(max_length=40)
+
+
+class FormuleSchema(Schema):
+    formule: str = Field(max_length=30)
+
+
+def erreur(code, detail, categorie):
+    return Status(code, {"detail": detail, "categorie": categorie})
+
+
+def agent(outil, **arguments):
+    try:
+        return appeler_agent(outil, **arguments)
+    except AgentsIndisponibles:
+        return erreur(
+            503,
+            "Les agents du donjon sont indisponibles. Réessaie dans un instant.",
+            "panne",
+        )
+    except RefusAgents as refus:
+        return erreur(400, str(refus), "refus")
+
+
+def refus_de(refus):
+    return erreur(429 if refus.raison == "rafale" else 400, str(refus), refus.raison)
+
+
+def personnage_actif(request):
+    personnage_id = request.session.get(SESSION_PERSONNAGE)
+    if personnage_id is None:
+        return None, erreur(409, "Choisis d'abord un personnage.", "personnage")
+    personnage = ProfilDonjon.objects.filter(
+        id=personnage_id, joueur=request.user
+    ).first()
+    if personnage is None:
+        request.session.pop(SESSION_PERSONNAGE, None)
+        return None, erreur(409, "Choisis d'abord un personnage.", "personnage")
+    return personnage, None
+
+
+def personnage_du_joueur(request, personnage_id):
+    return get_object_or_404(ProfilDonjon, id=personnage_id, joueur=request.user)
+
+
+def resume_personnage(personnage):
+    return {
+        "id": personnage.id,
+        "pseudo": personnage.pseudo,
+        "classe": personnage.classe,
+        "niveau": niveau_pour(personnage.experience),
+        "intro_vue": personnage.intro_vue,
+    }
+
+
+def schema_profil(profil):
+    return {
+        **progression(profil.experience),
+        "id": profil.id,
+        "pseudo": profil.pseudo,
+        "intro_vue": profil.intro_vue,
+        "classe": profil.classe,
+        "stats": profil.stats,
+        "competences": profil.competences,
+        "equipement": profil.equipement,
+        "potions_auto": profil.potions_auto,
+    }
+
+
+def partie_en_cours(request, partie_id):
+    partie = get_object_or_404(PartieDonjon, id=partie_id, joueur=request.user)
+    if partie.statut != PartieDonjon.EN_COURS:
+        return None, erreur(409, "Cette partie est terminée.", "terminee")
+    return partie, None
+
+
+@router_donjon.get("/personnages", response=PersonnagesSchema)
+def lister_personnages(request):
+    personnages = ProfilDonjon.objects.filter(joueur=request.user)
+    actif = request.session.get(SESSION_PERSONNAGE)
+    return {
+        "personnages": [resume_personnage(p) for p in personnages],
+        "max": settings.DONJON_PERSONNAGES_MAX,
+        "actif": actif if any(p.id == actif for p in personnages) else None,
+    }
+
+
+@router_donjon.post(
+    "/personnages", response={200: PersonnageSchema, ERREURS: ErreurDonjonSchema}
+)
+def creer_personnage(request, donnees: NouveauPersonnageSchema):
+    if (
+        ProfilDonjon.objects.filter(joueur=request.user).count()
+        >= settings.DONJON_PERSONNAGES_MAX
+    ):
+        return erreur(
+            409,
+            f"Tu as déjà {settings.DONJON_PERSONNAGES_MAX} personnages.",
+            "limite",
+        )
+    if donnees.classe not in CLASSES:
+        return erreur(400, "Classe inconnue.", "personnage")
+    try:
+        pseudo = controler_entree(request.user, "donjon_pseudo", donnees.pseudo, 20)
+    except DemandeRefusee as refus:
+        return refus_de(refus)
+    if not PSEUDO.match(pseudo):
+        return erreur(
+            400,
+            "Le pseudo fait 3 à 20 caractères : lettres, chiffres, - ou _.",
+            "personnage",
+        )
+    if ProfilDonjon.objects.filter(pseudo__iexact=pseudo).exists():
+        return erreur(409, "Ce pseudo est déjà pris.", "pseudo")
+    personnage = ProfilDonjon.objects.create(
+        joueur=request.user,
+        pseudo=pseudo,
+        classe=donnees.classe,
+        cle_agents=f"perso-{uuid.uuid4().hex[:16]}",
+    )
+    request.session[SESSION_PERSONNAGE] = personnage.id
+    return resume_personnage(personnage)
+
+
+@router_donjon.post("/personnages/{personnage_id}/choisir", response=ProfilSchema)
+def choisir_personnage(request, personnage_id: int):
+    personnage = personnage_du_joueur(request, personnage_id)
+    request.session[SESSION_PERSONNAGE] = personnage.id
+    return schema_profil(personnage)
+
+
+@router_donjon.post("/personnages/{personnage_id}/intro", response=PersonnageSchema)
+def intro_vue(request, personnage_id: int):
+    personnage = personnage_du_joueur(request, personnage_id)
+    if not personnage.intro_vue:
+        personnage.intro_vue = True
+        personnage.save(update_fields=["intro_vue", "maj_le"])
+    return resume_personnage(personnage)
+
+
+@router_donjon.delete("/personnages/{personnage_id}", response=dict)
+def supprimer_personnage(request, personnage_id: int):
+    personnage = personnage_du_joueur(request, personnage_id)
+    if request.session.get(SESSION_PERSONNAGE) == personnage.id:
+        request.session.pop(SESSION_PERSONNAGE, None)
+    personnage.delete()
+    return {"supprime": personnage_id}
+
+
+@router_donjon.get("/profil", response={200: ProfilSchema, ERREURS: ErreurDonjonSchema})
+def lire_profil(request):
+    profil, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return schema_profil(profil)
+
+
+@router_donjon.put("/profil", response={200: ProfilSchema, ERREURS: ErreurDonjonSchema})
+def ecrire_profil(request, donnees: ProfilEntreeSchema):
+    profil, refus = personnage_actif(request)
+    if refus:
+        return refus
+    if donnees.experience < profil.experience:
+        return erreur(400, "L'expérience ne peut pas baisser.", "profil")
+    niveau = niveau_pour(donnees.experience)
+    problemes = problemes_profil(
+        donnees.classe, niveau, donnees.stats, donnees.competences
+    )
+    if problemes:
+        return erreur(400, " ; ".join(problemes), "profil")
+    profil.classe = donnees.classe
+    profil.experience = donnees.experience
+    profil.stats = donnees.stats
+    profil.competences = donnees.competences
+    profil.equipement = {
+        k: v for k, v in donnees.equipement.items() if k in ("arme", "armure")
+    }
+    profil.potions_auto = {
+        k: {
+            "actif": bool(v.get("actif")),
+            "seuil": max(10, min(80, int(v.get("seuil", 35)))),
+        }
+        for k, v in donnees.potions_auto.items()
+        if k in ("vie", "mana") and isinstance(v, dict)
+    }
+    profil.save()
+    return schema_profil(profil)
+
+
+@router_donjon.get("/inventaire", response={200: dict, ERREURS: ErreurDonjonSchema})
+def inventaire(request):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent("voir_inventaire", joueur_id=personnage.cle_agents)
+
+
+@router_donjon.post(
+    "/inventaire/enchanter", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def enchanter(request, donnees: ObjetSchema):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent(
+        "enchanter", joueur_id=personnage.cle_agents, objet_id=donnees.objet_id
+    )
+
+
+@router_donjon.post(
+    "/inventaire/parchemins", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def parchemin(request, donnees: FormuleSchema):
+    if donnees.formule not in FORMULES:
+        return erreur(400, "Formule inconnue.", "refus")
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent(
+        "fabriquer_parchemin", joueur_id=personnage.cle_agents, formule=donnees.formule
+    )
+
+
+@router_donjon.post(
+    "/inventaire/potions", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def boire(request, donnees: ObjetSchema):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent(
+        "utiliser_potion", joueur_id=personnage.cle_agents, objet_id=donnees.objet_id
+    )
+
+
+@router_donjon.post("/parties", response={200: dict, ERREURS: ErreurDonjonSchema})
+def nouvelle_partie(request, donnees: NouvellePartieSchema):
+    profil, refus = personnage_actif(request)
+    if refus:
+        return refus
+    depuis = timezone.now() - timedelta(days=1)
+    if (
+        PartieDonjon.objects.filter(joueur=request.user, cree_le__gte=depuis).count()
+        >= settings.DONJON_PARTIES_JOUR
+    ):
+        return erreur(429, "Tu as atteint le nombre de donjons du jour.", "credit")
+    try:
+        theme = controler_entree(request.user, "donjon_theme", donnees.theme, 80)
+    except DemandeRefusee as refus:
+        return refus_de(refus)
+    if len(theme) < 2:
+        return erreur(400, "Donne un thème au donjon.", "refus")
+    resultat = agent(
+        "nouvelle_partie",
+        joueur_id=profil.cle_agents,
+        theme=theme,
+        classe=profil.classe,
+    )
+    if isinstance(resultat, Status):
+        return resultat
+    PartieDonjon.objects.create(
+        id=resultat["partie_id"],
+        joueur=request.user,
+        personnage=profil,
+        theme=theme,
+        classe=profil.classe,
+    )
+    return resultat
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/monstres", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def monstre(request, partie_id: str, donnees: MonstreSchema):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    if partie.assets >= ASSETS_PAR_PARTIE:
+        return erreur(429, "Trop de monstres demandés pour ce donjon.", "credit")
+    try:
+        nom = controler_entree(request.user, "donjon_monstre", donnees.nom, 60)
+    except DemandeRefusee as refus_securite:
+        return refus_de(refus_securite)
+    resultat = agent(
+        "asset_monstre", partie_id=partie.id, nom=nom, taille=donnees.taille
+    )
+    if not isinstance(resultat, Status):
+        partie.assets += 1
+        partie.save(update_fields=["assets", "maj_le"])
+    return resultat
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/indices", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def indice(request, partie_id: str, donnees: IndiceSchema):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    resultat = agent("indice_sous_boss", partie_id=partie.id, salle_id=donnees.salle_id)
+    if not isinstance(resultat, Status) and donnees.salle_id not in partie.indices:
+        partie.indices = [*partie.indices, donnees.salle_id]
+        partie.save(update_fields=["indices", "maj_le"])
+    return resultat
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/butin", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def butin(request, partie_id: str, donnees: ButinSchema):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    if donnees.source not in SOURCES_BUTIN:
+        return erreur(400, "Source de butin inconnue.", "refus")
+    deja = partie.butins.get(donnees.source, 0)
+    if deja >= SOURCES_BUTIN[donnees.source]:
+        return erreur(429, "Plus de butin de ce type dans ce donjon.", "credit")
+    experience = partie.personnage.experience if partie.personnage else 0
+    niveau = min(donnees.niveau, niveau_pour(experience) + 2)
+    resultat = agent("butin", partie_id=partie.id, source=donnees.source, niveau=niveau)
+    if not isinstance(resultat, Status):
+        partie.butins = {**partie.butins, donnees.source: deja + 1}
+        partie.save(update_fields=["butins", "maj_le"])
+    return resultat
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/fouiller", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def fouiller(request, partie_id: str, donnees: FouilleSchema):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    if partie.fouilles >= FOUILLES_PAR_PARTIE:
+        return erreur(429, "Tu as déjà fouillé partout.", "credit")
+    partie.fouilles += 1
+    partie.save(update_fields=["fouilles", "maj_le"])
+    return agent("fouiller", partie_id=partie.id, x=donnees.x, y=donnees.y)
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/sortie", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def sortie(request, partie_id: str, donnees: SortieSchema):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    if donnees.items:
+        resultat = agent("deposer_items", partie_id=partie.id, items_cles=donnees.items)
+    else:
+        resultat = agent(
+            "repondre_enigme", partie_id=partie.id, reponse=donnees.reponse
+        )
+    if not isinstance(resultat, Status) and resultat.get("sortie"):
+        partie.statut = PartieDonjon.GAGNEE
+        partie.save(update_fields=["statut", "maj_le"])
+    return resultat
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/abandon", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def abandon(request, partie_id: str):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    partie.statut = PartieDonjon.ABANDONNEE
+    partie.save(update_fields=["statut", "maj_le"])
+    return {"statut": partie.statut}

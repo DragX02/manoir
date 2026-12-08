@@ -8,6 +8,8 @@ from accounts.api_reinitialisation import router as router_reinitialisation
 from game.admin_api import router_admin
 from game.api import router as router_themes
 from game.api import router_enigmes, router_parties
+from game.api_donjon import router_donjon
+from game.tableau_admin_api import router_tableau_admin
 
 from .erreurs import corps_422
 
@@ -24,6 +26,8 @@ api.add_router("/themes/", router_themes)
 api.add_router("/enigmes/", router_enigmes)
 api.add_router("/parties/", router_parties)
 api.add_router("/admin/", router_admin)
+api.add_router("/donjon/", router_donjon)
+api.add_router("/tableau-admin/", router_tableau_admin)
 
 MESSAGES_VALIDATION = {
     "missing": "Ce champ est obligatoire.",

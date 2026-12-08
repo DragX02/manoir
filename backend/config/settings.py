@@ -177,12 +177,15 @@ def separer_modele(valeur, fournisseur):
 
 IA_FOURNISSEUR_ENIGME, IA_MODELE_ENIGME = separer_modele(
     os.environ.get("IA_MODELE_ENIGME") or os.environ.get("IA_MODELE_RAPIDE") or "",
-    os.environ.get("IA_FOURNISSEUR_ENIGME", "ollama").lower(),
+    os.environ.get("IA_FOURNISSEUR_ENIGME", "openrouter").lower(),
 )
 if not IA_MODELE_ENIGME:
     IA_MODELE_ENIGME = (
         "ministral-3:latest" if IA_FOURNISSEUR_ENIGME == "ollama" else IA_MODELE_THEME
     )
+IA_FOURNISSEUR_SECOURS, IA_MODELE_SECOURS = separer_modele(
+    os.environ.get("IA_MODELE_SECOURS", ""), "openrouter"
+)
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434/v1")
 OLLAMA_CLIENT_ID = os.environ.get("OLLAMA_CF_ID", "")
 OLLAMA_CLIENT_SECRET = os.environ.get("OLLAMA_CF_SECRET", "")
@@ -207,3 +210,8 @@ if not IA_MODELE_GUIDE:
 ADMIN_JETON_LECTURE = os.environ.get("ADMIN_JETON_LECTURE", "")
 ADMIN_JETON_ECRITURE = os.environ.get("ADMIN_JETON_ECRITURE", "")
 ADMIN_REQUETES_MINUTE = int(os.environ.get("ADMIN_REQUETES_MINUTE", "60"))
+MANOIR_AGENTS_URL = os.environ.get("MANOIR_AGENTS_URL", "")
+MANOIR_AGENTS_JETON = os.environ.get("MANOIR_AGENTS_JETON", "")
+MANOIR_AGENTS_DELAI = float(os.environ.get("MANOIR_AGENTS_DELAI", "90"))
+DONJON_PARTIES_JOUR = int(os.environ.get("DONJON_PARTIES_JOUR", "20"))
+DONJON_PERSONNAGES_MAX = int(os.environ.get("DONJON_PERSONNAGES_MAX", "3"))

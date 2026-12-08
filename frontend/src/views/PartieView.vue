@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import MentionIA from '@/components/MentionIA.vue'
 import FenetreEnigme from '@/components/enigmes/FenetreEnigme.vue'
+import AttenteIA from '@/components/partie/AttenteIA.vue'
 import GuideFantome from '@/components/partie/GuideFantome.vue'
 import { usePartie } from '@/enigmes/partie'
 import { PALETTE_DEFAUT, variablesPalette } from '@/lib/palette'
@@ -16,6 +17,7 @@ const router = useRouter()
 const {
   partie,
   chargement,
+  attenteIA,
   erreur,
   statut,
   echec,
@@ -75,7 +77,7 @@ onMounted(reprendre)
 
     <section v-else-if="!partie" class="message">
       <p v-if="erreur" role="alert">{{ erreur }}</p>
-      <p v-else role="status">Le manoir ouvre ses portes…</p>
+      <AttenteIA v-else effet="bougies" titre="Le manoir ouvre ses portes…" />
       <button v-if="erreur" type="button" class="enigme-bouton" @click="reprendre">
         Réessayer
       </button>
@@ -85,6 +87,8 @@ onMounted(reprendre)
       v-else
       :enigme="partie.enigme"
       :chargement="chargement"
+      :generation="attenteIA"
+      :effet="partie.effet"
       :erreur="erreur"
       :echec="echec"
       :succes="succes"

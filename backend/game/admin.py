@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import AppelIA, EnigmeStockee, Partie, Resolution, Theme
+from .models import (
+    AppelIA,
+    EnigmeStockee,
+    Partie,
+    PartieDonjon,
+    ProfilDonjon,
+    Resolution,
+    Theme,
+)
 
 
 @admin.register(Theme)
@@ -59,3 +67,25 @@ class EnigmeStockeeAdmin(admin.ModelAdmin):
 @admin.register(Resolution)
 class ResolutionAdmin(admin.ModelAdmin):
     list_display = ("resolue_le", "partie", "enigme", "niveau", "points", "indices")
+
+
+@admin.register(PartieDonjon)
+class PartieDonjonAdmin(admin.ModelAdmin):
+    list_display = (
+        "cree_le",
+        "joueur",
+        "theme",
+        "classe",
+        "statut",
+        "assets",
+        "fouilles",
+    )
+    list_filter = ("statut", "classe")
+    search_fields = ("id", "theme")
+
+
+@admin.register(ProfilDonjon)
+class ProfilDonjonAdmin(admin.ModelAdmin):
+    list_display = ("pseudo", "joueur", "classe", "experience", "intro_vue", "maj_le")
+    list_filter = ("classe", "intro_vue")
+    search_fields = ("pseudo",)

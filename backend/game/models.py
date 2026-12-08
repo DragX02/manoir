@@ -178,3 +178,70 @@ class JournalAdmin(models.Model):
 
     def __str__(self):
         return f"{self.action} · {self.cible}"
+
+
+class PartieDonjon(models.Model):
+    EN_COURS = "en_cours"
+    GAGNEE = "gagnee"
+    ABANDONNEE = "abandonnee"
+
+    id = models.CharField(primary_key=True, max_length=32)
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="parties_donjon",
+    )
+    theme = models.CharField(max_length=80)
+    personnage = models.ForeignKey(
+        "ProfilDonjon",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="parties",
+    )
+    classe = models.CharField(max_length=20)
+    statut = models.CharField(max_length=12, default=EN_COURS)
+    butins = models.JSONField(default=dict, blank=True)
+    indices = models.JSONField(default=list, blank=True)
+    assets = models.PositiveSmallIntegerField(default=0)
+    fouilles = models.PositiveSmallIntegerField(default=0)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    maj_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "partie de donjon"
+        verbose_name_plural = "parties de donjon"
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.joueur} · {self.theme} · {self.classe}"
+
+
+class ProfilDonjon(models.Model):
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="personnages"
+    )
+    pseudo = models.CharField(max_length=20)
+    cle_agents = models.CharField(max_length=40, unique=True)
+    intro_vue = models.BooleanField("cinématique vue", default=False)
+    classe = models.CharField(max_length=20, default="guerrier")
+    experience = models.PositiveIntegerField(default=0)
+    stats = models.JSONField(default=dict, blank=True)
+    competences = models.JSONField(default=dict, blank=True)
+    equipement = models.JSONField(default=dict, blank=True)
+    potions_auto = models.JSONField(default=dict, blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    maj_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "personnage"
+        verbose_name_plural = "personnages"
+        ordering = ["cree_le"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("pseudo"), name="personnage_pseudo_unique_sans_casse"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.pseudo} · {self.classe} · {self.joueur}"

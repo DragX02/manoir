@@ -4,6 +4,7 @@ from django.test import Client
 
 from accounts.limites import ECHECS_CONNEXION_PAR_EMAIL
 from accounts.models import User
+from game.models import Theme
 
 pytestmark = pytest.mark.django_db
 
@@ -296,3 +297,19 @@ def test_les_essais_de_mot_de_passe_sont_limites(connecte, joueur, action):
     assert reponse.status_code == 429
     assert reponse.json() == TROP_DE_TENTATIVES
     assert User.objects.filter(pk=joueur.pk).exists()
+
+
+def test_supprimer_son_compte_efface_ses_idees_de_theme(connecte, joueur):
+    theme = Theme.objects.create(
+        nom="Crypte",
+        idee="la maison de ma grand-mère à Namur",
+        accroche="a",
+        description="d",
+        ambiance="a",
+        antagoniste="x",
+        cree_par=joueur,
+    )
+    supprimer(connecte)
+    theme.refresh_from_db()
+    assert theme.idee == ""
+    assert theme.cree_par is None

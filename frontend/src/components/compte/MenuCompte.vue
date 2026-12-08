@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, LogOut, User } from '@lucide/vue'
+import { ChevronDown, LogOut, Shield, User } from '@lucide/vue'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -46,6 +46,11 @@ async function seDeconnecter() {
       >
         <DropdownMenuItem as-child :class="classeItem">
           <RouterLink to="/compte"><User class="size-4" aria-hidden="true" />Mon compte</RouterLink>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="session.utilisateur.est_admin" as-child :class="classeItem">
+          <RouterLink to="/tableau-admin">
+            <Shield class="size-4" aria-hidden="true" />Administration
+          </RouterLink>
         </DropdownMenuItem>
         <DropdownMenuSeparator class="-mx-1 my-1 h-px bg-border" />
         <DropdownMenuItem :class="classeItem" @select="seDeconnecter">

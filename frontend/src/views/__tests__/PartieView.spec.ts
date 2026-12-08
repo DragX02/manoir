@@ -146,6 +146,40 @@ describe('PartieView', () => {
     wrapper.unmount()
   })
 
+  it('montre une attente animée selon le thème pendant que l’IA génère', async () => {
+    let terminer: (r: Response) => void = () => {}
+    simulerServeur({
+      'GET /api/parties/7': () => reponse(200, vue()),
+      'POST /api/parties/7/reponse': () =>
+        new Promise<Response>((r) => (terminer = r)) as unknown as Response,
+    })
+    const { wrapper } = await monter()
+    vi.useFakeTimers()
+    const champ = document.querySelector('#suite-valeur') as HTMLInputElement
+    champ.value = '22'
+    champ.dispatchEvent(new Event('input'))
+    await flushPromises()
+    trouverBouton(document.body, 'Graver').click()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(document.body.textContent).toContain('L’IA prépare l’énigme suivante…')
+    expect(document.querySelector('.effet-brume')).not.toBeNull()
+    terminer(
+      reponse(200, {
+        correct: true,
+        message: 'La dalle s’enfonce.',
+        points_gagnes: 80,
+        niveau_monte: false,
+        ...vue({ points: 80, resolues: 1, reussies_niveau: 1 }, { id: '13', titre: 'La suite' }),
+      }),
+    )
+    await vi.advanceTimersByTimeAsync(10)
+    vi.useRealTimers()
+    await flushPromises()
+    expect(document.body.textContent).not.toContain('L’IA prépare l’énigme suivante…')
+    expect(document.body.textContent).toContain('La dalle s’enfonce.')
+    wrapper.unmount()
+  })
+
   it('signale une mauvaise réponse', async () => {
     simulerServeur({
       'GET /api/parties/7': () => reponse(200, vue()),

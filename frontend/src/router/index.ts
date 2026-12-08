@@ -47,6 +47,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Mon compte', requiertConnexion: true },
   },
   {
+    path: '/tableau-admin',
+    name: 'tableau-admin',
+    component: () => import('@/views/AdminView.vue'),
+    meta: { titre: 'Administration', requiertConnexion: true, requiertAdmin: true },
+  },
+  {
     path: '/verification-email',
     name: 'verification-email',
     component: () => import('@/views/VerificationEmailView.vue'),
@@ -71,6 +77,36 @@ export const routes: RouteRecordRaw[] = [
     meta: { titre: 'Test des thèmes' },
   },
   {
+    path: '/test/heros',
+    name: 'test-heros',
+    component: () => import('@/views/TestHerosView.vue'),
+    meta: { titre: 'Atelier des héros' },
+  },
+  {
+    path: '/intro',
+    name: 'intro',
+    component: () => import('@/views/IntroView.vue'),
+    meta: { titre: 'Intro', requiertConnexion: true },
+  },
+  {
+    path: '/donjon/personnages',
+    name: 'personnages',
+    component: () => import('@/views/PersonnagesView.vue'),
+    meta: { titre: 'Mes personnages', requiertConnexion: true },
+  },
+  {
+    path: '/donjon',
+    name: 'donjon',
+    component: () => import('@/views/DonjonView.vue'),
+    meta: { titre: 'Le donjon', requiertConnexion: true },
+  },
+  {
+    path: '/donjon/partie/:id',
+    name: 'donjon-partie',
+    component: () => import('@/views/DonjonPartieView.vue'),
+    meta: { titre: 'Donjon', requiertConnexion: true },
+  },
+  {
     path: '/partie/nouvelle',
     name: 'nouvelle-partie',
     component: () => import('@/views/NouvellePartieView.vue'),
@@ -93,6 +129,7 @@ export function ajouterGardes(routeur: Router) {
     if (to.meta.requiertConnexion && !session.utilisateur) {
       return { name: 'connexion', query: { redirection: to.fullPath } }
     }
+    if (to.meta.requiertAdmin && !session.utilisateur?.est_admin) return PAGE_DU_JOUEUR
   })
 }
 

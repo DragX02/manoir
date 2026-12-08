@@ -76,12 +76,16 @@ def creer_client(fournisseur=OPENROUTER):
     )
 
 
-def verifier_quota(utilisateur):
+def quota_atteint(utilisateur):
     depuis = timezone.now() - timedelta(days=1)
-    if (
+    return (
         AppelIA.objects.filter(utilisateur=utilisateur, cree_le__gte=depuis).count()
         >= settings.IA_QUOTA_JOUR
-    ):
+    )
+
+
+def verifier_quota(utilisateur):
+    if quota_atteint(utilisateur):
         raise ErreurIA("credit")
 
 

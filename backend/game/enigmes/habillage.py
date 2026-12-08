@@ -87,7 +87,7 @@ def difficulte(niveau):
     return "expert, les indices sont subtils et allusifs, jamais évidents."
 
 
-def habiller(enigme, theme, numero, utilisateur=None):
+def habiller(enigme, theme, numero, utilisateur=None, fournisseur=None, modele=None):
     mecanique = MECANIQUES[enigme.type]
     if enigme.noms:
         consigne_noms = f"- noms : exactement {enigme.noms} noms courts et macabres pour les {mecanique.noms_de}, dans l'ordre ;"
@@ -110,11 +110,11 @@ def habiller(enigme, theme, numero, utilisateur=None):
         SYSTEME,
         consigne,
         "enigme",
-        settings.IA_MODELE_ENIGME,
+        modele or settings.IA_MODELE_ENIGME,
         3000,
         utilisateur,
         verifier_habillage(enigme),
-        fournisseur=settings.IA_FOURNISSEUR_ENIGME,
+        fournisseur=fournisseur or settings.IA_FOURNISSEUR_ENIGME,
     )
     return {
         "titre": raccourcir(resultat.titre, 60),
