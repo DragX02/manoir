@@ -94,7 +94,7 @@ describe('App + routeur', () => {
 
   it('affiche la page des informations légales sur /mentions-legales', async () => {
     const { wrapper } = await monterA('/mentions-legales')
-    expect(wrapper.get('h1').text()).toBe('Informations légales')
+    expect(wrapper.get('h1').text()).toBe('Mentions légales et confidentialité')
     expect(wrapper.text()).not.toContain('bientôt disponible')
     wrapper.unmount()
   })

@@ -84,7 +84,6 @@ describe('FooterSection', () => {
     const hrefs = wrapper.findAll('a').map((a) => a.attributes('href'))
     for (const attendu of [
       '/mentions-legales#confidentialite',
-      '/mentions-legales#conditions',
       '/mentions-legales#transparence-ia',
     ]) {
       expect(hrefs).toContain(attendu)

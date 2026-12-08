@@ -11,9 +11,9 @@ import { editeur, sections } from '@/data/legal'
     <header class="flex flex-col gap-3">
       <p class="text-sm text-muted-foreground">
         <RouterLink to="/" class="underline-offset-4 hover:underline">Accueil</RouterLink>
-        / Informations légales
+        / Mentions légales et confidentialité
       </p>
-      <h1 class="text-4xl font-semibold">Informations légales</h1>
+      <h1 class="text-4xl font-semibold">Mentions légales et confidentialité</h1>
       <p class="text-sm text-muted-foreground">Dernière mise à jour : {{ editeur.dateMiseAJour }}</p>
     </header>
 

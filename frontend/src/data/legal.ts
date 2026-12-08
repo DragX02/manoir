@@ -1,11 +1,8 @@
 export const editeur = {
   nom: 'Adrien et Johan',
   contact: 'contact@olbrechts.cloud',
-  formation: 'IFOSUP Wavre, cours 5IDEV (projet d’intégration de développement)',
   dateMiseAJour: '8 décembre 2026',
 }
-
-export const quotaParJour = 30
 
 export type Bloc = { type: 'paragraphe'; texte: string } | { type: 'liste'; elements: string[] }
 
@@ -24,128 +21,41 @@ const l = (...elements: string[]): Bloc => ({ type: 'liste', elements })
 export const sections: SectionLegale[] = [
   {
     id: 'mentions-legales',
-    titre: 'Mentions légales',
-    introduction:
-      'Le Manoir Valcourt est un projet pédagogique, réalisé dans le cadre d’une formation. Il n’a aucun but commercial.',
+    titre: 'Qui édite ce site',
+    introduction: `Le Manoir Valcourt est un projet d’étudiants de l’IFOSUP Wavre (cours 5IDEV), gratuit et sans activité commerciale. Il est édité par ${editeur.nom}.`,
     sousSections: [
       {
         id: 'editeur',
-        titre: 'Éditeur du site',
+        titre: 'Nous écrire',
         blocs: [
-          p(`Éditeur : ${editeur.nom}.`),
-          p(`Contact : ${editeur.contact}.`),
-          p(`Formation : ${editeur.formation}.`),
-          p(
-            'Le site est un projet d’étudiant réalisé à des fins d’apprentissage. Il n’est pas exploité par une entreprise.',
-          ),
-        ],
-      },
-      {
-        id: 'hebergement',
-        titre: 'Hébergement',
-        blocs: [
-          p(
-            'Le site est auto-hébergé : il tourne sur un serveur géré avec Coolify, derrière un tunnel Cloudflare qui relaie le trafic jusqu’au serveur.',
-          ),
-          p('Le serveur appartient aux éditeurs et se trouve en Belgique.'),
-        ],
-      },
-      {
-        id: 'propriete-intellectuelle',
-        titre: 'Propriété intellectuelle',
-        blocs: [
-          p(
-            'Le code, le nom « Le Manoir Valcourt », le logo et les illustrations du site appartiennent à leur auteur, sauf mention contraire.',
-          ),
-          p(
-            'Les textes générés par l’IA (thèmes, mises en scène, indices) sont produits à la demande du joueur. Ils servent au jeu et ne doivent pas être présentés comme l’œuvre d’un auteur humain.',
-          ),
-          p(
-            'Les bibliothèques utilisées gardent leur propre licence, listée dans package.json et pyproject.toml.',
-          ),
+          p(`Pour nous écrire : ${editeur.contact}.`),
+          p('Le manoir, ses personnages et ses comptes de démonstration sont fictifs.'),
         ],
       },
     ],
   },
   {
     id: 'confidentialite',
-    titre: 'Politique de confidentialité',
-    introduction:
-      'Cette politique explique quelles données personnelles nous traitons, pourquoi, et quels sont vos droits, conformément au règlement général sur la protection des données (RGPD).',
+    titre: 'Vos données',
+    introduction: `Les responsables de vos données sont ${editeur.nom}. Voici ce que nous gardons, pourquoi, sur quelle base, combien de temps et qui les reçoit.`,
     sousSections: [
       {
-        id: 'responsable',
-        titre: 'Responsable du traitement',
-        blocs: [
-          p(`Le responsable du traitement est l’éditeur du site : ${editeur.nom}.`),
-          p(`Contact pour toute question sur vos données : ${editeur.contact}.`),
-        ],
-      },
-      {
-        id: 'donnees',
-        titre: 'Données collectées et finalités',
+        id: 'traitements',
+        titre: 'Ce que nous gardons',
         blocs: [
           l(
-            'Compte : pseudo, adresse e-mail et mot de passe. Le mot de passe est conservé sous forme hachée, nous ne pouvons pas le lire. Finalité : créer votre compte et vous connecter.',
-            'Parties : vos parties, votre progression, vos points, vos résolutions d’énigmes et vos personnages du donjon. Finalité : faire fonctionner le jeu.',
-            'Texte envoyé à l’IA : l’idée de thème que vous saisissez et les messages que vous écrivez au guide. Finalité : générer le thème, la mise en scène, les indices et les réponses du guide. Les questions au guide ne sont pas enregistrées chez nous.',
-            'Demandes refusées : si un texte saisi est jugé suspect par nos protections, une copie tronquée est gardée avec la raison du refus. Finalité : protéger le service.',
-            'Journal des appels à l’IA : modèle utilisé, nombre de jetons, coût, durée et réussite ou échec. Ce journal ne contient pas le texte échangé. Finalité : appliquer la limite quotidienne et suivre les coûts.',
-            'E-mails de service : adresse e-mail et lien à usage unique, pour la vérification de l’adresse et la réinitialisation du mot de passe.',
-          ),
-        ],
-      },
-      {
-        id: 'base-legale',
-        titre: 'Base légale',
-        blocs: [
-          l(
-            'Exécution du service que vous avez demandé : compte, parties, e-mails de service.',
-            'Intérêt légitime : sécurité du service, lutte contre les abus, limite quotidienne.',
+            'Pour votre compte, nous gardons votre pseudo, votre e-mail et votre mot de passe haché, parce que vous nous demandez ce service ; nous les gardons tant que le compte existe, sur notre serveur en Belgique.',
+            'Pour vos parties, nous gardons votre thème, votre progression, vos points et vos personnages du donjon, parce que vous nous demandez ce service ; ils sont effacés avec votre compte.',
+            'Pour générer le jeu, nous envoyons votre idée de thème et vos questions au guide à OpenRouter (États-Unis), qui les transmet au fournisseur du modèle DeepSeek, parce que vous nous demandez ce service. Nous n’enregistrons pas vos questions au guide. Votre idée de thème est effacée avec votre compte ; le thème généré reste dans le catalogue du jeu.',
+            'Pour suivre le coût de l’IA et la limite de 30 générations par jour, nous gardons la date, le modèle, le nombre de jetons et le coût de chaque appel, au titre de notre intérêt légitime ; nous les gardons 12 mois, sans le texte échangé, et le lien avec votre compte disparaît quand vous le supprimez. Personne d’autre ne les reçoit.',
+            'Pour protéger le jeu contre les abus, nous gardons les 500 premiers caractères d’un texte refusé par nos protections et la raison du refus, au titre de notre intérêt légitime ; nous les gardons 90 jours. Personne d’autre ne les reçoit.',
+            'Pour vérifier votre e-mail ou changer votre mot de passe, nous envoyons votre adresse à Resend (États-Unis), parce que vous nous demandez ce service ; le lien envoyé ne sert qu’une fois.',
           ),
           p(
-            'Nous n’utilisons pas vos données à des fins publicitaires et nous ne les vendons pas.',
-          ),
-        ],
-      },
-      {
-        id: 'conservation',
-        titre: 'Durée de conservation',
-        blocs: [
-          p(
-            'Les données de votre compte et de vos parties sont conservées tant que votre compte existe. Elles sont supprimées quand vous supprimez votre compte.',
+            'Cloudflare (États-Unis) relaie le trafic entre votre navigateur et notre serveur. Les envois vers OpenRouter, Resend et Cloudflare sont encadrés par les clauses contractuelles types de la Commission européenne.',
           ),
           p(
-            'Un thème généré reste dans le catalogue du jeu, mais votre idée de départ est effacée avec votre compte.',
-          ),
-          p(
-            'Le journal des appels à l’IA est gardé 12 mois, le temps de comparer nos coûts sur une année. Son lien avec votre compte disparaît quand vous le supprimez.',
-          ),
-          p('Les demandes refusées sont gardées 90 jours, assez pour repérer des abus répétés.'),
-        ],
-      },
-      {
-        id: 'destinataires',
-        titre: 'Destinataires et sous-traitants',
-        blocs: [
-          l(
-            'OpenRouter (États-Unis) : reçoit les textes envoyés à l’IA et les transmet au fournisseur du modèle DeepSeek. Nos requêtes demandent au fournisseur de ne pas conserver ni réutiliser les données pour l’entraînement.',
-            'Ollama : service d’IA auto-hébergé, qui peut remplacer OpenRouter pour certaines générations. Les textes restent alors sur nos serveurs.',
-            'Resend (États-Unis) : envoie les e-mails de vérification et de réinitialisation, et reçoit pour cela votre adresse e-mail.',
-            'Cloudflare (États-Unis) : relaie le trafic entre votre navigateur et notre serveur.',
-            'Hébergement : serveur des éditeurs, en Belgique.',
-          ),
-          p(
-            'Nous demandons aux fournisseurs d’IA de ne pas conserver ni réutiliser les données, mais nous ne pouvons pas garantir ce qui se passe chez eux. C’est pourquoi il ne faut pas écrire de données personnelles dans les champs envoyés à l’IA.',
-          ),
-        ],
-      },
-      {
-        id: 'transferts',
-        titre: 'Transferts hors de l’Union européenne',
-        blocs: [
-          p(
-            'OpenRouter, Resend et Cloudflare sont établis aux États-Unis. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne, prévues dans leurs conditions de traitement des données.',
+            'Nous demandons aux fournisseurs d’IA de ne pas conserver ni réutiliser les données, mais nous ne contrôlons pas leurs serveurs : n’écrivez aucune donnée personnelle ni sensible dans l’idée de thème ou au guide.',
           ),
         ],
       },
@@ -154,14 +64,7 @@ export const sections: SectionLegale[] = [
         titre: 'Cookies',
         blocs: [
           p(
-            'Le site utilise uniquement des cookies strictement nécessaires à son fonctionnement :',
-          ),
-          l(
-            'sessionid, le cookie de session : vous garde connecté.',
-            'csrftoken, le cookie de protection CSRF : empêche qu’un autre site agisse à votre place.',
-          ),
-          p(
-            'Nous n’utilisons ni cookie de mesure d’audience, ni traceur, ni publicité. Ces cookies sont exemptés de consentement, c’est pourquoi le site n’affiche pas de bandeau.',
+            'Le site dépose deux cookies, tous deux nécessaires : sessionid vous garde connecté, csrftoken empêche un autre site d’agir à votre place. Rien d’autre : pas de mesure d’audience, pas de publicité. C’est pourquoi il n’y a pas de bannière.',
           ),
         ],
       },
@@ -169,83 +72,12 @@ export const sections: SectionLegale[] = [
         id: 'droits',
         titre: 'Vos droits',
         blocs: [
-          p('Vous avez le droit de :'),
-          l(
-            'accéder à vos données ;',
-            'les faire rectifier ;',
-            'les faire effacer ;',
-            'les recevoir dans un format réutilisable (portabilité) ;',
-            'vous opposer à un traitement fondé sur l’intérêt légitime.',
-          ),
           p(
-            `Pour exercer un droit, écrivez à ${editeur.contact}. Nous répondons dans un délai d’un mois. Nous pouvons vous demander de prouver votre identité.`,
+            'Vous pouvez voir vos données, les corriger, les effacer et les emporter. Le bouton « Supprimer mon compte » est sur la page « Mon compte ».',
           ),
+          p(`Pour le reste, écrivez à ${editeur.contact}. Nous répondons dans le mois.`),
           p(
-            'Vous pouvez modifier votre pseudo, votre e-mail et votre mot de passe, et supprimer votre compte, depuis la page « Mon compte ». La suppression est définitive et efface vos parties et leur progression.',
-          ),
-        ],
-      },
-      {
-        id: 'reclamation',
-        titre: 'Réclamation',
-        blocs: [
-          p(
-            'Vous pouvez introduire une réclamation auprès de l’Autorité de protection des données (APD), rue de la Presse 35, 1000 Bruxelles, sur autoriteprotectiondonnees.be.',
-          ),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'conditions',
-    titre: 'Conditions d’utilisation',
-    introduction: 'En utilisant le site, vous acceptez les conditions suivantes.',
-    sousSections: [
-      {
-        id: 'usage',
-        titre: 'Usage du service',
-        blocs: [
-          p(
-            'Le Manoir Valcourt est un jeu d’énigmes. Utilisez le service de façon normale et respectueuse.',
-          ),
-        ],
-      },
-      {
-        id: 'limites',
-        titre: 'Limites d’utilisation',
-        blocs: [
-          p(
-            `Pour maîtriser les coûts, le nombre de générations par IA est limité par joueur : ${quotaParJour} sur une période de 24 heures. Cette limite peut changer.`,
-          ),
-        ],
-      },
-      {
-        id: 'interdictions',
-        titre: 'Ce qui est interdit',
-        blocs: [
-          l(
-            'manipuler l’IA pour lui faire ignorer ses consignes ou produire du contenu illégal ;',
-            'contourner les protections, la limite quotidienne ou les contrôles du service ;',
-            'automatiser l’usage du site ou le surcharger ;',
-            'utiliser le compte d’une autre personne.',
-          ),
-        ],
-      },
-      {
-        id: 'en-l-etat',
-        titre: 'Service fourni en l’état',
-        blocs: [
-          p(
-            'Le site est un projet pédagogique. Il est fourni tel quel, sans garantie de disponibilité, de conservation des parties ni d’exactitude des contenus générés. Il peut être modifié ou arrêté à tout moment.',
-          ),
-        ],
-      },
-      {
-        id: 'blocage',
-        titre: 'Blocage d’un compte',
-        blocs: [
-          p(
-            'Nous pouvons limiter ou bloquer un compte en cas d’abus, notamment après plusieurs demandes refusées par nos protections.',
+            'Vous pouvez porter plainte auprès de l’Autorité de protection des données (APD), rue de la Presse 35, 1000 Bruxelles, sur autoriteprotectiondonnees.be.',
           ),
         ],
       },
@@ -253,37 +85,25 @@ export const sections: SectionLegale[] = [
   },
   {
     id: 'transparence-ia',
-    titre: 'Transparence sur l’intelligence artificielle',
+    titre: 'Intelligence artificielle',
     introduction:
-      'Conformément à l’article 50 du règlement européen sur l’intelligence artificielle, nous vous indiquons que vous interagissez avec un système d’IA.',
+      'Le modèle DeepSeek, appelé par OpenRouter, écrit les thèmes, la mise en scène des énigmes, les indices et les réponses du guide. Le code du jeu fabrique chaque énigme et sa solution.',
     sousSections: [
       {
         id: 'contenu-genere',
-        titre: 'Ce qui est généré par l’IA',
+        titre: 'Quand vous parlez à une IA',
         blocs: [
           p(
-            'Les thèmes, les textes de mise en scène des énigmes, les indices et les réponses du guide sont générés par un modèle de langage. Le guide n’est pas une personne : la phrase « Vous parlez à une IA » est affichée au-dessus de son champ, avant votre premier message.',
-          ),
-          p(
-            'Le code du jeu, lui, fabrique chaque énigme et sa solution : l’IA ne fait que les mettre en scène.',
+            'Le guide n’est pas une personne. La phrase « Vous parlez à une IA » est affichée au-dessus de son champ, avant votre premier message. Ses réponses peuvent contenir des erreurs.',
           ),
         ],
       },
       {
-        id: 'verification',
-        titre: 'Vérification et limites',
+        id: 'marquage',
+        titre: 'Marquage des textes générés',
         blocs: [
           p(
-            'Le code vérifie la forme des réponses de l’IA avant de les afficher. Une erreur ou un texte inattendu reste possible : ne vous fiez pas à l’IA pour des informations factuelles.',
-          ),
-        ],
-      },
-      {
-        id: 'donnees-personnelles',
-        titre: 'Ne saisissez pas de données personnelles',
-        blocs: [
-          p(
-            'Les champs « idée de thème » et « message au guide » sont envoyés à un fournisseur d’IA. N’y écrivez ni nom, ni adresse, ni e-mail, ni aucune information vous concernant ou concernant un tiers.',
+            'Nos textes générés ne portent pas de marquage lisible par une machine : nous n’en avons trouvé aucun chez OpenRouter ni chez DeepSeek. Ils sont signalés à l’écran par la mention « Contenu généré par une IA ».',
           ),
         ],
       },
