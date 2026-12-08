@@ -24,6 +24,7 @@ describe('routes', () => {
       '/reinitialisation-mot-de-passe',
       '/dashboard',
       '/compte',
+      '/tableau-admin',
       '/verification-email',
       '/tarifs',
       '/mentions-legales',
