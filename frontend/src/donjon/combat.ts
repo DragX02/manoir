@@ -54,3 +54,8 @@ export function calculerStats(
     sorts: Object.fromEntries(def.sorts.map((sort) => [sort.id, profil.competences[sort.id] ?? 1])),
   }
 }
+
+export function degatsSubis(valeur: number, reduction: number, invincible: boolean) {
+  if (invincible) return 0
+  return Math.max(0, valeur * (1 - Math.min(85, reduction) / 100))
+}

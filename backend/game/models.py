@@ -201,6 +201,14 @@ class PartieDonjon(models.Model):
     )
     classe = models.CharField(max_length=20)
     statut = models.CharField(max_length=12, default=EN_COURS)
+    etage = models.PositiveSmallIntegerField(default=1)
+    precedente = models.OneToOneField(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="suivante",
+    )
     butins = models.JSONField(default=dict, blank=True)
     indices = models.JSONField(default=list, blank=True)
     assets = models.PositiveSmallIntegerField(default=0)

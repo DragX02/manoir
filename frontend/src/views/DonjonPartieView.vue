@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@/donjon/donjon.css'
 
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AttenteIA from '@/components/partie/AttenteIA.vue'
@@ -24,16 +24,19 @@ import {
   abandonner,
   assetMonstre,
   boirePotion,
+  creerPartie,
   demanderButin,
   demanderIndice,
   fouiller,
   sortir,
 } from '@/lib/donjon'
 import { useDonjonStore } from '@/stores/donjon'
+import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
 const router = useRouter()
 const donjon = useDonjonStore()
+const session = useSessionStore()
 const partie = computed(() => donjon.partie)
 const scene = ref<HTMLDivElement | null>(null)
 const moteur = shallowRef<MoteurDonjon | null>(null)
@@ -47,6 +50,10 @@ const modelesEnCours = ref(true)
 const verification = ref(false)
 const inventaire = ref(false)
 const aide = ref(false)
+const invincible = ref(false)
+const descente = ref<'' | 'en_cours' | 'echec'>('')
+const etage = computed(() => partie.value?.etage ?? 1)
+const estAdmin = computed(() => !!session.utilisateur?.est_admin)
 const auto = reactive({
   vie: donjon.profil?.potions_auto.vie ?? { actif: true, seuil: 35 },
   mana: donjon.profil?.potions_auto.mana ?? { actif: true, seuil: 25 },
@@ -208,6 +215,7 @@ async function repondre(items: boolean) {
     if (resultat.sortie) {
       dialogue.value = 'victoire'
       await sauverProgression()
+      await descendre()
     } else
       messageAutel.value = items
         ? 'Les items ne suffisent pas à ouvrir la porte.'
@@ -217,6 +225,37 @@ async function repondre(items: boolean) {
   } finally {
     verification.value = false
   }
+}
+
+async function descendre() {
+  const actuelle = partie.value
+  if (!actuelle) return
+  descente.value = 'en_cours'
+  try {
+    const suivante = await creerPartie(actuelle.theme ?? 'Crypte', actuelle.partie_id)
+    if (route.name !== 'donjon-partie' || donjon.partie?.partie_id !== actuelle.partie_id) return
+    donjon.partie = suivante
+    donjon.inventaire = suivante.inventaire
+    await router.replace({ name: 'donjon-partie', params: { id: suivante.partie_id } })
+  } catch (e) {
+    descente.value = 'echec'
+    messageAutel.value = erreurDe(e, 'Le portail vers l’étage suivant ne s’ouvre pas.')
+  }
+}
+
+function basculerInvincible() {
+  if (!estAdmin.value) return
+  invincible.value = !invincible.value
+  if (moteur.value) moteur.value.invincible = invincible.value
+  noter(invincible.value ? 'Mode admin : invincible.' : 'Mode admin : vulnérable.')
+}
+
+function vaincreTout() {
+  if (estAdmin.value) moteur.value?.vaincreGardiensEtBoss()
+}
+
+function allerAutel() {
+  if (estAdmin.value) moteur.value?.allerAutel()
 }
 
 function ranimer() {
@@ -263,7 +302,7 @@ async function chargerModeles() {
   majPause()
 }
 
-onMounted(async () => {
+async function demarrer() {
   if (!donjon.profil) await donjon.charger()
   const p = partie.value
   if (!p || p.partie_id !== route.params.id || !scene.value || !donjon.profil || !donjon.stats) {
@@ -282,6 +321,7 @@ onMounted(async () => {
     carte: p.carte,
     classe: donjon.profil.classe,
     graine: donjon.profil.id,
+    etage: p.etage ?? 1,
     personnage: modele ? { modele, apparence: donjon.apparence, tenue: donjon.tenue } : undefined,
     stats: calculerStats(donjon.profil, donjon.arme, Object.values(donjon.armures)),
     potionsAuto: { vie: auto.vie, mana: auto.mana },
@@ -297,10 +337,33 @@ onMounted(async () => {
       message: noter,
     },
   })
-  noter(p.quete.intro, 'info')
-  window.addEventListener('keydown', surTouche)
+  moteur.value.invincible = estAdmin.value && invincible.value
+  noter(etage.value > 1 ? `Étage ${etage.value}. ${p.quete.intro}` : p.quete.intro, 'info')
   chargerModeles()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', surTouche)
+  demarrer()
 })
+
+watch(
+  () => route.params.id,
+  (id, ancien) => {
+    if (!id || id === ancien) return
+    moteur.value?.detruire()
+    moteur.value = null
+    hud.value = null
+    indices.value = []
+    dialogue.value = ''
+    descente.value = ''
+    reponse.value = ''
+    messageAutel.value = ''
+    inventaire.value = false
+    modelesEnCours.value = true
+    demarrer()
+  },
+)
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', surTouche)
@@ -343,6 +406,9 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
         <div v-if="hud?.banniere" class="donjon-banniere">{{ hud.banniere }}</div>
 
         <aside class="donjon-quetes" aria-labelledby="titre-quete">
+          <p class="text-xs tracking-wide text-amber-300 uppercase" data-testid="etage">
+            Étage {{ etage }}
+          </p>
           <h2 id="titre-quete" class="font-semibold">{{ partie.quete.titre }}</h2>
           <p class="text-xs text-muted-foreground">
             Gardiens restants : {{ hud?.sousBossRestants ?? '…' }} · Boss :
@@ -401,6 +467,22 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
           avancer · molette : zoom · clic simple : attaques · Z/S avancer, Q/D tourner · 1 à 9 sorts
           · R T G potions · E agir · B inventaire
         </p>
+        <div
+          v-if="estAdmin && aide"
+          class="donjon-admin"
+          role="group"
+          aria-label="Outils d’administration"
+        >
+          <Button
+            size="sm"
+            :variant="invincible ? 'default' : 'outline'"
+            @click="basculerInvincible"
+          >
+            {{ invincible ? 'Invincible : oui' : 'Invincible : non' }}
+          </Button>
+          <Button size="sm" variant="outline" @click="vaincreTout">Vaincre gardiens et boss</Button>
+          <Button size="sm" variant="outline" @click="allerAutel">Aller à l’autel</Button>
+        </div>
 
         <div class="donjon-actions" role="toolbar" aria-label="Barre d’actions">
           <button
@@ -511,9 +593,19 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
           </div>
         </template>
         <template v-else>
-          <h2 class="text-xl font-semibold">Le portail s’ouvre</h2>
-          <p>Tu sors du donjon. Ton butin et ton expérience sont sauvegardés.</p>
-          <Button @click="quitter(false)">Retour à la préparation</Button>
+          <h2 class="text-xl font-semibold">Étage {{ etage }} réussi</h2>
+          <AttenteIA
+            v-if="descente === 'en_cours'"
+            effet="bougies"
+            :titre="`Le portail t’emmène à l’étage ${etage + 1}…`"
+            :phrases="PHRASES_AUTEL"
+          />
+          <template v-if="descente === 'echec'">
+            <p role="alert" class="text-destructive">{{ messageAutel }}</p>
+            <Button @click="descendre">Réessayer la descente</Button>
+          </template>
+          <p>Ton butin et ton expérience sont sauvegardés.</p>
+          <Button variant="outline" @click="quitter(false)">Remonter à la préparation</Button>
         </template>
       </div>
     </div>

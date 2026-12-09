@@ -101,6 +101,7 @@ EMPLACEMENTS = ("arme", "tete", "torse", "mains", "jambes", "pieds")
 
 class NouvellePartieSchema(Schema):
     theme: str = Field(min_length=2, max_length=80)
+    suite_de: str | None = Field(default=None, max_length=32)
 
 
 class MonstreSchema(Schema):
@@ -435,18 +436,30 @@ def nouvelle_partie(request, donnees: NouvellePartieSchema):
     profil, refus = personnage_actif(request)
     if refus:
         return refus
+    precedente = None
+    if donnees.suite_de:
+        precedente = PartieDonjon.objects.filter(
+            id=donnees.suite_de, joueur=request.user, personnage=profil
+        ).first()
+        if precedente is None or precedente.statut != PartieDonjon.GAGNEE:
+            return erreur(409, "L’étage précédent n’est pas réussi.", "etage")
+        if PartieDonjon.objects.filter(precedente=precedente).exists():
+            return erreur(409, "Cet étage a déjà été franchi.", "etage")
     depuis = timezone.now() - timedelta(days=1)
     if (
         PartieDonjon.objects.filter(joueur=request.user, cree_le__gte=depuis).count()
         >= settings.DONJON_PARTIES_JOUR
     ):
         return erreur(429, "Tu as atteint le nombre de donjons du jour.", "credit")
-    try:
-        theme = controler_entree(request.user, "donjon_theme", donnees.theme, 80)
-    except DemandeRefusee as refus:
-        return refus_de(refus)
-    if len(theme) < 2:
-        return erreur(400, "Donne un thème au donjon.", "refus")
+    if precedente is not None:
+        theme = precedente.theme
+    else:
+        try:
+            theme = controler_entree(request.user, "donjon_theme", donnees.theme, 80)
+        except DemandeRefusee as refus:
+            return refus_de(refus)
+        if len(theme) < 2:
+            return erreur(400, "Donne un thème au donjon.", "refus")
     resultat = agent(
         "nouvelle_partie",
         joueur_id=profil.cle_agents,
@@ -455,14 +468,17 @@ def nouvelle_partie(request, donnees: NouvellePartieSchema):
     )
     if isinstance(resultat, Status):
         return resultat
+    etage = precedente.etage + 1 if precedente else 1
     PartieDonjon.objects.create(
         id=resultat["partie_id"],
         joueur=request.user,
         personnage=profil,
         theme=theme,
         classe=profil.classe,
+        etage=etage,
+        precedente=precedente,
     )
-    return resultat
+    return {**resultat, "etage": etage, "theme": theme}
 
 
 @router_donjon.post(
@@ -552,6 +568,7 @@ def sortie(request, partie_id: str, donnees: SortieSchema):
     if not isinstance(resultat, Status) and resultat.get("sortie"):
         partie.statut = PartieDonjon.GAGNEE
         partie.save(update_fields=["statut", "maj_le"])
+        return {**resultat, "etage": partie.etage, "etage_suivant": partie.etage + 1}
     return resultat
 
 
