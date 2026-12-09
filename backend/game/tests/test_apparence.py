@@ -20,6 +20,7 @@ class Agents:
     def __init__(self):
         self.appels = []
         self.inventaires = {}
+        self.supplement = []
 
     def __call__(self, outil, **arguments):
         self.appels.append((outil, arguments))
@@ -33,6 +34,9 @@ class Agents:
             ] + [{"id": f"{cle}-arme", "type": "arme"}]
             self.inventaires[cle] = objets
             return {"objets": objets, "inventaire": {"objets": objets}}
+        if outil == "voir_inventaire":
+            objets = self.inventaires.get(arguments["joueur_id"], [])
+            return {"objets": objets + self.supplement, "matieres": {}}
         return {"ok": True}
 
 
@@ -187,6 +191,10 @@ def test_choisir_donne_le_depart_une_seule_fois(joueur, agents):
 
 
 def test_ancienne_armure_devient_torse(joueur, agents):
+    agents.supplement = [
+        {"id": "vieille", "type": "armure"},
+        {"id": "a1", "type": "arme"},
+    ]
     envoyer(joueur, "personnages", {"pseudo": "Kael", "classe": "guerrier"})
     reponse = envoyer(
         joueur,
@@ -207,6 +215,10 @@ def test_emplacements_acceptes(joueur, agents):
     equipement = {
         e: f"o-{e}" for e in ("arme", "tete", "torse", "mains", "jambes", "pieds")
     }
+    agents.supplement = [{"id": "o-arme", "type": "arme"}] + [
+        {"id": f"o-{e}", "type": "armure", "emplacement": e}
+        for e in ("tete", "torse", "mains", "jambes", "pieds")
+    ]
     reponse = envoyer(
         joueur,
         "profil",

@@ -153,6 +153,23 @@ def agent(outil, **arguments):
         return erreur(400, str(refus), "refus")
 
 
+def probleme_equipement(equipement, objets):
+    par_id = {o.get("id"): o for o in objets}
+    for emplacement, objet_id in equipement.items():
+        objet = par_id.get(objet_id)
+        if objet is None:
+            return "Cet objet n’est pas dans ton sac."
+        if emplacement == "arme":
+            if objet.get("type") != "arme":
+                return "Seule une arme va dans la main."
+        elif (
+            objet.get("type") != "armure"
+            or objet.get("emplacement", "torse") != emplacement
+        ):
+            return "Cet objet ne se porte pas à cet emplacement."
+    return None
+
+
 def refus_de(refus):
     return erreur(429 if refus.raison == "rafale" else 400, str(refus), refus.raison)
 
@@ -365,14 +382,22 @@ def ecrire_profil(request, donnees: ProfilEntreeSchema):
     )
     if problemes:
         return erreur(400, " ; ".join(problemes), "profil")
+    equipement = dict(donnees.equipement)
+    if "armure" in equipement:
+        equipement.setdefault("torse", equipement.pop("armure"))
+    equipement = {k: v for k, v in equipement.items() if k in EMPLACEMENTS}
+    if equipement != profil.equipement:
+        contenu = agent("voir_inventaire", joueur_id=profil.cle_agents)
+        if isinstance(contenu, Status):
+            return contenu
+        probleme = probleme_equipement(equipement, contenu.get("objets", []))
+        if probleme:
+            return erreur(400, probleme, "equipement")
     profil.classe = donnees.classe
     profil.experience = donnees.experience
     profil.stats = donnees.stats
     profil.competences = donnees.competences
-    equipement = dict(donnees.equipement)
-    if "armure" in equipement:
-        equipement.setdefault("torse", equipement.pop("armure"))
-    profil.equipement = {k: v for k, v in equipement.items() if k in EMPLACEMENTS}
+    profil.equipement = equipement
     profil.potions_auto = {
         k: {
             "actif": bool(v.get("actif")),
@@ -530,7 +555,7 @@ def butin(request, partie_id: str, donnees: ButinSchema):
     if deja >= SOURCES_BUTIN[donnees.source]:
         return erreur(429, "Plus de butin de ce type dans ce donjon.", "credit")
     experience = partie.personnage.experience if partie.personnage else 0
-    niveau = min(donnees.niveau, niveau_pour(experience) + 2)
+    niveau = min(NIVEAU_MAX, niveau_pour(experience) + (partie.etage - 1) * 2)
     resultat = agent("butin", partie_id=partie.id, source=donnees.source, niveau=niveau)
     if not isinstance(resultat, Status):
         partie.butins = {**partie.butins, donnees.source: deja + 1}

@@ -139,6 +139,21 @@ test('B ouvre et ferme l’inventaire, l’icône aussi', async ({ page }) => {
   await expect(inventaire).toBeHidden()
 })
 
+test('le focus entre dans l’inventaire, y reste et revient sur le sac', async ({ page }) => {
+  await entrer(page)
+  const inventaire = page.getByRole('dialog', { name: 'Inventaire' })
+  await page.keyboard.press('b')
+  await expect(inventaire.getByRole('button', { name: 'Équiper' })).toBeFocused()
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    expect(await inventaire.evaluate((d) => d.contains(document.activeElement))).toBe(true)
+  }
+  await page.keyboard.press('Shift+Tab')
+  expect(await inventaire.evaluate((d) => d.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Inventaire (B)' })).toBeFocused()
+})
+
 test('équiper depuis l’inventaire en partie sauve le profil', async ({ page }) => {
   await entrer(page)
   const sauvegarde = page.waitForRequest(

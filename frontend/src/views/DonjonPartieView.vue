@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import '@/donjon/donjon.css'
 
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AttenteIA from '@/components/partie/AttenteIA.vue'
@@ -52,6 +61,7 @@ const verification = ref(false)
 const inventaire = ref(false)
 const aide = ref(false)
 const invincible = ref(false)
+const boutonSac = ref<HTMLButtonElement | null>(null)
 const descente = ref<'' | 'en_cours' | 'echec'>('')
 const etage = computed(() => partie.value?.etage ?? 1)
 const estAdmin = computed(() => !!session.utilisateur?.est_admin)
@@ -187,6 +197,7 @@ function basculerInventaire() {
   if (dialogue.value) return
   inventaire.value = !inventaire.value
   majPause()
+  if (!inventaire.value) nextTick(() => boutonSac.value?.focus())
 }
 
 async function surEquipement() {
@@ -438,6 +449,7 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
         </ol>
 
         <button
+          ref="boutonSac"
           type="button"
           class="donjon-sac"
           aria-label="Inventaire (B)"
