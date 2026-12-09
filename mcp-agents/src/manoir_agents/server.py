@@ -71,23 +71,28 @@ async def indice_sous_boss(partie_id: str, salle_id: str) -> dict:
     return indice or erreur("pas de sous-boss dans cette salle")
 
 
+def ajouter_butin(contenu: dict, gagnes: list[dict]) -> dict:
+    for gagne in gagnes:
+        if gagne["type"] == "materiau":
+            contenu = inv.ajouter_matiere(contenu, gagne["matiere"], gagne["quantite"])
+        else:
+            contenu = inv.ajouter_objet(contenu, gagne)
+    return contenu
+
+
 @mcp.tool()
 async def butin(partie_id: str, source: str, niveau: int) -> dict:
     """Genere le butin d'un monstre, sous-boss ou boss et l'ajoute a l'inventaire du joueur."""
     try:
         p = depot.lire_partie(partie_id)
         hasard = random.Random()
-        contenu = depot.inventaire(p["joueur_id"])
         gagnes = []
         for tirage in items.tirer_butin(niveau, source, hasard.randint(1, 10**9)):
             if tirage["type"] == "materiau":
-                contenu = inv.ajouter_matiere(contenu, tirage["matiere"], tirage["quantite"])
                 gagnes.append(tirage)
                 continue
-            objet = await items.creer_item(client, depot, tirage["type"], tirage["niveau"], tirage["rarete"], p["carte"]["theme"], sorte=tirage.get("sorte", "vie"), hasard=hasard, emplacement=tirage.get("emplacement"))
-            contenu = inv.ajouter_objet(contenu, objet)
-            gagnes.append(objet)
-        depot.sauver_inventaire(p["joueur_id"], contenu)
+            gagnes.append(await items.creer_item(client, depot, tirage["type"], tirage["niveau"], tirage["rarete"], p["carte"]["theme"], sorte=tirage.get("sorte", "vie"), hasard=hasard, emplacement=tirage.get("emplacement")))
+        contenu, _ = depot.modifier_inventaire(p["joueur_id"], lambda c: (ajouter_butin(c, gagnes), None))
     except ERREURS as e:
         return erreur(str(e))
     return {"butin": gagnes, "inventaire": contenu}
@@ -107,24 +112,27 @@ async def fouiller(partie_id: str, x: int, y: int) -> dict:
     trouve = quete.fouiller_cache(p["carte"], salle["id"], fouillees)
     if not trouve["vide"]:
         depot.sauver_partie(partie_id, p["joueur_id"], {**p, "fouillees": sorted(fouillees)})
-        depot.sauver_inventaire(p["joueur_id"], inv.ajouter_matiere(depot.inventaire(p["joueur_id"]), trouve["etoffe"]))
+        depot.modifier_inventaire(p["joueur_id"], lambda c: (inv.ajouter_matiere(c, trouve["etoffe"]), None))
     return trouve
 
 
 @mcp.tool()
 async def donner_depart(joueur_id: str, classe: str) -> dict:
     """Donne une seule fois l'equipement de depart de la classe : une piece par emplacement et une arme."""
-    contenu = depot.inventaire(joueur_id)
-    if any(o.get("depart") for o in contenu["objets"]):
-        return {"objets": [], "inventaire": contenu}
     try:
         objets = items.equipement_depart(classe)
     except ValueError as e:
         return erreur(str(e))
-    for objet in objets:
-        contenu = inv.ajouter_objet(contenu, objet)
-    depot.sauver_inventaire(joueur_id, contenu)
-    return {"objets": objets, "inventaire": contenu}
+
+    def donner(contenu):
+        if any(o.get("depart") for o in contenu["objets"]):
+            return contenu, []
+        for objet in objets:
+            contenu = inv.ajouter_objet(contenu, objet)
+        return contenu, objets
+
+    contenu, donnes = depot.modifier_inventaire(joueur_id, donner)
+    return {"objets": donnes, "inventaire": contenu}
 
 
 @mcp.tool()
@@ -137,10 +145,9 @@ async def voir_inventaire(joueur_id: str) -> dict:
 async def enchanter(joueur_id: str, objet_id: str) -> dict:
     """Tente +1 sur une arme ou armure de l'inventaire : garanti jusqu'a +5, puis risque de retomber a +0. Consomme un parchemin."""
     try:
-        contenu, resultat = inv.enchanter_objet(depot.inventaire(joueur_id), objet_id, random.SystemRandom())
+        contenu, resultat = depot.modifier_inventaire(joueur_id, lambda c: inv.enchanter_objet(c, objet_id, random.SystemRandom()))
     except ValueError as e:
         return erreur(str(e))
-    depot.sauver_inventaire(joueur_id, contenu)
     return {**resultat, "inventaire": contenu}
 
 
@@ -148,10 +155,9 @@ async def enchanter(joueur_id: str, objet_id: str) -> dict:
 async def utiliser_potion(joueur_id: str, objet_id: str) -> dict:
     """Retire une potion bue de l'inventaire du joueur et renvoie ses effets."""
     try:
-        contenu, potion = inv.retirer_potion(depot.inventaire(joueur_id), objet_id)
+        contenu, potion = depot.modifier_inventaire(joueur_id, lambda c: inv.retirer_potion(c, objet_id))
     except ValueError as e:
         return erreur(str(e))
-    depot.sauver_inventaire(joueur_id, contenu)
     return {"potion": potion, "inventaire": contenu}
 
 
@@ -159,10 +165,9 @@ async def utiliser_potion(joueur_id: str, objet_id: str) -> dict:
 async def fabriquer_parchemin(joueur_id: str, formule: str) -> dict:
     """Fabrique un parchemin d'enchantement avec les matieres de l'inventaire."""
     try:
-        contenu = inv.fabriquer_dans(depot.inventaire(joueur_id), formule)
+        contenu, _ = depot.modifier_inventaire(joueur_id, lambda c: (inv.fabriquer_dans(c, formule), None))
     except ValueError as e:
         return erreur(str(e))
-    depot.sauver_inventaire(joueur_id, contenu)
     return {"inventaire": contenu}
 
 
@@ -194,14 +199,13 @@ def enregistrer_outils_admin():
             objet = await items.creer_item(client, depot, type_item, niveau, rarete, verifier_texte(theme), enchant, sorte, emplacement=emplacement)
         except ERREURS as e:
             return erreur(str(e))
-        depot.sauver_inventaire(joueur_id, inv.ajouter_objet(depot.inventaire(joueur_id), objet))
+        depot.modifier_inventaire(joueur_id, lambda c: (inv.ajouter_objet(c, objet), None))
         return objet
 
     @mcp.tool()
     async def admin_donner_matiere(joueur_id: str, matiere: str, quantite: int = 1) -> dict:
         """Admin : ajoute une matiere, une etoffe ou un parchemin a l'inventaire du joueur."""
-        contenu = inv.ajouter_matiere(depot.inventaire(joueur_id), matiere, max(1, min(quantite, 99)))
-        depot.sauver_inventaire(joueur_id, contenu)
+        contenu, _ = depot.modifier_inventaire(joueur_id, lambda c: (inv.ajouter_matiere(c, matiere, max(1, min(quantite, 99))), None))
         return contenu
 
     @mcp.tool()
