@@ -9,6 +9,7 @@ import InventaireJeu from '@/components/partie/InventaireJeu.vue'
 import { Button } from '@/components/ui/button'
 import { PHRASES_AUTEL, PHRASES_MONSTRES, messageErreurDonjon } from '@/donjon/attente'
 import { calculerStats } from '@/donjon/combat'
+import { ajouterButin } from '@/donjon/inventaire'
 import { chargerModele, type ModeleClasse } from '@/donjon/personnage3d'
 import {
   MoteurDonjon,
@@ -83,7 +84,7 @@ async function recupererButin(source: SourceMonstre, niveau: number) {
   if (!partie.value) return
   try {
     const resultat = await demanderButin(partie.value.partie_id, source, niveau)
-    donjon.inventaire = resultat.inventaire
+    donjon.inventaire = ajouterButin(donjon.inventaire, resultat.butin)
     for (const b of resultat.butin) {
       noter(`Butin : ${nomButin(b)}`, 'butin')
       moteur.value?.afficherAuJoueur(nomButin(b), '#d8c07a')

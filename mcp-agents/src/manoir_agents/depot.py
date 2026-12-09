@@ -94,6 +94,16 @@ class Depot:
             ligne = c.execute(select(inventaires.c.contenu).where(inventaires.c.joueur_id == joueur_id)).first()
             return ligne.contenu if ligne else inventaire_vide()
 
+    def modifier_inventaire(self, joueur_id: str, changement):
+        with self.moteur.begin() as c:
+            ligne = c.execute(select(inventaires.c.contenu).where(inventaires.c.joueur_id == joueur_id).with_for_update()).first()
+            contenu, resultat = changement(ligne.contenu if ligne else inventaire_vide())
+            if ligne:
+                c.execute(update(inventaires).where(inventaires.c.joueur_id == joueur_id).values(contenu=contenu, maj_le=maintenant()))
+            else:
+                c.execute(insert(inventaires).values(joueur_id=joueur_id, contenu=contenu, maj_le=maintenant()))
+        return contenu, resultat
+
     def sauver_inventaire(self, joueur_id: str, contenu: dict):
         with self.moteur.begin() as c:
             existe = c.execute(select(inventaires.c.joueur_id).where(inventaires.c.joueur_id == joueur_id)).first()
