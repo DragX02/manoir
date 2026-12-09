@@ -81,6 +81,9 @@ class PersonnagesSchema(Schema):
     personnages: list[PersonnageSchema]
     max: int
     actif: int | None
+    plafond: int
+    etages_reussis: int
+    etages_par_place: int
 
 
 class NouveauPersonnageSchema(Schema):
@@ -166,6 +169,18 @@ def personnage_actif(request):
     return personnage, None
 
 
+def places_du_joueur(utilisateur):
+    reussis = PartieDonjon.objects.filter(
+        joueur=utilisateur, statut=PartieDonjon.GAGNEE
+    ).count()
+    pas = max(1, settings.DONJON_ETAGES_PAR_PLACE)
+    places = min(
+        settings.DONJON_PERSONNAGES_PLAFOND,
+        settings.DONJON_PERSONNAGES_MAX + reussis // pas,
+    )
+    return places, reussis
+
+
 def personnage_du_joueur(request, personnage_id):
     return get_object_or_404(ProfilDonjon, id=personnage_id, joueur=request.user)
 
@@ -223,10 +238,14 @@ def partie_en_cours(request, partie_id):
 def lister_personnages(request):
     personnages = ProfilDonjon.objects.filter(joueur=request.user)
     actif = request.session.get(SESSION_PERSONNAGE)
+    places, reussis = places_du_joueur(request.user)
     return {
         "personnages": [resume_personnage(p) for p in personnages],
-        "max": settings.DONJON_PERSONNAGES_MAX,
+        "max": places,
         "actif": actif if any(p.id == actif for p in personnages) else None,
+        "plafond": settings.DONJON_PERSONNAGES_PLAFOND,
+        "etages_reussis": reussis,
+        "etages_par_place": settings.DONJON_ETAGES_PAR_PLACE,
     }
 
 
@@ -234,13 +253,11 @@ def lister_personnages(request):
     "/personnages", response={200: PersonnageSchema, ERREURS: ErreurDonjonSchema}
 )
 def creer_personnage(request, donnees: NouveauPersonnageSchema):
-    if (
-        ProfilDonjon.objects.filter(joueur=request.user).count()
-        >= settings.DONJON_PERSONNAGES_MAX
-    ):
+    places, _ = places_du_joueur(request.user)
+    if ProfilDonjon.objects.filter(joueur=request.user).count() >= places:
         return erreur(
             409,
-            f"Tu as déjà {settings.DONJON_PERSONNAGES_MAX} personnages.",
+            f"Tu as déjà {places} personnages. Réussis des étages pour en débloquer.",
             "limite",
         )
     if donnees.classe not in CLASSES:

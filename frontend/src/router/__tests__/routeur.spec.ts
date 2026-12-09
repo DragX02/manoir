@@ -31,6 +31,7 @@ describe('routes', () => {
       '/test/themes',
       '/test/heros',
       '/intro',
+      '/donjon/creation',
       '/donjon/personnages',
       '/donjon',
       '/donjon/partie/:id',

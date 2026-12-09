@@ -63,7 +63,7 @@ describe('PersonnagesView', () => {
     expect(wrapper.text()).toContain('Novice')
     expect(wrapper.text()).toContain('jamais descendu')
     expect(wrapper.text().match(/Place libre/g)).toHaveLength(1)
-    expect(wrapper.text()).toContain('Nouveau personnage')
+    expect(wrapper.text()).toContain('Créer un personnage')
   })
 
   it('cache la création quand les 3 places sont prises', async () => {
@@ -71,66 +71,51 @@ describe('PersonnagesView', () => {
       'GET /api/donjon/personnages': liste([ombre, novice, { ...novice, id: 3, pseudo: 'Tiers' }]),
     })
     const { wrapper } = await monter()
-    expect(wrapper.text()).not.toContain('Nouveau personnage')
+    expect(wrapper.text()).not.toContain('Créer un personnage')
     expect(wrapper.text()).toContain('places sont prises')
   })
 
-  it('crée un personnage puis ouvre le donjon', async () => {
-    const appels = simulerServeur({
-      'GET /api/donjon/personnages': liste([]),
-      'POST /api/donjon/personnages': () => reponse(200, novice),
-    })
+  it('ouvre l’écran de création plein écran', async () => {
+    simulerServeur({ 'GET /api/donjon/personnages': liste([ombre]) })
     const { wrapper, routeur } = await monter()
-    await wrapper.get('input').setValue('Novice')
-    await cliquer(trouverBouton(wrapper.element, 'Mage'))
-    await cliquer(trouverBouton(wrapper.element, 'Créer et descendre'))
-    await flushPromises()
-    const envoye = appels['POST /api/donjon/personnages'] as Record<string, unknown>
-    expect(envoye).toMatchObject({ pseudo: 'Novice', classe: 'mage' })
-    expect(envoye.apparence).toMatchObject({
-      coiffure: expect.any(String),
-      carrure: expect.any(Number),
-    })
-    await vi.waitFor(() => expect(routeur.currentRoute.value.name).toBe('donjon'))
+    await cliquer(trouverBouton(wrapper.element, 'Créer un personnage'))
+    await vi.waitFor(() => expect(routeur.currentRoute.value.name).toBe('creation-personnage'))
   })
 
-  it('retouche l’apparence d’un personnage existant', async () => {
-    const appels = simulerServeur({
-      'GET /api/donjon/personnages': liste([ombre]),
-      'PUT /api/donjon/personnages/1/apparence': (corps) =>
-        reponse(200, { ...ombre, apparence: (corps as { apparence: object }).apparence }),
+  it('ouvre l’apparence d’un personnage existant', async () => {
+    simulerServeur({ 'GET /api/donjon/personnages': liste([ombre]) })
+    const { wrapper, routeur } = await monter()
+    await cliquer(trouverBouton(wrapper.element, 'Apparence'))
+    await vi.waitFor(() => expect(routeur.currentRoute.value.query.id).toBe('1'))
+  })
+
+  it('montre les places verrouillées et les étages restants', async () => {
+    simulerServeur({
+      'GET /api/donjon/personnages': () =>
+        reponse(200, {
+          personnages: [ombre],
+          max: 4,
+          actif: null,
+          plafond: 6,
+          etages_reussis: 13,
+          etages_par_place: 10,
+        }),
     })
     const { wrapper } = await monter()
-    await cliquer(trouverBouton(wrapper.element, 'Apparence'))
-    await cliquer(trouverBouton(wrapper.element, 'Cheveux et couleurs'))
-    await cliquer(trouverBouton(wrapper.element, 'Tresses'))
-    await cliquer(trouverBouton(wrapper.element, 'Enregistrer'))
-    await flushPromises()
-    const envoye = appels['PUT /api/donjon/personnages/1/apparence'] as {
-      apparence: { coiffure: string }
-    }
-    expect(envoye.apparence.coiffure).toBe('tresses')
-    expect(wrapper.text()).not.toContain('Enregistrer')
+    expect(wrapper.text().match(/Place libre/g)).toHaveLength(3)
+    expect(wrapper.text().match(/Place verrouillée/g)).toHaveLength(2)
+    expect(wrapper.text()).toContain('3 / 10 étages réussis')
   })
 
-  it('refuse un pseudo trop court', async () => {
+  it('les flèches changent de classe dans l’aperçu', async () => {
     simulerServeur({ 'GET /api/donjon/personnages': liste([]) })
     const { wrapper } = await monter()
-    await wrapper.get('input').setValue('ab')
-    expect(trouverBouton(wrapper.element, 'Créer et descendre').disabled).toBe(true)
-  })
-
-  it('affiche le refus du serveur pour un pseudo pris', async () => {
-    simulerServeur({
-      'GET /api/donjon/personnages': liste([]),
-      'POST /api/donjon/personnages': () =>
-        reponse(409, { detail: 'Ce pseudo est déjà pris.', categorie: 'pseudo' }),
-    })
-    const { wrapper } = await monter()
-    await wrapper.get('input').setValue('Ombre')
-    await cliquer(trouverBouton(wrapper.element, 'Créer et descendre'))
+    expect(wrapper.text()).toContain('Guerrier')
+    await cliquer(wrapper.get('button[aria-label="Classe suivante"]').element as HTMLButtonElement)
+    expect(wrapper.text()).toContain('Mage')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
     await flushPromises()
-    expect(wrapper.text()).toContain('Ce pseudo est déjà pris.')
+    expect(wrapper.find('section[aria-label="Aperçu du personnage"]').text()).toContain('Guerrier')
   })
 
   it('choisit un personnage existant', async () => {
