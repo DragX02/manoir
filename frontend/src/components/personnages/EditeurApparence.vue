@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -21,7 +21,7 @@ import type { Classe } from '@/donjon/regles'
 const props = defineProps<{ classe: Classe }>()
 const apparence = defineModel<Apparence>({ required: true })
 
-const onglet = ref<'corps' | 'visage' | 'tete'>('corps')
+const onglet = defineModel<'corps' | 'visage' | 'tete'>('onglet', { default: 'corps' })
 const ONGLETS = [
   ['corps', 'Corps'],
   ['visage', 'Visage'],
@@ -77,19 +77,21 @@ function appliquer(valeurs: Partial<Apparence>) {
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Apparence">
-      <button
-        v-for="[id, nom] in ONGLETS"
-        :key="id"
-        type="button"
-        role="tab"
-        :aria-selected="onglet === id"
-        class="rounded-md border px-3 py-1.5 text-sm"
-        :class="onglet === id ? 'bg-accent font-semibold' : 'hover:bg-accent/50'"
-        @click="onglet = id"
-      >
-        {{ nom }}
-      </button>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Apparence">
+        <button
+          v-for="[id, nom] in ONGLETS"
+          :key="id"
+          type="button"
+          role="tab"
+          :aria-selected="onglet === id"
+          class="rounded-md border px-3 py-1.5 text-sm"
+          :class="onglet === id ? 'bg-accent font-semibold' : 'hover:bg-accent/50'"
+          @click="onglet = id"
+        >
+          {{ nom }}
+        </button>
+      </div>
       <Button type="button" variant="outline" size="sm" class="ml-auto" @click="auHasard"
         >Au hasard</Button
       >

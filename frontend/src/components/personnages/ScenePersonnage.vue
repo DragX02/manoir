@@ -21,7 +21,18 @@ const props = defineProps<{
   tenue?: Tenue
   libre?: boolean
   aura?: string | null
+  cadrage?: 'corps' | 'visage'
+  zoom?: number
 }>()
+
+const CADRAGES = {
+  corps: { position: new THREE.Vector3(0, 1.35, 5.2), cible: new THREE.Vector3(0, 0.95, 0) },
+  visage: { position: new THREE.Vector3(0, 1.66, 1.55), cible: new THREE.Vector3(0, 1.6, 0) },
+}
+const positionCamera = new THREE.Vector3().copy(CADRAGES.corps.position)
+const cibleCamera = new THREE.Vector3().copy(CADRAGES.corps.cible)
+const visee = new THREE.Vector3()
+const vers = new THREE.Vector3()
 
 type Affiche = { hero: HeroConstruit; echelle: number; liberer: () => void }
 
@@ -36,7 +47,9 @@ camera.position.set(0, 1.35, 5.2)
 camera.lookAt(0, 0.95, 0)
 const torche = creerTorche()
 placerTorche(torche, 0, 0)
-scene.add(...lumieresJeu(), torche)
+const appoint = new THREE.DirectionalLight('#fff1dc', 0.9)
+appoint.position.set(1.5, 2.5, 4)
+scene.add(...lumieresJeu(), torche, appoint)
 
 const sol = new THREE.Mesh(
   new THREE.CircleGeometry(2.2, 48),
@@ -74,7 +87,8 @@ let debutTransition = -100
 let debutEclat = -100
 let generation = 0
 let rotationLibre = 0
-let glisse: number | null = null
+let appui: { x: number; id: number; actif: boolean } | null = null
+let aGlisse = false
 
 const lisse = (k: number) => k * k * (3 - 2 * k)
 const borne = (k: number) => Math.min(1, Math.max(0, k))
@@ -138,6 +152,10 @@ function celebrer(): Promise<void> {
 }
 
 function passer() {
+  if (aGlisse) {
+    aGlisse = false
+    return
+  }
   courant?.hero.animateur.passer()
   if (sortant) {
     sortant.liberer()
@@ -172,6 +190,17 @@ function animer() {
       Math.PI + (props.libre ? rotationLibre : Math.sin(t * 0.6) * 0.35)
     courant.hero.animateur.maj(dt)
   }
+
+  const cadre = CADRAGES[props.cadrage ?? 'corps']
+  const echelle = courant?.echelle ?? 1
+  const zoom = Math.min(1.6, Math.max(0.55, props.zoom ?? 1))
+  visee.copy(cadre.cible).multiplyScalar(echelle)
+  vers.copy(cadre.position).multiplyScalar(echelle).sub(visee).multiplyScalar(zoom).add(visee)
+  const lissage = reduit ? 1 : Math.min(1, dt * 6)
+  positionCamera.lerp(vers, lissage)
+  cibleCamera.lerp(visee, lissage)
+  camera.position.copy(positionCamera)
+  camera.lookAt(cibleCamera)
 
   eclat.scale.setScalar(0.3 + kEclat * 2.4)
   matiereEclat.opacity = kEclat < 1 ? (1 - kEclat) * 0.8 : 0
@@ -229,19 +258,25 @@ watch(
 )
 
 function surAppui(e: PointerEvent) {
-  if (!props.libre) return
-  glisse = e.clientX
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  aGlisse = false
+  if (!props.libre || (e.target as HTMLElement).closest('button, a, input')) return
+  appui = { x: e.clientX, id: e.pointerId, actif: false }
 }
 
 function surGlisse(e: PointerEvent) {
-  if (glisse === null) return
-  rotationLibre += (e.clientX - glisse) * 0.012
-  glisse = e.clientX
+  if (!appui) return
+  if (!appui.actif) {
+    if (Math.abs(e.clientX - appui.x) < 5) return
+    appui.actif = true
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(appui.id)
+  }
+  rotationLibre += (e.clientX - appui.x) * 0.012
+  appui.x = e.clientX
 }
 
 function surRelache() {
-  glisse = null
+  aGlisse = !!appui?.actif
+  appui = null
 }
 
 onBeforeUnmount(() => {

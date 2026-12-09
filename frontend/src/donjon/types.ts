@@ -102,6 +102,9 @@ export type ListePersonnages = {
   personnages: Personnage[]
   max: number
   actif: number | null
+  plafond?: number
+  etages_reussis?: number
+  etages_par_place?: number
 }
 
 export type Profil = {
