@@ -25,6 +25,10 @@ const captures = [
   ['touche', 'vue=face&taille=agrandie&anim=touche&t=0.06'],
   ['selectionne', 'vue=face&taille=agrandie&anim=selectionne&t=0.42'],
   ['variation', 'vue=face&taille=agrandie&t=0&graine=11'],
+  ['corps-au-hasard', 'vue=face&taille=agrandie&t=0&graine=101'],
+  ['silhouette-corps-au-hasard', 'vue=jeu&rendu=silhouette&t=0&graine=57'],
+  ['avant-jeu', 'modele=avant&vue=jeu&t=0'],
+  ['avant-face', 'modele=avant&vue=face&taille=agrandie&t=0'],
 ] as const
 
 for (const [nom, reglages] of captures) {
@@ -35,12 +39,21 @@ for (const [nom, reglages] of captures) {
   })
 }
 
-test('chaque héros coûte au plus 3 draw calls', async ({ page }) => {
-  await ouvrir(page, 'vue=face&t=0')
-  for (const classe of CLASSES) {
-    const cellules = page.getByTestId(`mesure-${classe}`).locator('td')
-    const appels = Number(await cellules.nth(1).textContent())
-    expect(appels).toBeGreaterThan(0)
-    expect(appels).toBeLessThanOrEqual(3)
+for (const modele of ['avant', 'apres']) {
+  test(`chaque héros ${modele} coûte au plus 3 draw calls`, async ({ page }) => {
+    await ouvrir(page, `modele=${modele}&vue=face&t=0`)
+    for (const classe of CLASSES) {
+      const cellules = page.getByTestId(`mesure-${classe}`).locator('td')
+      const appels = Number(await cellules.nth(1).textContent())
+      expect(appels).toBeGreaterThan(0)
+      expect(appels).toBeLessThanOrEqual(3)
+    }
+  })
+}
+
+test('les 5 animations tournent avec le nouveau modèle', async ({ page }) => {
+  for (const anim of ['repos', 'marche', 'attaque', 'touche', 'selectionne']) {
+    const erreurs = await ouvrir(page, `vue=face&anim=${anim}`)
+    expect(erreurs).toEqual([])
   }
 })

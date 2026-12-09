@@ -230,6 +230,7 @@ class ProfilDonjon(models.Model):
     competences = models.JSONField(default=dict, blank=True)
     equipement = models.JSONField(default=dict, blank=True)
     potions_auto = models.JSONField(default=dict, blank=True)
+    apparence = models.JSONField(default=dict, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
     maj_le = models.DateTimeField(auto_now=True)
 

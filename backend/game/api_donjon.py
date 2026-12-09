@@ -10,6 +10,13 @@ from ninja.security import django_auth
 from pydantic import Field
 
 from .agents import AgentsIndisponibles, RefusAgents, appeler_agent
+from .apparence import (
+    CHOIX,
+    CURSEURS,
+    ApparenceInvalide,
+    couleurs_pour,
+    valider_apparence,
+)
 from .donjon import (
     ASSETS_PAR_PARTIE,
     CLASSES,
@@ -49,6 +56,7 @@ class ProfilSchema(Schema):
     competences: dict[str, int]
     equipement: dict[str, str]
     potions_auto: dict[str, dict]
+    apparence: dict
 
 
 class ProfilEntreeSchema(Schema):
@@ -66,6 +74,7 @@ class PersonnageSchema(Schema):
     classe: str
     niveau: int
     intro_vue: bool
+    apparence: dict
 
 
 class PersonnagesSchema(Schema):
@@ -77,6 +86,14 @@ class PersonnagesSchema(Schema):
 class NouveauPersonnageSchema(Schema):
     pseudo: str = Field(min_length=3, max_length=20)
     classe: str = Field(max_length=20)
+    apparence: dict | None = None
+
+
+class ApparenceSchema(Schema):
+    apparence: dict
+
+
+EMPLACEMENTS = ("arme", "tete", "torse", "mains", "jambes", "pieds")
 
 
 class NouvellePartieSchema(Schema):
@@ -160,7 +177,24 @@ def resume_personnage(personnage):
         "classe": personnage.classe,
         "niveau": niveau_pour(personnage.experience),
         "intro_vue": personnage.intro_vue,
+        "apparence": personnage.apparence,
     }
+
+
+def donner_depart(personnage):
+    resultat = agent(
+        "donner_depart", joueur_id=personnage.cle_agents, classe=personnage.classe
+    )
+    if not isinstance(resultat, dict):
+        return
+    equipement = dict(personnage.equipement)
+    for objet in resultat.get("objets", []):
+        emplacement = objet.get("emplacement") or "arme"
+        if emplacement in EMPLACEMENTS and emplacement not in equipement:
+            equipement[emplacement] = objet["id"]
+    if equipement != personnage.equipement:
+        personnage.equipement = equipement
+        personnage.save(update_fields=["equipement", "maj_le"])
 
 
 def schema_profil(profil):
@@ -174,6 +208,7 @@ def schema_profil(profil):
         "competences": profil.competences,
         "equipement": profil.equipement,
         "potions_auto": profil.potions_auto,
+        "apparence": profil.apparence,
     }
 
 
@@ -222,13 +257,46 @@ def creer_personnage(request, donnees: NouveauPersonnageSchema):
         )
     if ProfilDonjon.objects.filter(pseudo__iexact=pseudo).exists():
         return erreur(409, "Ce pseudo est déjà pris.", "pseudo")
+    apparence = {}
+    if donnees.apparence is not None:
+        try:
+            apparence = valider_apparence(donnees.classe, donnees.apparence)
+        except ApparenceInvalide as probleme:
+            return erreur(400, str(probleme), "apparence")
     personnage = ProfilDonjon.objects.create(
         joueur=request.user,
         pseudo=pseudo,
         classe=donnees.classe,
+        apparence=apparence,
         cle_agents=f"perso-{uuid.uuid4().hex[:16]}",
     )
+    donner_depart(personnage)
     request.session[SESSION_PERSONNAGE] = personnage.id
+    return resume_personnage(personnage)
+
+
+@router_donjon.get("/apparence/options", response=dict)
+def options_apparence(request, classe: str = "guerrier"):
+    if classe not in CLASSES:
+        classe = "guerrier"
+    return {
+        "curseurs": {k: list(v) for k, v in CURSEURS.items()},
+        "choix": CHOIX,
+        "couleurs": couleurs_pour(classe),
+    }
+
+
+@router_donjon.put(
+    "/personnages/{personnage_id}/apparence",
+    response={200: PersonnageSchema, ERREURS: ErreurDonjonSchema},
+)
+def changer_apparence(request, personnage_id: int, donnees: ApparenceSchema):
+    personnage = personnage_du_joueur(request, personnage_id)
+    try:
+        personnage.apparence = valider_apparence(personnage.classe, donnees.apparence)
+    except ApparenceInvalide as probleme:
+        return erreur(400, str(probleme), "apparence")
+    personnage.save(update_fields=["apparence", "maj_le"])
     return resume_personnage(personnage)
 
 
@@ -236,6 +304,7 @@ def creer_personnage(request, donnees: NouveauPersonnageSchema):
 def choisir_personnage(request, personnage_id: int):
     personnage = personnage_du_joueur(request, personnage_id)
     request.session[SESSION_PERSONNAGE] = personnage.id
+    donner_depart(personnage)
     return schema_profil(personnage)
 
 
@@ -282,9 +351,10 @@ def ecrire_profil(request, donnees: ProfilEntreeSchema):
     profil.experience = donnees.experience
     profil.stats = donnees.stats
     profil.competences = donnees.competences
-    profil.equipement = {
-        k: v for k, v in donnees.equipement.items() if k in ("arme", "armure")
-    }
+    equipement = dict(donnees.equipement)
+    if "armure" in equipement:
+        equipement.setdefault("torse", equipement.pop("armure"))
+    profil.equipement = {k: v for k, v in equipement.items() if k in EMPLACEMENTS}
     profil.potions_auto = {
         k: {
             "actif": bool(v.get("actif")),

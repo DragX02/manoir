@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import AttenteIA from '@/components/partie/AttenteIA.vue'
+import ScenePersonnage from '@/components/personnages/ScenePersonnage.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -19,6 +20,7 @@ import {
   type Stat,
 } from '@/donjon/regles'
 import { PHRASES_CREATION, PHRASES_PROFIL, messageErreurDonjon } from '@/donjon/attente'
+import { EMPLACEMENTS, NOMS_EMPLACEMENTS, emplacementDe } from '@/donjon/tenue'
 import type { NouvellePartie, Objet } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
 import { creerPartie, enchanter, fabriquerParchemin, marquerIntroVue } from '@/lib/donjon'
@@ -34,7 +36,12 @@ const occupe = ref(false)
 const entree = ref(false)
 
 const classe = computed(() => (donjon.profil ? CLASSES[donjon.profil.classe] : null))
-const objets = (type: Objet['type']) => donjon.inventaire.objets.filter((o) => o.type === type)
+const EMPLACEMENTS_EQUIPEMENT = ['arme', ...EMPLACEMENTS] as const
+type EmplacementEquipement = (typeof EMPLACEMENTS_EQUIPEMENT)[number]
+const objetsDe = (emplacement: EmplacementEquipement) =>
+  donjon.inventaire.objets.filter((o) => o.type !== 'potion' && emplacementDe(o) === emplacement)
+const equipe = (o: Objet) =>
+  o.type !== 'potion' && donjon.profil?.equipement[emplacementDe(o)] === o.id
 
 function dire(texte: string, ton: 'bon' | 'mauvais' | '' = '') {
   message.value = texte
@@ -77,7 +84,15 @@ function monterSort(id: string) {
 
 function equiper(o: Objet) {
   if (!donjon.profil || o.type === 'potion') return
-  donjon.profil.equipement = { ...donjon.profil.equipement, [o.type]: o.id }
+  donjon.profil.equipement = { ...donjon.profil.equipement, [emplacementDe(o)]: o.id }
+  sauver()
+}
+
+function retirer(emplacement: EmplacementEquipement) {
+  if (!donjon.profil) return
+  const equipement = { ...donjon.profil.equipement }
+  delete equipement[emplacement]
+  donjon.profil.equipement = equipement
   sauver()
 }
 
@@ -414,19 +429,42 @@ onMounted(async () => {
           </CardHeader>
           <CardContent class="flex flex-col gap-4">
             <div
-              v-for="type in ['arme', 'armure'] as const"
-              :key="type"
+              class="h-72 overflow-hidden rounded-lg border bg-black/40"
+              aria-label="Aperçu de ton héros équipé"
+            >
+              <ScenePersonnage
+                :classe="donjon.profil.classe"
+                :graine="donjon.profil.id"
+                :apparence="donjon.apparence"
+                :tenue="donjon.tenue"
+                :aura="donjon.arme ? auraPour(donjon.arme.enchant)?.couleur : null"
+                libre
+              />
+            </div>
+            <div
+              v-for="emplacement in EMPLACEMENTS_EQUIPEMENT"
+              :key="emplacement"
               class="flex flex-col gap-2"
             >
-              <h3 class="font-semibold capitalize">{{ type }}</h3>
-              <p v-if="!objets(type).length" class="text-sm text-muted-foreground">
-                Aucune {{ type }} dans le sac : les monstres en lâchent.
+              <h3 class="flex items-center gap-2 font-semibold">
+                {{ NOMS_EMPLACEMENTS[emplacement] }}
+                <Button
+                  v-if="donjon.profil.equipement[emplacement]"
+                  size="sm"
+                  variant="ghost"
+                  class="ml-auto h-7"
+                  @click="retirer(emplacement)"
+                  >Retirer</Button
+                >
+              </h3>
+              <p v-if="!objetsDe(emplacement).length" class="text-sm text-muted-foreground">
+                Rien pour cet emplacement dans le sac : les monstres en lâchent.
               </p>
               <div
-                v-for="o in objets(type)"
+                v-for="o in objetsDe(emplacement)"
                 :key="o.id"
                 class="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm"
-                :class="donjon.profil.equipement[type] === o.id ? 'border-2' : ''"
+                :class="equipe(o) ? 'border-2' : ''"
                 :style="{ borderColor: RARETES[o.rarete]?.couleur }"
               >
                 <span class="flex-1">
@@ -435,17 +473,14 @@ onMounted(async () => {
                   >
                   <span class="text-muted-foreground">
                     · {{ RARETES[o.rarete]?.nom ?? o.rarete }} · niv. {{ o.niveau }} ·
-                    {{ type === 'arme' ? `${o.stats.degats} dégâts` : `${o.stats.armure} armure` }}
+                    {{
+                      o.type === 'arme' ? `${o.stats.degats} dégâts` : `${o.stats.armure} armure`
+                    }}
                     · aura {{ libelleAura(o.enchant) }}
                   </span>
                 </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  :disabled="donjon.profil.equipement[type] === o.id"
-                  @click="equiper(o)"
-                >
-                  {{ donjon.profil.equipement[type] === o.id ? 'Équipé' : 'Équiper' }}
+                <Button size="sm" variant="outline" :disabled="equipe(o)" @click="equiper(o)">
+                  {{ equipe(o) ? 'Équipé' : 'Équiper' }}
                 </Button>
                 <Button
                   size="sm"

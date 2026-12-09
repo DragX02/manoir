@@ -15,6 +15,9 @@ import {
 } from './heros'
 import type { Classe } from './regles'
 import type { Vec3 } from './types'
+import { hasard } from './hasard'
+
+export { hasard }
 
 export type Etat = 'repos' | 'marche'
 export type Geste = 'attaque' | 'touche' | 'selectionne'
@@ -26,17 +29,6 @@ export const MATIERES: Record<Matiere, THREE.Material> = {
   mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 }),
   metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.75 }),
   lueur: new THREE.MeshBasicMaterial({ vertexColors: true }),
-}
-
-export function hasard(graine: number) {
-  let a = graine >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 export type Variation = { teinte: number; clarte: number; variante: number }

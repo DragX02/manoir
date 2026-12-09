@@ -60,6 +60,8 @@ export type Quete = {
 
 export type Aura = { nom: string; couleur: string; unique: boolean }
 
+export type Emplacement = 'tete' | 'torse' | 'mains' | 'jambes' | 'pieds'
+
 export type Objet = {
   id: string
   type: 'arme' | 'armure' | 'potion'
@@ -70,6 +72,9 @@ export type Objet = {
   description: string
   aura: Aura | null
   sorte?: 'vie' | 'mana' | 'attaque'
+  emplacement?: Emplacement
+  modele?: string
+  depart?: boolean
   stats: {
     degats?: number
     armure?: number
@@ -90,6 +95,7 @@ export type Personnage = {
   classe: Classe
   niveau: number
   intro_vue: boolean
+  apparence: Record<string, unknown>
 }
 
 export type ListePersonnages = {
@@ -109,8 +115,9 @@ export type Profil = {
   pour_niveau: number
   stats: Partial<Record<Stat, number>>
   competences: Record<string, number>
-  equipement: { arme?: string; armure?: string }
+  equipement: Partial<Record<'arme' | Emplacement, string>>
   potions_auto: { vie?: PotionAuto; mana?: PotionAuto }
+  apparence: Record<string, unknown>
 }
 
 export type NouvellePartie = {

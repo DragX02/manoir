@@ -8,6 +8,7 @@ import AttenteIA from '@/components/partie/AttenteIA.vue'
 import { Button } from '@/components/ui/button'
 import { PHRASES_AUTEL, PHRASES_MONSTRES, messageErreurDonjon } from '@/donjon/attente'
 import { calculerStats } from '@/donjon/combat'
+import { chargerModele, type ModeleClasse } from '@/donjon/personnage3d'
 import {
   MoteurDonjon,
   type EffetPotion,
@@ -239,12 +240,20 @@ onMounted(async () => {
     router.replace({ name: 'donjon' })
     return
   }
+  let modele: ModeleClasse | null = null
+  try {
+    modele = await chargerModele(donjon.profil.classe)
+  } catch {
+    noter('Le modèle 3D du héros n’a pas pu être chargé : forme simplifiée.')
+  }
+  if (!scene.value || !donjon.profil || !donjon.apparence) return
   moteur.value = new MoteurDonjon({
     conteneur: scene.value,
     carte: p.carte,
     classe: donjon.profil.classe,
     graine: donjon.profil.id,
-    stats: calculerStats(donjon.profil, donjon.arme, donjon.armure),
+    personnage: modele ? { modele, apparence: donjon.apparence, tenue: donjon.tenue } : undefined,
+    stats: calculerStats(donjon.profil, donjon.arme, Object.values(donjon.armures)),
     potionsAuto: { vie: auto.vie, mana: auto.mana },
     rappels: {
       hud: (etat) => (hud.value = etat),

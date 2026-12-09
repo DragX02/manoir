@@ -30,14 +30,15 @@ export function bonusEnchant(enchant: number) {
 export function calculerStats(
   profil: Profil,
   arme: Objet | null,
-  armure: Objet | null,
+  armures: Objet | (Objet | null)[] | null,
 ): StatsCombat {
   const classe = profil.classe
   const def = CLASSES[classe]
   const s = (stat: Stat) => statTotale(profil, classe, stat)
   const enchant = arme?.enchant ?? 0
   const bonus = bonusEnchant(enchant)
-  const valeurArmure = armure?.stats.armure ?? 0
+  const liste = Array.isArray(armures) ? armures : [armures]
+  const valeurArmure = liste.reduce((total, o) => total + (o?.stats.armure ?? 0), 0)
   return {
     niveau: profil.niveau,
     pvMax: def.pv + s('vitalite') * 12 + profil.niveau * 6,

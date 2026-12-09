@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { normaliserApparence } from '@/donjon/apparence'
 import { calculerStats } from '@/donjon/combat'
+import { EMPLACEMENTS, tenueDepuis, type Emplacement } from '@/donjon/tenue'
 import { CLASSES, POINTS_PAR_NIVEAU, niveauPour, type Classe } from '@/donjon/regles'
 import type { Inventaire, NouvellePartie, Objet, Profil } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
@@ -19,9 +21,20 @@ export const useDonjonStore = defineStore('donjon', () => {
     inventaire.value.objets.find((o) => o.id === id && o.type === type) ?? null
 
   const arme = computed(() => objet(profil.value?.equipement.arme, 'arme'))
-  const armure = computed(() => objet(profil.value?.equipement.armure, 'armure'))
+  const armures = computed(
+    () =>
+      Object.fromEntries(
+        EMPLACEMENTS.map((e) => [e, objet(profil.value?.equipement[e], 'armure')]),
+      ) as Record<Emplacement, Objet | null>,
+  )
   const stats = computed(() =>
-    profil.value ? calculerStats(profil.value, arme.value, armure.value) : null,
+    profil.value ? calculerStats(profil.value, arme.value, Object.values(armures.value)) : null,
+  )
+  const tenue = computed(() => tenueDepuis(armures.value, arme.value))
+  const apparence = computed(() =>
+    profil.value
+      ? normaliserApparence(profil.value.classe, profil.value.apparence, profil.value.id)
+      : null,
   )
   const pointsStats = computed(() => {
     if (!profil.value) return 0
@@ -103,7 +116,9 @@ export const useDonjonStore = defineStore('donjon', () => {
     erreur,
     sansPersonnage,
     arme,
-    armure,
+    armures,
+    tenue,
+    apparence,
     stats,
     pointsStats,
     pointsCompetences,
