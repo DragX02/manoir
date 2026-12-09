@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 
 import ScenePersonnage from '@/components/personnages/ScenePersonnage.vue'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,31 @@ import { useDonjonStore } from '@/stores/donjon'
 
 const emit = defineEmits<{ fermer: []; equipement: [] }>()
 const donjon = useDonjonStore()
+const fenetre = ref<HTMLElement | null>(null)
+
+const focusables = () => [
+  ...(fenetre.value?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? []),
+]
+
+onMounted(async () => {
+  await nextTick()
+  const premier = fenetre.value?.querySelector<HTMLElement>('[data-premier]:not([disabled])')
+  ;(premier ?? focusables()[0] ?? fenetre.value)?.focus()
+})
+
+function garderFocus(e: KeyboardEvent) {
+  const liste = focusables()
+  if (!liste.length) return
+  const premier = liste[0]!
+  const dernier = liste[liste.length - 1]!
+  if (e.shiftKey && document.activeElement === premier) {
+    e.preventDefault()
+    dernier.focus()
+  } else if (!e.shiftKey && document.activeElement === dernier) {
+    e.preventDefault()
+    premier.focus()
+  }
+}
 
 type EmplacementEquipement = Emplacement | 'arme'
 const EMPLACEMENTS_EQUIPEMENT: EmplacementEquipement[] = ['arme', ...EMPLACEMENTS]
@@ -53,11 +78,14 @@ function retirer(emplacement: EmplacementEquipement) {
 
 <template>
   <section
+    ref="fenetre"
     class="donjon-inventaire"
     role="dialog"
     aria-modal="true"
     aria-labelledby="titre-inventaire"
+    tabindex="-1"
     @keydown.esc.stop="emit('fermer')"
+    @keydown.tab="garderFocus"
   >
     <header class="flex items-center gap-3">
       <h2 id="titre-inventaire" class="text-xl font-semibold">Inventaire</h2>
@@ -128,7 +156,13 @@ function retirer(emplacement: EmplacementEquipement) {
                 {{ RARETES[o.rarete]?.nom ?? o.rarete }} · niv. {{ o.niveau }} · {{ detail(o) }}
               </span>
             </span>
-            <Button size="sm" variant="outline" :disabled="equipe(o)" @click="equiper(o)">
+            <Button
+              size="sm"
+              variant="outline"
+              :disabled="equipe(o)"
+              data-premier
+              @click="equiper(o)"
+            >
               {{ equipe(o) ? 'Équipé' : 'Équiper' }}
             </Button>
           </div>

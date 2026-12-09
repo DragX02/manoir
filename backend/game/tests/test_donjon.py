@@ -18,6 +18,11 @@ class FauxAgents:
         self.panne = False
         self.refus = ""
         self.sortie = False
+        self.objets = [
+            {"id": "a1", "type": "arme"},
+            {"id": "c1", "type": "armure", "emplacement": "tete"},
+            {"id": "t1", "type": "armure"},
+        ]
 
     def __call__(self, outil, **arguments):
         self.appels.append((outil, arguments))
@@ -37,6 +42,8 @@ class FauxAgents:
                 },
                 "inventaire": {"objets": [], "matieres": {}},
             }
+        if outil == "voir_inventaire":
+            return {"objets": self.objets, "matieres": {}}
         if outil in ("repondre_enigme", "deposer_items"):
             return {"sortie": self.sortie}
         return {"ok": True, "outil": outil}
@@ -111,7 +118,7 @@ def test_niveau_selon_experience():
     assert niveau_pour(experience_requise(1) + experience_requise(2)) == 3
 
 
-def test_profil_enregistre(client, joueur):
+def test_profil_enregistre(client, joueur, agents):
     reponse = envoyer(
         client,
         "profil",
@@ -223,7 +230,62 @@ def test_butin_plafonne(client, agents):
 def test_niveau_du_butin_borne(client, agents):
     partie_id = creer_partie(client)
     envoyer(client, f"parties/{partie_id}/butin", {"source": "monstre", "niveau": 50})
-    assert agents.appels[-1][1]["niveau"] == 3
+    assert agents.appels[-1][1]["niveau"] == 1
+
+
+def test_niveau_du_butin_suit_l_etage(client, agents):
+    partie_id = creer_partie(client)
+    PartieDonjon.objects.filter(id=partie_id).update(etage=3)
+    envoyer(client, f"parties/{partie_id}/butin", {"source": "boss", "niveau": 1})
+    assert agents.appels[-1][1]["niveau"] == 5
+
+
+@pytest.mark.parametrize(
+    "equipement",
+    [
+        {"arme": "inconnu"},
+        {"arme": "c1"},
+        {"tete": "a1"},
+        {"torse": "c1"},
+        {"pieds": "t1"},
+    ],
+)
+def test_equipement_invalide_refuse(client, agents, equipement):
+    reponse = envoyer(
+        client,
+        "profil",
+        {"classe": "guerrier", "experience": 0, "equipement": equipement},
+        "put",
+    )
+    assert reponse.status_code == 400
+    assert reponse.json()["categorie"] == "equipement"
+
+
+def test_equipement_valide_accepte(client, agents):
+    equipement = {"arme": "a1", "tete": "c1", "torse": "t1"}
+    reponse = envoyer(
+        client,
+        "profil",
+        {"classe": "guerrier", "experience": 0, "equipement": equipement},
+        "put",
+    )
+    assert reponse.json()["equipement"] == equipement
+
+
+def test_equipement_inchange_sans_appel_aux_agents(client, agents):
+    envoyer(client, "profil", {"classe": "guerrier", "experience": 5}, "put")
+    assert all(outil != "voir_inventaire" for outil, _ in agents.appels)
+
+
+def test_equipement_change_agents_en_panne(client, agents):
+    agents.panne = True
+    reponse = envoyer(
+        client,
+        "profil",
+        {"classe": "guerrier", "experience": 0, "equipement": {"arme": "a1"}},
+        "put",
+    )
+    assert reponse.status_code == 503
 
 
 def test_partie_d_un_autre(client, agents):
