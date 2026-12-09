@@ -5,8 +5,22 @@ import { cliquer, monterAvecRouteur, trouverBouton } from '@/test/outils'
 
 import PersonnagesView from '../PersonnagesView.vue'
 
-const ombre = { id: 1, pseudo: 'Ombre', classe: 'assassin', niveau: 4, intro_vue: true }
-const novice = { id: 2, pseudo: 'Novice', classe: 'mage', niveau: 1, intro_vue: false }
+const ombre = {
+  id: 1,
+  pseudo: 'Ombre',
+  classe: 'assassin',
+  niveau: 4,
+  intro_vue: true,
+  apparence: {},
+}
+const novice = {
+  id: 2,
+  pseudo: 'Novice',
+  classe: 'mage',
+  niveau: 1,
+  intro_vue: false,
+  apparence: {},
+}
 
 function reponse(statut: number, corps: unknown) {
   return new Response(JSON.stringify(corps), {
@@ -71,8 +85,32 @@ describe('PersonnagesView', () => {
     await cliquer(trouverBouton(wrapper.element, 'Mage'))
     await cliquer(trouverBouton(wrapper.element, 'Créer et descendre'))
     await flushPromises()
-    expect(appels['POST /api/donjon/personnages']).toEqual({ pseudo: 'Novice', classe: 'mage' })
+    const envoye = appels['POST /api/donjon/personnages'] as Record<string, unknown>
+    expect(envoye).toMatchObject({ pseudo: 'Novice', classe: 'mage' })
+    expect(envoye.apparence).toMatchObject({
+      coiffure: expect.any(String),
+      carrure: expect.any(Number),
+    })
     await vi.waitFor(() => expect(routeur.currentRoute.value.name).toBe('donjon'))
+  })
+
+  it('retouche l’apparence d’un personnage existant', async () => {
+    const appels = simulerServeur({
+      'GET /api/donjon/personnages': liste([ombre]),
+      'PUT /api/donjon/personnages/1/apparence': (corps) =>
+        reponse(200, { ...ombre, apparence: (corps as { apparence: object }).apparence }),
+    })
+    const { wrapper } = await monter()
+    await cliquer(trouverBouton(wrapper.element, 'Apparence'))
+    await cliquer(trouverBouton(wrapper.element, 'Cheveux et couleurs'))
+    await cliquer(trouverBouton(wrapper.element, 'Tresses'))
+    await cliquer(trouverBouton(wrapper.element, 'Enregistrer'))
+    await flushPromises()
+    const envoye = appels['PUT /api/donjon/personnages/1/apparence'] as {
+      apparence: { coiffure: string }
+    }
+    expect(envoye.apparence.coiffure).toBe('tresses')
+    expect(wrapper.text()).not.toContain('Enregistrer')
   })
 
   it('refuse un pseudo trop court', async () => {

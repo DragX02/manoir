@@ -42,8 +42,12 @@ def stats_arme(niveau: int, rarete: str, enchant: int = 0) -> dict:
     return {"degats": round(base * multiplicateur)}
 
 
-def stats_armure(niveau: int, rarete: str, enchant: int = 0) -> dict:
-    base = round((5 + niveau * 2) * RARETES[rarete])
+EMPLACEMENTS = {"tete": 0.2, "torse": 0.4, "mains": 0.1, "jambes": 0.2, "pieds": 0.1}
+
+
+def stats_armure(niveau: int, rarete: str, enchant: int = 0, emplacement: str | None = None) -> dict:
+    part = EMPLACEMENTS[emplacement] if emplacement else 1.0
+    base = max(1, round((5 + niveau * 2) * RARETES[rarete] * part))
     multiplicateur = 1 + enchant * 0.04
     return {"armure": round(base * multiplicateur)}
 

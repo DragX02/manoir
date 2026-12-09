@@ -24,7 +24,16 @@ import {
   type HeroConstruit,
   type NomClip,
 } from '@/donjon/heros3d'
+import { apparenceAuHasard } from '@/donjon/apparence'
+import {
+  chargerModele,
+  choisirNiveau,
+  construirePersonnage,
+  libererPersonnage,
+  type ModeleClasse,
+} from '@/donjon/personnage3d'
 import { CLASSES, ORDRE_CLASSES, type Classe } from '@/donjon/regles'
+import { tenueDeDepart } from '@/donjon/tenue'
 import {
   PALETTES_TEST,
   brouillardJeu,
@@ -36,12 +45,14 @@ import {
 } from '@/donjon/scene-jeu'
 
 type Vue = 'jeu' | 'face' | 'dos'
+type Modele = 'avant' | 'apres'
 type Rendu = 'couleur' | 'silhouette' | 'gris'
 type Cellule = {
   classe: Classe
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
   hero: HeroConstruit
+  liberer: () => void
   decor: THREE.Object3D[]
   drawCalls: number
   triangles: number
@@ -62,6 +73,7 @@ const nombre = (cle: string) => {
 
 const reglages = reactive({
   vue: lire<Vue>('vue', ['jeu', 'face', 'dos'], 'jeu'),
+  modele: lire<Modele>('modele', ['avant', 'apres'], 'apres'),
   rendu: lire<Rendu>('rendu', ['couleur', 'silhouette', 'gris'], 'couleur'),
   palette: lire('palette', Object.keys(PALETTES_TEST), 'Crypte des cendres'),
   anim: lire<NomClip>('anim', CLIPS, 'repos'),
@@ -91,6 +103,28 @@ let fige = false
 const horloge = new THREE.Clock()
 const durees: number[] = []
 const silhouette = new THREE.MeshBasicMaterial({ color: '#000000' })
+const modeles = new Map<Classe, ModeleClasse>()
+
+function heroPour(classe: Classe, graine: number | undefined) {
+  const modele = modeles.get(classe)
+  if (reglages.modele === 'apres' && modele) {
+    const p = construirePersonnage(modele, {
+      graine,
+      apparence: apparenceAuHasard(classe, graine ?? 0),
+      tenue: tenueDeDepart(classe),
+    })
+    choisirNiveau(p, reglages.vue === 'jeu' && !reglages.agrandie ? 1 : 0)
+    p.racine.scale.setScalar(1)
+    return { hero: p as HeroConstruit, liberer: () => libererPersonnage(p) }
+  }
+  const hero = construireHero(classe, { graine, arme: reglages.vue !== 'jeu' })
+  if (reglages.vue === 'jeu') {
+    const arme = armeParDefaut(classe)
+    arme.groupe.rotation.y = Math.PI
+    hero.attache.add(arme.groupe)
+  }
+  return { hero, liberer: () => libererHero(hero) }
+}
 
 function decorPour(scene: THREE.Scene) {
   const palette = PALETTES_TEST[reglages.palette]!
@@ -119,7 +153,7 @@ function decorPour(scene: THREE.Scene) {
 
 function construire() {
   for (const c of cellules.value) {
-    libererHero(c.hero)
+    c.liberer()
     c.scene.traverse((o) => {
       if (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh)) o.geometry.dispose()
     })
@@ -127,16 +161,11 @@ function construire() {
   cellules.value = ordre.value.map((classe, i) => {
     const scene = new THREE.Scene()
     const decor = decorPour(scene)
-    const hero = construireHero(classe, {
-      graine: reglages.graine === null ? undefined : reglages.graine + i,
-      arme: reglages.vue !== 'jeu',
-    })
+    const { hero, liberer } = heroPour(
+      classe,
+      reglages.graine === null ? undefined : reglages.graine + i,
+    )
     if (reglages.vue === 'face') hero.racine.rotation.y = Math.PI
-    if (reglages.vue === 'jeu') {
-      const arme = armeParDefaut(classe)
-      arme.groupe.rotation.y = Math.PI
-      hero.attache.add(arme.groupe)
-    }
     scene.add(hero.racine)
     const camera = new THREE.PerspectiveCamera(reglages.vue === 'jeu' ? 55 : 30, 1, 0.1, 100)
     if (reglages.vue === 'jeu') placerCameraJeu(camera, 0, 0, 0)
@@ -146,7 +175,7 @@ function construire() {
     }
     if (reglages.temps !== null) hero.animateur.poser(reglages.anim, reglages.temps)
     else if (reglages.anim === 'marche') hero.animateur.marcher(true)
-    return { classe, scene, camera, hero, decor, drawCalls: 0, triangles: 0 }
+    return { classe, scene, camera, hero, liberer, decor, drawCalls: 0, triangles: 0 }
   })
   fige = reglages.temps !== null
   redimensionner()
@@ -257,7 +286,16 @@ async function telecharger(classe: Classe) {
 
 let minuteur = 0
 
-onMounted(() => {
+onMounted(async () => {
+  await Promise.all(
+    ORDRE_CLASSES.map(async (classe) => {
+      try {
+        modeles.set(classe, await chargerModele(classe))
+      } catch {
+        modeles.delete(classe)
+      }
+    }),
+  )
   if (!toile.value) return
   try {
     rendu = new THREE.WebGLRenderer({
@@ -282,6 +320,7 @@ onMounted(() => {
 watch(
   () => [
     reglages.vue,
+    reglages.modele,
     reglages.palette,
     reglages.aveugle,
     reglages.graine,
@@ -290,12 +329,15 @@ watch(
   ],
   construire,
 )
-watch(() => reglages.agrandie, redimensionner)
+watch(
+  () => reglages.agrandie,
+  () => (reglages.modele === 'apres' ? construire() : redimensionner()),
+)
 
 onBeforeUnmount(() => {
   clearInterval(minuteur)
   rendu?.setAnimationLoop(null)
-  for (const c of cellules.value) libererHero(c.hero)
+  for (const c of cellules.value) c.liberer()
   rendu?.dispose()
   rendu = null
 })
@@ -321,6 +363,13 @@ const libelle = (c: Cellule, i: number) =>
           <option value="jeu">Caméra de jeu</option>
           <option value="face">Face</option>
           <option value="dos">Dos</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        Modèle
+        <select v-model="reglages.modele" class="h-10 rounded-md border bg-background px-2">
+          <option value="apres">Après · glTF Blender</option>
+          <option value="avant">Avant · procédural</option>
         </select>
       </label>
       <label class="flex flex-col gap-1">

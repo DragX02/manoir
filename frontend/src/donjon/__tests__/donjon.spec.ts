@@ -65,6 +65,7 @@ function profil(extra: Partial<Profil> = {}): Profil {
     competences: {},
     equipement: {},
     potions_auto: {},
+    apparence: {},
     ...extra,
   }
 }
@@ -153,6 +154,14 @@ describe('combat', () => {
     expect(stats.degats).toBeCloseTo(20 + 5 * 1.6)
     expect(stats.enchantArme).toBe(13)
     expect(stats.critique).toBeCloseTo(5 + 1 * 1.2 + 1.5)
+  })
+
+  it('additionne les pièces d’armure', () => {
+    const piece = (armure: number) => ({ stats: { armure } }) as Objet
+    const seule = calculerStats(profil(), null, piece(40))
+    const set = calculerStats(profil(), null, [piece(10), piece(20), null, piece(10)])
+    expect(set.reduction).toBeCloseTo(seule.reduction)
+    expect(calculerStats(profil(), null, []).reduction).toBe(0)
   })
 
   it('applique le vol de vie du démon', () => {

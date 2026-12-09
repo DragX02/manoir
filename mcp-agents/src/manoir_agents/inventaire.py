@@ -31,8 +31,10 @@ def enchanter_objet(inventaire: dict, objet_id: str, hasard: random.Random) -> t
     matieres[parchemin] -= 1
     if matieres[parchemin] == 0:
         del matieres[parchemin]
-    calcul = stats_arme if objet["type"] == "arme" else stats_armure
-    stats = calcul(objet["niveau"], objet["rarete"], resultat["enchant"])
+    if objet["type"] == "arme":
+        stats = stats_arme(objet["niveau"], objet["rarete"], resultat["enchant"])
+    else:
+        stats = stats_armure(objet["niveau"], objet["rarete"], resultat["enchant"], objet.get("emplacement"))
     nouvel_objet = {**objet, "enchant": resultat["enchant"], "aura": resultat["aura"], "stats": stats}
     objets = [nouvel_objet if o["id"] == objet_id else o for o in inventaire["objets"]]
     return {"objets": objets, "matieres": matieres}, resultat

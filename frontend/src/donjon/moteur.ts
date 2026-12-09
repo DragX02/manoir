@@ -1,7 +1,15 @@
 import * as THREE from 'three'
 
 import { MATIERE_ARME, armeParDefaut, construireAsset, liberer, monstreParDefaut } from './assets3d'
+import type { Apparence } from './apparence'
 import { construireHero, type HeroConstruit } from './heros3d'
+import {
+  construirePersonnage,
+  libererPersonnage,
+  type ModeleClasse,
+  type PersonnageConstruit,
+} from './personnage3d'
+import type { Tenue } from './tenue'
 import { brouillardJeu, creerTorche, fondJeu, lumieresJeu, placerTorche } from './scene-jeu'
 import type { StatsCombat } from './combat'
 import {
@@ -58,6 +66,7 @@ export type ConfigMoteur = {
   carte: Carte
   classe: Classe
   graine?: number
+  personnage?: { modele: ModeleClasse; apparence: Apparence; tenue: Tenue }
   stats: StatsCombat
   potionsAuto: { vie: PotionAuto; mana: PotionAuto }
   rappels: Rappels
@@ -141,6 +150,7 @@ export class MoteurDonjon {
   private readonly aura = new THREE.PointLight(0xffffff, 0, 4.5)
   private readonly torche = creerTorche()
   private hero: HeroConstruit | null = null
+  private personnage: PersonnageConstruit | null = null
   private readonly couche: HTMLDivElement
   private readonly carteMini: HTMLCanvasElement
   private readonly fondMini: HTMLCanvasElement
@@ -307,6 +317,20 @@ export class MoteurDonjon {
   }
 
   private construireJoueur() {
+    const choix = this.config.personnage
+    if (choix) {
+      this.personnage = construirePersonnage(choix.modele, {
+        graine: this.config.graine,
+        apparence: choix.apparence,
+        tenue: choix.tenue,
+      })
+      this.hero = this.personnage
+      this.joueur.add(this.hero.racine)
+      this.aura.position.set(0, 0.35, 0)
+      this.hero.attache.add(this.aura)
+      this.scene.add(this.joueur)
+      return
+    }
     this.hero = construireHero(this.config.classe, { graine: this.config.graine, arme: false })
     this.joueur.add(this.hero.racine)
     const arme = armeParDefaut(this.config.classe)
@@ -476,11 +500,13 @@ export class MoteurDonjon {
     if (!aura) {
       MATIERE_ARME.emissive.setHex(0)
       this.aura.intensity = 0
+      if (this.personnage) this.personnage.aura.intensite.value = 0
       return
     }
     if (aura.couleur !== 'eclat') {
       MATIERE_ARME.emissive.set(aura.couleur)
       this.aura.color.set(aura.couleur)
+      this.personnage?.aura.couleur.set(aura.couleur)
     }
   }
 
@@ -1309,8 +1335,11 @@ export class MoteurDonjon {
         const c = new THREE.Color().setHSL((this.temps * 0.35) % 1, 1, 0.6)
         MATIERE_ARME.emissive.copy(c)
         this.aura.color.copy(c)
+        this.personnage?.aura.couleur.copy(c)
       }
       MATIERE_ARME.emissiveIntensity = (0.5 + this.stats.enchantArme * 0.05) * pulsation
+      if (this.personnage)
+        this.personnage.aura.intensite.value = (0.5 + this.stats.enchantArme * 0.05) * pulsation
       this.aura.intensity = (0.6 + this.stats.enchantArme * 0.12) * pulsation
     }
     placerTorche(this.torche, this.x, this.z)
@@ -1413,6 +1442,7 @@ export class MoteurDonjon {
     window.removeEventListener('blur', this.toutRelacher)
     this.deverrouiller()
     this.hero?.animateur.mixer.stopAllAction()
+    if (this.personnage) libererPersonnage(this.personnage)
     liberer(this.scene)
     this.rendu.dispose()
     toile.remove()

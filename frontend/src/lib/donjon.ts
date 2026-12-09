@@ -11,17 +11,28 @@ import type {
   ResultatEnchant,
 } from '@/donjon/types'
 
+import type { Apparence } from '@/donjon/apparence'
+
 import { appelerApi } from './api'
 
 export type ProfilEnvoye = Omit<
   Profil,
-  'id' | 'pseudo' | 'intro_vue' | 'niveau' | 'dans_niveau' | 'pour_niveau'
+  'id' | 'pseudo' | 'intro_vue' | 'niveau' | 'dans_niveau' | 'pour_niveau' | 'apparence'
 >
 
 export const listerPersonnages = () => appelerApi<ListePersonnages>('/donjon/personnages')
 
-export const creerPersonnage = (pseudo: string, classe: string) =>
-  appelerApi<Personnage>('/donjon/personnages', { methode: 'POST', corps: { pseudo, classe } })
+export const creerPersonnage = (pseudo: string, classe: string, apparence?: Apparence) =>
+  appelerApi<Personnage>('/donjon/personnages', {
+    methode: 'POST',
+    corps: { pseudo, classe, apparence },
+  })
+
+export const changerApparence = (id: number, apparence: Apparence) =>
+  appelerApi<Personnage>(`/donjon/personnages/${id}/apparence`, {
+    methode: 'PUT',
+    corps: { apparence },
+  })
 
 export const choisirPersonnage = (id: number) =>
   appelerApi<Profil>(`/donjon/personnages/${id}/choisir`, { methode: 'POST' })
