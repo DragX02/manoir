@@ -342,6 +342,17 @@ export class MoteurDonjon {
     this.scene.add(this.joueur)
   }
 
+  changerTenue(tenue: Tenue) {
+    const choix = this.config.personnage
+    if (!choix || !this.personnage) return
+    choix.tenue = tenue
+    const ancien = this.personnage
+    ancien.attache.remove(this.aura)
+    libererPersonnage(ancien)
+    this.construireJoueur()
+    this.majAura()
+  }
+
   private nouveauMonstre(
     source: SourceMonstre,
     x: number,

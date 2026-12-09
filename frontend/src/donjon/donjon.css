@@ -1,17 +1,111 @@
-.donjon-scene {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  min-height: 340px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
+.donjon-plein {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   background: #000;
 }
 
-@media (max-width: 640px) {
-  .donjon-scene {
-    aspect-ratio: 4 / 5;
-  }
+.donjon-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.donjon-quetes {
+  position: absolute;
+  top: 172px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(260px, 40vw);
+  max-height: calc(100% - 290px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 8px;
+  color: #fff;
+  background: #000000b3;
+}
+
+.donjon-sac,
+.donjon-aide {
+  position: absolute;
+  bottom: 14px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff33;
+  border-radius: 12px;
+  color: #f2e6cf;
+  background: #000000c0;
+  cursor: pointer;
+}
+
+.donjon-sac {
+  left: 14px;
+  width: 58px;
+  height: 58px;
+}
+
+.donjon-sac:hover,
+.donjon-aide:hover {
+  background: #1a1410e0;
+}
+
+.donjon-sac .touche {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  font-size: 11px;
+  color: #c9b89a;
+}
+
+.donjon-sac .compte {
+  position: absolute;
+  right: 5px;
+  bottom: 2px;
+  font-size: 11px;
+}
+
+.donjon-aide {
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  font-weight: 700;
+}
+
+.donjon-aide-texte {
+  position: absolute;
+  right: 14px;
+  bottom: 58px;
+  z-index: 10;
+  max-width: min(420px, 80vw);
+  padding: 8px 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #fff;
+  background: #000000d0;
+}
+
+.donjon-inventaire {
+  position: fixed;
+  top: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(760px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 20px 60px #000c;
 }
 
 .donjon-toile {
@@ -120,8 +214,9 @@
 
 .donjon-banniere {
   position: absolute;
-  bottom: 12px;
-  left: 12px;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   max-width: calc(100% - 24px);
   padding: 6px 12px;
   border: 1px solid #ffffff1f;
@@ -132,10 +227,16 @@
 }
 
 .donjon-actions {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 5px;
+  max-width: calc(100% - 180px);
+  transform: translateX(-50%);
 }
 
 .donjon-case {
@@ -197,13 +298,27 @@
 }
 
 .donjon-journal {
-  height: 150px;
-  overflow: auto;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  font-size: 15px;
+  position: absolute;
+  bottom: 84px;
+  left: 14px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  width: min(420px, 45vw);
+  max-height: 30vh;
+  overflow: hidden;
+  font-size: 14px;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
   list-style: none;
+  pointer-events: none;
+}
+
+.donjon-journal li {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #00000080;
 }
 
 .donjon-journal .ton-bon {

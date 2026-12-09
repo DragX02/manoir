@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 
 import { useRoute, useRouter } from 'vue-router'
 
 import AttenteIA from '@/components/partie/AttenteIA.vue'
+import InventaireJeu from '@/components/partie/InventaireJeu.vue'
 import { Button } from '@/components/ui/button'
 import { PHRASES_AUTEL, PHRASES_MONSTRES, messageErreurDonjon } from '@/donjon/attente'
 import { calculerStats } from '@/donjon/combat'
@@ -44,6 +45,8 @@ const reponse = ref('')
 const messageAutel = ref('')
 const modelesEnCours = ref(true)
 const verification = ref(false)
+const inventaire = ref(false)
+const aide = ref(false)
 const auto = reactive({
   vie: donjon.profil?.potions_auto.vie ?? { actif: true, seuil: 35 },
   mana: donjon.profil?.potions_auto.mana ?? { actif: true, seuil: 25 },
@@ -156,14 +159,41 @@ async function surFouille(x: number, y: number) {
   }
 }
 
+function majPause() {
+  if (moteur.value)
+    moteur.value.pause = !!dialogue.value || inventaire.value || modelesEnCours.value
+}
+
 function ouvrirDialogue(nom: 'autel' | 'mort' | 'victoire') {
   dialogue.value = nom
-  if (moteur.value) moteur.value.pause = true
+  inventaire.value = false
+  majPause()
 }
 
 function fermerDialogue() {
   dialogue.value = ''
-  if (moteur.value && !modelesEnCours.value) moteur.value.pause = false
+  majPause()
+}
+
+function basculerInventaire() {
+  if (dialogue.value) return
+  inventaire.value = !inventaire.value
+  majPause()
+}
+
+async function surEquipement() {
+  if (donjon.stats) moteur.value?.majStats(donjon.stats)
+  moteur.value?.changerTenue(donjon.tenue)
+  await sauverProgression()
+}
+
+function surTouche(e: KeyboardEvent) {
+  const cible = e.target instanceof HTMLElement ? e.target : null
+  if (cible?.closest('input, textarea, select')) return
+  if (e.code === 'KeyB') {
+    e.preventDefault()
+    basculerInventaire()
+  } else if (e.key === 'Escape' && inventaire.value) basculerInventaire()
 }
 
 async function repondre(items: boolean) {
@@ -230,7 +260,7 @@ async function chargerModeles() {
     }),
   )
   modelesEnCours.value = false
-  if (moteur.value && !dialogue.value) moteur.value.pause = false
+  majPause()
 }
 
 onMounted(async () => {
@@ -268,20 +298,21 @@ onMounted(async () => {
     },
   })
   noter(p.quete.intro, 'info')
+  window.addEventListener('keydown', surTouche)
   chargerModeles()
 })
 
-onBeforeUnmount(() => moteur.value?.detruire())
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', surTouche)
+  moteur.value?.detruire()
+})
 
 const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b || 1)) * 100))}%`
 </script>
 
 <template>
-  <main
-    v-if="partie && classe"
-    class="donjon mx-auto grid max-w-[1400px] gap-4 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_340px]"
-  >
-    <section class="flex flex-col gap-3">
+  <main v-if="partie && classe" class="donjon donjon-plein">
+    <section class="contents">
       <div ref="scene" class="donjon-scene">
         <div v-if="modelesEnCours" class="donjon-attente">
           <AttenteIA effet="bougies" titre="Les monstres arrivent…" :phrases="PHRASES_MONSTRES" />
@@ -310,125 +341,137 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
           </div>
         </div>
         <div v-if="hud?.banniere" class="donjon-banniere">{{ hud.banniere }}</div>
-      </div>
 
-      <div class="donjon-actions" role="toolbar" aria-label="Barre d’actions">
+        <aside class="donjon-quetes" aria-labelledby="titre-quete">
+          <h2 id="titre-quete" class="font-semibold">{{ partie.quete.titre }}</h2>
+          <p class="text-xs text-muted-foreground">
+            Gardiens restants : {{ hud?.sousBossRestants ?? '…' }} · Boss :
+            {{ hud?.bossVivant === false ? 'vaincu' : partie.quete.boss }}
+          </p>
+          <ul class="flex flex-col gap-1.5 text-xs" aria-label="Items clés">
+            <li
+              v-for="item in partie.quete.items_cles"
+              :key="item"
+              class="rounded-md border px-2 py-1"
+              :class="itemsCles.includes(item) ? 'border-amber-500' : 'opacity-70'"
+            >
+              <strong>{{ item }}</strong>
+              <span class="block text-muted-foreground">
+                {{ indices.find((i) => i.item_cle === item)?.texte ?? 'Gardé par un sous-boss.' }}
+              </span>
+            </li>
+          </ul>
+          <Button size="sm" variant="outline" @click="quitter(true)">Quitter le donjon</Button>
+        </aside>
+
+        <ol class="donjon-journal" aria-live="polite" aria-label="Journal">
+          <li v-for="ligne in journal.slice(0, 6)" :key="ligne.id" :class="`ton-${ligne.ton}`">
+            {{ ligne.texte }}
+          </li>
+        </ol>
+
         <button
-          v-for="i in 9"
-          :key="i"
           type="button"
-          class="donjon-case"
-          :class="{
-            eteinte:
-              !classe.sorts[i - 1] ||
-              (donjon.profil?.niveau ?? 1) < (classe.sorts[i - 1]?.niveauRequis ?? 99) ||
-              (hud?.mana ?? 0) < (classe.sorts[i - 1]?.mana ?? 0),
-          }"
-          :disabled="!classe.sorts[i - 1]"
-          :title="
-            classe.sorts[i - 1]
-              ? `${classe.sorts[i - 1]!.nom} · ${classe.sorts[i - 1]!.mana} mana · ${classe.sorts[i - 1]!.recharge} s`
-              : 'Emplacement libre'
-          "
-          @click="moteur?.lancerSort(i - 1)"
+          class="donjon-sac"
+          aria-label="Inventaire (B)"
+          :aria-expanded="inventaire"
+          @click="basculerInventaire"
         >
-          <span class="touche">{{ i }}</span>
-          <span class="abrege">{{ classe.sorts[i - 1]?.abrege }}</span>
-          <i
-            v-if="classe.sorts[i - 1] && hud"
-            class="recharge"
-            :style="{
-              height: pourcent(
-                hud.recharges[classe.sorts[i - 1]!.id] ?? 0,
-                classe.sorts[i - 1]!.recharge,
-              ),
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="size-7">
+            <path
+              d="M8 7V6a4 4 0 0 1 8 0v1h2.2a1 1 0 0 1 1 .9l1.3 12a1 1 0 0 1-1 1.1H4.5a1 1 0 0 1-1-1.1l1.3-12a1 1 0 0 1 1-.9H8Zm2 0h4V6a2 2 0 0 0-4 0v1Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span class="touche">B</span>
+          <span class="compte">{{ donjon.inventaire.objets.length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="donjon-aide"
+          aria-label="Commandes"
+          :aria-expanded="aide"
+          @click="aide = !aide"
+        >
+          ?
+        </button>
+        <p v-if="aide" class="donjon-aide-texte" role="note">
+          Clic gauche maintenu : caméra · clic droit maintenu : caméra et personnage · les deux :
+          avancer · molette : zoom · clic simple : attaques · Z/S avancer, Q/D tourner · 1 à 9 sorts
+          · R T G potions · E agir · B inventaire
+        </p>
+
+        <div class="donjon-actions" role="toolbar" aria-label="Barre d’actions">
+          <button
+            v-for="i in 9"
+            :key="i"
+            type="button"
+            class="donjon-case"
+            :class="{
+              eteinte:
+                !classe.sorts[i - 1] ||
+                (donjon.profil?.niveau ?? 1) < (classe.sorts[i - 1]?.niveauRequis ?? 99) ||
+                (hud?.mana ?? 0) < (classe.sorts[i - 1]?.mana ?? 0),
             }"
-          />
-        </button>
-        <span class="w-3" />
-        <button
-          v-for="[sorte, touche, couleur] in [
-            ['vie', 'R', '#e5484d'],
-            ['mana', 'T', '#3b82f6'],
-            ['attaque', 'G', '#f97316'],
-          ] as const"
-          :key="sorte"
-          type="button"
-          class="donjon-case potion"
-          :class="{ eteinte: !donjon.potions[sorte].length }"
-          :style="{ borderColor: couleur }"
-          :title="
-            sorte === 'attaque'
-              ? 'Potion d’attaque'
-              : `Potion de ${sorte} · clic droit : automatique`
-          "
-          @click="moteur?.boire(sorte, false)"
-          @contextmenu.prevent="sorte !== 'attaque' && basculerAuto(sorte)"
-        >
-          <span class="touche">{{ touche }}</span>
-          <span class="abrege" :style="{ color: couleur }">{{
-            sorte === 'vie' ? 'PV' : sorte === 'mana' ? 'PM' : 'At'
-          }}</span>
-          <span class="compte">{{ donjon.potions[sorte].length }}</span>
-          <span v-if="sorte !== 'attaque' && auto[sorte].actif" class="auto">auto</span>
-          <i
-            v-if="sorte !== 'attaque' && hud"
-            class="recharge"
-            :style="{ height: pourcent(hud.rechargesPotions[sorte], 4) }"
-          />
-        </button>
+            :disabled="!classe.sorts[i - 1]"
+            :title="
+              classe.sorts[i - 1]
+                ? `${classe.sorts[i - 1]!.nom} · ${classe.sorts[i - 1]!.mana} mana · ${classe.sorts[i - 1]!.recharge} s`
+                : 'Emplacement libre'
+            "
+            @click="moteur?.lancerSort(i - 1)"
+          >
+            <span class="touche">{{ i }}</span>
+            <span class="abrege">{{ classe.sorts[i - 1]?.abrege }}</span>
+            <i
+              v-if="classe.sorts[i - 1] && hud"
+              class="recharge"
+              :style="{
+                height: pourcent(
+                  hud.recharges[classe.sorts[i - 1]!.id] ?? 0,
+                  classe.sorts[i - 1]!.recharge,
+                ),
+              }"
+            />
+          </button>
+          <span class="w-3" />
+          <button
+            v-for="[sorte, touche, couleur] in [
+              ['vie', 'R', '#e5484d'],
+              ['mana', 'T', '#3b82f6'],
+              ['attaque', 'G', '#f97316'],
+            ] as const"
+            :key="sorte"
+            type="button"
+            class="donjon-case potion"
+            :class="{ eteinte: !donjon.potions[sorte].length }"
+            :style="{ borderColor: couleur }"
+            :title="
+              sorte === 'attaque'
+                ? 'Potion d’attaque'
+                : `Potion de ${sorte} · clic droit : automatique`
+            "
+            @click="moteur?.boire(sorte, false)"
+            @contextmenu.prevent="sorte !== 'attaque' && basculerAuto(sorte)"
+          >
+            <span class="touche">{{ touche }}</span>
+            <span class="abrege" :style="{ color: couleur }">{{
+              sorte === 'vie' ? 'PV' : sorte === 'mana' ? 'PM' : 'At'
+            }}</span>
+            <span class="compte">{{ donjon.potions[sorte].length }}</span>
+            <span v-if="sorte !== 'attaque' && auto[sorte].actif" class="auto">auto</span>
+            <i
+              v-if="sorte !== 'attaque' && hud"
+              class="recharge"
+              :style="{ height: pourcent(hud.rechargesPotions[sorte], 4) }"
+            />
+          </button>
+        </div>
       </div>
-      <p class="text-center text-sm text-muted-foreground">
-        Clic gauche maintenu : caméra · clic droit maintenu : caméra et personnage · les deux :
-        avancer · molette : zoom · clic simple : attaques · Z/S avancer, Q/D tourner · 1 à 9 sorts ·
-        R T G potions · E agir
-      </p>
-      <ol class="donjon-journal" aria-live="polite">
-        <li v-for="ligne in journal" :key="ligne.id" :class="`ton-${ligne.ton}`">
-          {{ ligne.texte }}
-        </li>
-      </ol>
     </section>
 
-    <aside class="flex flex-col gap-4">
-      <div class="rounded-xl border p-4">
-        <h2 class="text-lg font-semibold">{{ partie.quete.titre }}</h2>
-        <p class="text-sm text-muted-foreground">
-          Gardiens restants : {{ hud?.sousBossRestants ?? '…' }} · Boss :
-          {{ hud?.bossVivant === false ? 'vaincu' : partie.quete.boss }}
-        </p>
-      </div>
-      <div class="rounded-xl border p-4">
-        <h2 class="mb-2 font-semibold">Indices et items clés</h2>
-        <ul class="flex flex-col gap-2 text-sm">
-          <li
-            v-for="item in partie.quete.items_cles"
-            :key="item"
-            class="rounded-md border p-2"
-            :class="itemsCles.includes(item) ? 'border-amber-500' : 'opacity-60'"
-          >
-            <strong>{{ item }}</strong>
-            <span class="block text-muted-foreground">
-              {{ indices.find((i) => i.item_cle === item)?.texte ?? 'Gardé par un sous-boss.' }}
-            </span>
-          </li>
-        </ul>
-      </div>
-      <div class="rounded-xl border p-4 text-sm">
-        <h2 class="mb-2 font-semibold">Sac</h2>
-        <p>
-          {{ donjon.inventaire.objets.length }} objets · potions
-          {{ donjon.potions.vie.length }} vie, {{ donjon.potions.mana.length }} mana,
-          {{ donjon.potions.attaque.length }} attaque
-        </p>
-        <p class="text-muted-foreground">
-          <template v-for="(n, m, i) in donjon.inventaire.matieres" :key="m"
-            >{{ i ? ' · ' : '' }}{{ MATIERES[m] ?? m }} {{ n }}</template
-          >
-        </p>
-      </div>
-      <Button variant="outline" @click="quitter(true)">Quitter le donjon</Button>
-    </aside>
+    <InventaireJeu v-if="inventaire" @fermer="basculerInventaire" @equipement="surEquipement" />
 
     <div v-if="dialogue" class="donjon-dialogue" role="dialog" aria-modal="true">
       <div class="donjon-boite">
