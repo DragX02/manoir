@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { construireAsset } from '../assets3d'
-import { calculerStats } from '../combat'
+import { calculerStats, degatsSubis } from '../combat'
 import {
   COULOIR,
   MUR,
@@ -162,6 +162,12 @@ describe('combat', () => {
     const set = calculerStats(profil(), null, [piece(10), piece(20), null, piece(10)])
     expect(set.reduction).toBeCloseTo(seule.reduction)
     expect(calculerStats(profil(), null, []).reduction).toBe(0)
+  })
+
+  it('un admin invincible ne perd aucun PV', () => {
+    expect(degatsSubis(500, 0, true)).toBe(0)
+    expect(degatsSubis(100, 20, false)).toBe(80)
+    expect(degatsSubis(100, 99, false)).toBeCloseTo(15)
   })
 
   it('applique le vol de vie du démon', () => {

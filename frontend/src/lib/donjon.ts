@@ -68,8 +68,11 @@ export const boirePotion = (objet_id: string) =>
     corps: { objet_id },
   })
 
-export const creerPartie = (theme: string) =>
-  appelerApi<NouvellePartie>('/donjon/parties', { methode: 'POST', corps: { theme } })
+export const creerPartie = (theme: string, suiteDe?: string) =>
+  appelerApi<NouvellePartie>('/donjon/parties', {
+    methode: 'POST',
+    corps: suiteDe ? { theme, suite_de: suiteDe } : { theme },
+  })
 
 export const assetMonstre = (partie: string, nom: string, taille: number) =>
   appelerApi<{ asset: Asset }>(`/donjon/parties/${partie}/monstres`, {
@@ -97,7 +100,10 @@ export const fouiller = (partie: string, x: number, y: number) =>
   })
 
 export const sortir = (partie: string, corps: { reponse?: string; items?: string[] }) =>
-  appelerApi<{ sortie: boolean }>(`/donjon/parties/${partie}/sortie`, { methode: 'POST', corps })
+  appelerApi<{ sortie: boolean; etage?: number; etage_suivant?: number }>(
+    `/donjon/parties/${partie}/sortie`,
+    { methode: 'POST', corps },
+  )
 
 export const abandonner = (partie: string) =>
   appelerApi<{ statut: string }>(`/donjon/parties/${partie}/abandon`, { methode: 'POST' })

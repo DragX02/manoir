@@ -11,7 +11,7 @@ import {
 } from './personnage3d'
 import type { Tenue } from './tenue'
 import { brouillardJeu, creerTorche, fondJeu, lumieresJeu, placerTorche } from './scene-jeu'
-import type { StatsCombat } from './combat'
+import { degatsSubis, type StatsCombat } from './combat'
 import {
   debutBloc,
   largeurBloc,
@@ -67,6 +67,7 @@ export type ConfigMoteur = {
   classe: Classe
   graine?: number
   personnage?: { modele: ModeleClasse; apparence: Apparence; tenue: Tenue }
+  etage?: number
   stats: StatsCombat
   potionsAuto: { vie: PotionAuto; mana: PotionAuto }
   rappels: Rappels
@@ -138,6 +139,7 @@ const TOUCHES: Record<string, 'avant' | 'arriere' | 'gauche' | 'droite'> = {
 
 export class MoteurDonjon {
   pause = false
+  invincible = false
   private readonly config: ConfigMoteur
   private stats: StatsCombat
   private readonly lab: Labyrinthe
@@ -342,6 +344,18 @@ export class MoteurDonjon {
     this.scene.add(this.joueur)
   }
 
+  vaincreGardiensEtBoss() {
+    const ordre = ['sous_boss', 'boss'] as const
+    for (const source of ordre)
+      for (const m of this.monstres) if (m.vivant && m.source === source) this.tuer(m)
+  }
+
+  allerAutel() {
+    this.x = this.autel.x + 1
+    this.z = this.autel.z
+    this.interagir()
+  }
+
   changerTenue(tenue: Tenue) {
     const choix = this.config.personnage
     if (!choix || !this.personnage) return
@@ -415,7 +429,7 @@ export class MoteurDonjon {
   }
 
   private placerMonstres() {
-    const niveau = this.stats.niveau
+    const niveau = this.stats.niveau + ((this.config.etage ?? 1) - 1) * 2
     const occupees = new Set(this.lab.salles.map((s) => `${s.x},${s.y}`))
     const libres = [...this.lab.distances.entries()]
       .filter(([cle, d]) => d >= 3 && !occupees.has(cle))
@@ -1237,7 +1251,11 @@ export class MoteurDonjon {
   }
 
   private blesser(valeur: number) {
-    const reel = valeur * (1 - this.reductionTotale() / 100)
+    if (this.invincible) {
+      this.texte('Invincible', this.x, this.z, '#9fb4ff')
+      return
+    }
+    const reel = degatsSubis(valeur, this.reductionTotale(), this.invincible)
     this.pv -= reel
     if (reel > 0) this.hero?.animateur.declencher('touche')
     this.texte(`-${Math.round(reel)}`, this.x, this.z, '#ff6b5e')

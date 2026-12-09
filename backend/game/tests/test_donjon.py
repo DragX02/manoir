@@ -246,7 +246,7 @@ def test_sortie_gagnee_ferme_la_partie(client, agents):
     agents.sortie = True
     assert envoyer(
         client, f"parties/{partie_id}/sortie", {"items": ["Cle d'os"]}
-    ).json() == {"sortie": True}
+    ).json() == {"sortie": True, "etage": 1, "etage_suivant": 2}
     assert agents.appels[-1][0] == "deposer_items"
     assert PartieDonjon.objects.get(id=partie_id).statut == PartieDonjon.GAGNEE
     assert (

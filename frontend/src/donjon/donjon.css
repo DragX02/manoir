@@ -364,3 +364,17 @@
   background: rgb(8 6 6 / 0.82);
   backdrop-filter: blur(3px);
 }
+
+.donjon-admin {
+  position: absolute;
+  right: 14px;
+  bottom: 150px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #f59e0b66;
+  border-radius: 8px;
+  background: #000000d0;
+}

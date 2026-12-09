@@ -125,6 +125,8 @@ export type Profil = {
 
 export type NouvellePartie = {
   partie_id: string
+  etage?: number
+  theme?: string
   carte: Carte
   quete: Quete
   inventaire: Inventaire
