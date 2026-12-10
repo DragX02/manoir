@@ -1,3 +1,4 @@
+import { ranger } from './sac'
 import type { Inventaire, ResultatButin } from './types'
 
 export function ajouterButin(inventaire: Inventaire, butin: ResultatButin['butin']): Inventaire {
@@ -8,5 +9,5 @@ export function ajouterButin(inventaire: Inventaire, butin: ResultatButin['butin
       matieres[gagne.matiere] = (matieres[gagne.matiere] ?? 0) + gagne.quantite
     else if (!objets.some((o) => o.id === gagne.id)) objets.push(gagne)
   }
-  return { objets, matieres }
+  return ranger({ ...inventaire, objets, matieres })
 }

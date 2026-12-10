@@ -75,6 +75,7 @@ export type Objet = {
   emplacement?: Emplacement
   modele?: string
   depart?: boolean
+  identifie?: boolean
   stats: {
     degats?: number
     armure?: number
@@ -85,7 +86,11 @@ export type Objet = {
   }
 }
 
-export type Inventaire = { objets: Objet[]; matieres: Record<string, number> }
+export type Inventaire = {
+  objets: Objet[]
+  matieres: Record<string, number>
+  cases?: Record<string, number>
+}
 
 export type PotionAuto = { actif: boolean; seuil: number }
 

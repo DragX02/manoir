@@ -46,10 +46,12 @@ export const useDonjonStore = defineStore('donjon', () => {
     const depenses = Object.values(profil.value.competences).reduce((a, v) => a + v - 1, 0)
     return profil.value.niveau - depenses
   })
+  const buvable = (sorte: string) => (o: Objet) =>
+    o.type === 'potion' && o.sorte === sorte && o.identifie !== false
   const potions = computed(() => ({
-    vie: inventaire.value.objets.filter((o) => o.type === 'potion' && o.sorte === 'vie'),
-    mana: inventaire.value.objets.filter((o) => o.type === 'potion' && o.sorte === 'mana'),
-    attaque: inventaire.value.objets.filter((o) => o.type === 'potion' && o.sorte === 'attaque'),
+    vie: inventaire.value.objets.filter(buvable('vie')),
+    mana: inventaire.value.objets.filter(buvable('mana')),
+    attaque: inventaire.value.objets.filter(buvable('attaque')),
   }))
 
   async function charger() {

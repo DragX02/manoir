@@ -24,6 +24,7 @@ from .donjon import (
     FOUILLES_PAR_PARTIE,
     NIVEAU_MAX,
     SOURCES_BUTIN,
+    TAILLE_SAC,
     niveau_pour,
     problemes_profil,
     progression,
@@ -132,6 +133,14 @@ class ObjetSchema(Schema):
     objet_id: str = Field(max_length=40)
 
 
+class CleSchema(Schema):
+    cle: str = Field(min_length=1, max_length=60)
+
+
+class DeplacementSchema(CleSchema):
+    case: int = Field(ge=0, lt=TAILLE_SAC)
+
+
 class FormuleSchema(Schema):
     formule: str = Field(max_length=30)
 
@@ -159,6 +168,8 @@ def probleme_equipement(equipement, objets):
         objet = par_id.get(objet_id)
         if objet is None:
             return "Cet objet n’est pas dans ton sac."
+        if objet.get("identifie") is False:
+            return "Identifie cet objet avant de l’équiper."
         if emplacement == "arme":
             if objet.get("type") != "arme":
                 return "Seule une arme va dans la main."
@@ -454,6 +465,43 @@ def boire(request, donnees: ObjetSchema):
     return agent(
         "utiliser_potion", joueur_id=personnage.cle_agents, objet_id=donnees.objet_id
     )
+
+
+@router_donjon.post(
+    "/inventaire/identifier", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def identifier(request, donnees: CleSchema):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent("identifier", joueur_id=personnage.cle_agents, cle=donnees.cle)
+
+
+@router_donjon.post(
+    "/inventaire/deplacer", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def deplacer(request, donnees: DeplacementSchema):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent(
+        "deplacer",
+        joueur_id=personnage.cle_agents,
+        cle=donnees.cle,
+        case=donnees.case,
+    )
+
+
+@router_donjon.post(
+    "/inventaire/jeter", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def jeter(request, donnees: CleSchema):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    if donnees.cle in personnage.equipement.values():
+        return erreur(409, "Retire cet objet avant de le jeter.", "equipement")
+    return agent("jeter", joueur_id=personnage.cle_agents, cle=donnees.cle)
 
 
 @router_donjon.post("/parties", response={200: dict, ERREURS: ErreurDonjonSchema})

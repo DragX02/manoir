@@ -852,11 +852,14 @@ export const MATIERES: Record<string, string> = {
   etoffe_spectrale: 'Étoffe spectrale',
   parchemin_arme: "Parchemin d'arme",
   parchemin_armure: "Parchemin d'armure",
+  parchemin_identification: "Parchemin d'identification",
+  parchemin_inconnu: 'Parchemin inconnu',
 }
 
 export const FORMULES: Record<string, Record<string, number>> = {
   parchemin_arme: { etoffe_runique: 1, poudre_d_os: 3, encre_de_sang: 1 },
   parchemin_armure: { etoffe_spectrale: 1, cuir_tanne: 3, encre_de_sang: 1 },
+  parchemin_identification: { poudre_d_os: 1, encre_de_sang: 1 },
 }
 
 export function experienceRequise(niveau: number) {

@@ -4,13 +4,14 @@ import uuid
 from ..depot import Depot
 from ..garde import encadrer
 from ..llm import ClientLLM, generer
-from ..regles import CLASSES, EMPLACEMENTS, MATERIAUX, RARETES, aura_pour_enchant, stats_armure, stats_arme, stats_potion
+from ..regles import CLASSES, EMPLACEMENTS, MATERIAUX, PARCHEMIN_INCONNU, RARETES, aura_pour_enchant, stats_armure, stats_arme, stats_potion
 from ..schemas import TexteItem
 from ..skills import charger
 
 ROLE = charger("items")
 
 TYPES = ("arme", "armure", "potion", "materiau")
+CHANCE_PARCHEMIN = 0.25
 SORTES_POTION = ("vie", "mana", "attaque")
 VARIANTES_MAX = 5
 
@@ -138,6 +139,9 @@ def tirer_butin(niveau: int, source: str, graine: int) -> list[dict]:
     for _ in range(nombre):
         type_item = hasard.choices(TYPES, weights=[25, 25, 30, 20])[0]
         if type_item == "materiau":
+            if hasard.random() < CHANCE_PARCHEMIN:
+                butin.append({"type": "materiau", "matiere": PARCHEMIN_INCONNU, "quantite": 1})
+                continue
             butin.append({"type": "materiau", "matiere": hasard.choice(MATERIAUX), "quantite": hasard.randint(1, 3)})
             continue
         tirage = {"type": type_item, "niveau": niveau, "rarete": hasard.choices(list(RARETES), weights=poids_rarete)[0]}

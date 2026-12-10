@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import AttenteIA from '@/components/partie/AttenteIA.vue'
+import SacGrille from '@/components/partie/SacGrille.vue'
 import ScenePersonnage from '@/components/personnages/ScenePersonnage.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -39,7 +40,9 @@ const classe = computed(() => (donjon.profil ? CLASSES[donjon.profil.classe] : n
 const EMPLACEMENTS_EQUIPEMENT = ['arme', ...EMPLACEMENTS] as const
 type EmplacementEquipement = (typeof EMPLACEMENTS_EQUIPEMENT)[number]
 const objetsDe = (emplacement: EmplacementEquipement) =>
-  donjon.inventaire.objets.filter((o) => o.type !== 'potion' && emplacementDe(o) === emplacement)
+  donjon.inventaire.objets.filter(
+    (o) => o.type !== 'potion' && o.identifie !== false && emplacementDe(o) === emplacement,
+  )
 const equipe = (o: Objet) =>
   o.type !== 'potion' && donjon.profil?.equipement[emplacementDe(o)] === o.id
 
@@ -416,6 +419,19 @@ onMounted(async () => {
                 +
               </Button>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card aria-labelledby="titre-sac" role="region" class="lg:col-span-2">
+          <CardHeader>
+            <CardTitle id="titre-sac">Sac</CardTitle>
+            <CardDescription>
+              Les objets ramassés sont inconnus : glisse un parchemin d’identification dessus pour
+              les révéler. Glisse un objet pour le ranger, l’équiper ou le jeter.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SacGrille @equipement="sauver" />
           </CardContent>
         </Card>
 
