@@ -6,7 +6,7 @@ from manoir_agents.agents import assets, carte, items, quete
 from manoir_agents.llm import generer
 from manoir_agents.schemas import TexteItem
 
-NOMS = {"regles-communes", "assets", "items", "carte", "quete"}
+NOMS = {"regles-communes", "assets", "items", "carte", "quete", "scenariste", "solveur"}
 
 
 def test_tous_les_skills_sont_lisibles():

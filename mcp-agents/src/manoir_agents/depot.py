@@ -48,6 +48,14 @@ parties = Table(
     Column("maj_le", DateTime(timezone=True), nullable=False),
 )
 
+campagnes = Table(
+    "donjon_campagne",
+    meta,
+    Column("joueur_id", String(64), primary_key=True),
+    Column("donnees", JSON, nullable=False),
+    Column("maj_le", DateTime(timezone=True), nullable=False),
+)
+
 
 def maintenant():
     return datetime.now(timezone.utc)
@@ -127,6 +135,23 @@ class Depot:
                 c.execute(update(parties).where(parties.c.id == partie_id).values(donnees=donnees, maj_le=maintenant()))
             else:
                 c.execute(insert(parties).values(id=partie_id, joueur_id=joueur_id, donnees=donnees, cree_le=maintenant(), maj_le=maintenant()))
+
+    def campagne(self, joueur_id: str) -> dict | None:
+        with self.moteur.begin() as c:
+            ligne = c.execute(select(campagnes.c.donnees).where(campagnes.c.joueur_id == joueur_id)).first()
+        return ligne.donnees if ligne else None
+
+    def modifier_campagne(self, joueur_id: str, changement):
+        with self.moteur.begin() as c:
+            ligne = c.execute(select(campagnes.c.donnees).where(campagnes.c.joueur_id == joueur_id).with_for_update()).first()
+            donnees, resultat = changement(ligne.donnees if ligne else None)
+            if donnees is None:
+                return None, resultat
+            if ligne:
+                c.execute(update(campagnes).where(campagnes.c.joueur_id == joueur_id).values(donnees=donnees, maj_le=maintenant()))
+            else:
+                c.execute(insert(campagnes).values(joueur_id=joueur_id, donnees=donnees, maj_le=maintenant()))
+        return donnees, resultat
 
     def lister_parties(self, limite: int = 50) -> list[dict]:
         with self.moteur.begin() as c:

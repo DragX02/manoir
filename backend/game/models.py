@@ -239,6 +239,7 @@ class ProfilDonjon(models.Model):
     equipement = models.JSONField(default=dict, blank=True)
     potions_auto = models.JSONField(default=dict, blank=True)
     apparence = models.JSONField(default=dict, blank=True)
+    origine = models.CharField(max_length=12, default="egare")
     cree_le = models.DateTimeField(auto_now_add=True)
     maj_le = models.DateTimeField(auto_now=True)
 

@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import AttenteIA from '@/components/partie/AttenteIA.vue'
+import ChroniqueCampagne from '@/components/partie/ChroniqueCampagne.vue'
 import SacGrille from '@/components/partie/SacGrille.vue'
 import ScenePersonnage from '@/components/personnages/ScenePersonnage.vue'
 import { Button } from '@/components/ui/button'
@@ -421,6 +422,8 @@ onMounted(async () => {
             </div>
           </CardContent>
         </Card>
+
+        <ChroniqueCampagne />
 
         <Card aria-labelledby="titre-sac" role="region" class="lg:col-span-2">
           <CardHeader>

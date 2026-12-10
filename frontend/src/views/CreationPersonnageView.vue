@@ -6,6 +6,7 @@ import EditeurApparence from '@/components/personnages/EditeurApparence.vue'
 import ScenePersonnage from '@/components/personnages/ScenePersonnage.vue'
 import { Button } from '@/components/ui/button'
 import { apparenceAuHasard, normaliserApparence, type Apparence } from '@/donjon/apparence'
+import { ORIGINES, type Origine } from '@/donjon/origines'
 import { CLASSES, ORDRE_CLASSES, type Classe } from '@/donjon/regles'
 import { tenueDeDepart } from '@/donjon/tenue'
 import type { ListePersonnages, Personnage } from '@/donjon/types'
@@ -20,6 +21,7 @@ const donjon = useDonjonStore()
 const liste = ref<ListePersonnages | null>(null)
 const classe = ref<Classe>('guerrier')
 const pseudo = ref('')
+const origine = ref<Origine>('egare')
 const apparence = ref<Apparence>(apparenceAuHasard('guerrier', Math.floor(Math.random() * 1e9)))
 const onglet = ref<'corps' | 'visage' | 'tete'>('corps')
 const zoom = ref(1)
@@ -127,7 +129,7 @@ async function valider() {
     }
     if (!pseudoValide.value) return
     await Promise.all([
-      creerPersonnage(pseudo.value.trim(), classe.value, apparence.value),
+      creerPersonnage(pseudo.value.trim(), classe.value, apparence.value, origine.value),
       scene.value?.celebrer(),
     ])
     donjon.oublier()
@@ -301,6 +303,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
           >3 à 20 caractères : lettres, chiffres, - ou _.</span
         >
       </label>
+      <fieldset v-if="!edite" class="flex flex-col gap-1.5 text-sm">
+        <legend class="mb-1">
+          Origine <span class="text-muted-foreground">(change ton histoire)</span>
+        </legend>
+        <label
+          v-for="o in ORIGINES"
+          :key="o.id"
+          class="flex cursor-pointer items-start gap-2 rounded-md border px-2 py-1.5"
+          :class="origine === o.id ? 'border-amber-500' : ''"
+        >
+          <input v-model="origine" type="radio" name="origine" :value="o.id" class="mt-1" />
+          <span>
+            <strong>{{ o.nom }}</strong>
+            <span class="block text-xs text-muted-foreground">{{ o.texte }}</span>
+          </span>
+        </label>
+      </fieldset>
       <EditeurApparence v-model="apparence" v-model:onglet="onglet" :classe="classe" />
       <p class="text-xs text-muted-foreground">
         Fais glisser le héros pour le tourner, molette ou +/− pour zoomer, ←/→ pour changer de

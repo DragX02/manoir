@@ -101,6 +101,7 @@ export type Personnage = {
   niveau: number
   intro_vue: boolean
   apparence: Record<string, unknown>
+  origine?: string
 }
 
 export type ListePersonnages = {
@@ -126,6 +127,21 @@ export type Profil = {
   equipement: Partial<Record<'arme' | Emplacement, string>>
   potions_auto: { vie?: PotionAuto; mana?: PotionAuto }
   apparence: Record<string, unknown>
+  origine?: string
+}
+
+export type Fin = { fin: 'redemption' | 'pacte' | 'evasion'; texte: string }
+
+export type Histoire = {
+  saison: number
+  chapitre: number
+  chapitres: number
+  etape: string
+  mystere: string
+  chroniques: { etage: number; titre: string; resume: string }[]
+  penchant: { misericorde: number; ambition: number }
+  fin: Fin | null
+  coupable?: string
 }
 
 export type NouvellePartie = {
@@ -135,9 +151,36 @@ export type NouvellePartie = {
   carte: Carte
   quete: Quete
   inventaire: Inventaire
+  histoire?: Histoire | null
 }
 
-export type Indice = { sous_boss: string; texte: string; item_cle: string }
+export type Option = 'a' | 'b'
+
+export type Indice = {
+  sous_boss: string
+  texte: string
+  item_cle: string
+  dilemme?: string | null
+  options?: Record<Option, string> | null
+  choix_fait?: Option
+}
+
+export type ResultatChoix = {
+  option: Option
+  suite: string
+  recompense: { matiere: string; quantite: number }
+  penchant: Histoire['penchant'] | null
+  inventaire: Inventaire
+}
+
+export type ResultatSortie = {
+  sortie: boolean
+  etage?: number
+  etage_suivant?: number
+  chronique?: string
+  epilogue?: Fin
+  coupable?: string
+}
 
 export type ResultatButin = {
   butin: (Objet | { type: 'materiau'; matiere: string; quantite: number })[]

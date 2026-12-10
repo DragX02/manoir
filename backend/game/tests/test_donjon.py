@@ -551,3 +551,78 @@ def test_formule_identification_acceptee(client, agents):
         client, "inventaire/parchemins", {"formule": "parchemin_identification"}
     )
     assert reponse.status_code == 200
+
+
+def test_origine_choisie_a_la_creation(sans_personnage):
+    reponse = envoyer(
+        sans_personnage,
+        "personnages",
+        {"pseudo": "Heritiere", "classe": "mage", "origine": "heritier"},
+    )
+    assert reponse.json()["origine"] == "heritier"
+    assert sans_personnage.get("/api/donjon/profil").json()["origine"] == "heritier"
+    assert creer_personnage(sans_personnage, "Sansorigine").json()["origine"] == "egare"
+
+
+def test_origine_inconnue_refusee(sans_personnage):
+    reponse = envoyer(
+        sans_personnage,
+        "personnages",
+        {"pseudo": "Pirate", "classe": "mage", "origine": "pirate"},
+    )
+    assert reponse.status_code == 422
+
+
+def test_nouvelle_partie_envoie_etage_et_fiche(client, agents):
+    creer_partie(client)
+    _, arguments = next(a for a in agents.appels if a[0] == "nouvelle_partie")
+    assert arguments["etage"] == 1
+    assert arguments["fiche"] == {"pseudo": "Ombre", "origine": "egare", "niveau": 1}
+
+
+def test_etage_suivant_envoye_a_l_agent(client, agents):
+    premier = creer_partie(client)
+    PartieDonjon.objects.filter(id=premier).update(statut=PartieDonjon.GAGNEE)
+    envoyer(client, "parties", {"theme": "Crypte", "suite_de": premier})
+    assert [a["etage"] for o, a in agents.appels if o == "nouvelle_partie"] == [1, 2]
+
+
+def test_choix_apres_le_gardien_seulement(client, agents):
+    partie_id = creer_partie(client)
+    reponse = envoyer(
+        client, f"parties/{partie_id}/choix", {"salle_id": "s1", "option": "a"}
+    )
+    assert reponse.status_code == 409
+    assert reponse.json()["categorie"] == "choix"
+    envoyer(client, f"parties/{partie_id}/indices", {"salle_id": "s1"})
+    reponse = envoyer(
+        client, f"parties/{partie_id}/choix", {"salle_id": "s1", "option": "b"}
+    )
+    assert reponse.status_code == 200
+    assert agents.appels[-1] == (
+        "choisir",
+        {"partie_id": partie_id, "salle_id": "s1", "option": "b"},
+    )
+
+
+@pytest.mark.parametrize("option", ["c", "", "aa"])
+def test_choix_option_invalide(client, agents, option):
+    partie_id = creer_partie(client)
+    envoyer(client, f"parties/{partie_id}/indices", {"salle_id": "s1"})
+    corps = {"salle_id": "s1", "option": option}
+    assert envoyer(client, f"parties/{partie_id}/choix", corps).status_code == 422
+
+
+def test_choix_partie_d_un_autre_joueur(client, agents):
+    partie_id = creer_partie(client)
+    autre = Client()
+    autre.force_login(creer_joueur("intrus@example.com"))
+    corps = {"salle_id": "s1", "option": "a"}
+    assert envoyer(autre, f"parties/{partie_id}/choix", corps).status_code == 404
+
+
+def test_campagne_du_personnage_actif(client, agents):
+    assert client.get("/api/donjon/campagne").status_code == 200
+    outil, arguments = agents.appels[-1]
+    cle = ProfilDonjon.objects.get(pseudo="Ombre").cle_agents
+    assert (outil, arguments) == ("voir_campagne", {"joueur_id": cle})

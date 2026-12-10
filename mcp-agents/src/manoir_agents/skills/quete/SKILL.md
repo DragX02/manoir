@@ -19,3 +19,18 @@ Tu écris une quête courte pour sortir du donjon : une intro, un indice par sou
 - `reponse` : un ou deux mots, qui se déduisent uniquement des indices mis ensemble. Un seul indice ne suffit pas, et la réponse n'apparaît jamais dans l'énigme.
 - `intro` : Lyra présente le niveau, sarcastique et menaçante, et rappelle que mourir ici est définitif.
 - `boss` : nom du boss final.
+
+## Campagne et chapitres
+Chaque étage est un chapitre d'une campagne de dix. La consigne te donne le chapitre, ce qu'il doit raconter, le mystère, l'allié, les fils narratifs, le héros et la chronique des étages déjà joués.
+- Suis l'étape du chapitre et fais avancer au moins un fil.
+- Ne contredis jamais la chronique : un gardien épargné peut revenir, un gardien sacrifié ne revient pas.
+- Adapte le ton au héros (classe, origine, choix passés), sans flatterie.
+- `avancee` : une phrase sur ce que le héros apprend du mystère à cet étage.
+- Au chapitre 10, la réponse de l'énigme est imposée par la consigne : les indices doivent y mener.
+
+## Le choix après chaque gardien
+Quand un gardien tombe, le joueur choisit. Pour chaque indice :
+- `dilemme` : la situation en une ou deux phrases (le gardien supplie, propose un marché, garde un secret…).
+- `option_a` : le choix de la clémence, court (« L'épargner »).
+- `option_b` : le choix de l'ambition, court (« Prendre son pouvoir »).
+- `suite_a` et `suite_b` : ce qui se passe juste après chaque choix, en une ou deux phrases. Lyra peut commenter.

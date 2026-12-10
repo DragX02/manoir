@@ -1,14 +1,18 @@
 import type {
   Asset,
+  Histoire,
   Indice,
   Inventaire,
   ListePersonnages,
   NouvellePartie,
   Objet,
+  Option,
   Personnage,
   Profil,
   ResultatButin,
+  ResultatChoix,
   ResultatEnchant,
+  ResultatSortie,
 } from '@/donjon/types'
 
 import type { Apparence } from '@/donjon/apparence'
@@ -17,15 +21,20 @@ import { appelerApi } from './api'
 
 export type ProfilEnvoye = Omit<
   Profil,
-  'id' | 'pseudo' | 'intro_vue' | 'niveau' | 'dans_niveau' | 'pour_niveau' | 'apparence'
+  'id' | 'pseudo' | 'intro_vue' | 'niveau' | 'dans_niveau' | 'pour_niveau' | 'apparence' | 'origine'
 >
 
 export const listerPersonnages = () => appelerApi<ListePersonnages>('/donjon/personnages')
 
-export const creerPersonnage = (pseudo: string, classe: string, apparence?: Apparence) =>
+export const creerPersonnage = (
+  pseudo: string,
+  classe: string,
+  apparence?: Apparence,
+  origine?: string,
+) =>
   appelerApi<Personnage>('/donjon/personnages', {
     methode: 'POST',
-    corps: { pseudo, classe, apparence },
+    corps: origine ? { pseudo, classe, apparence, origine } : { pseudo, classe, apparence },
   })
 
 export const changerApparence = (id: number, apparence: Apparence) =>
@@ -117,10 +126,15 @@ export const fouiller = (partie: string, x: number, y: number) =>
   })
 
 export const sortir = (partie: string, corps: { reponse?: string; items?: string[] }) =>
-  appelerApi<{ sortie: boolean; etage?: number; etage_suivant?: number }>(
-    `/donjon/parties/${partie}/sortie`,
-    { methode: 'POST', corps },
-  )
+  appelerApi<ResultatSortie>(`/donjon/parties/${partie}/sortie`, { methode: 'POST', corps })
+
+export const choisirHistoire = (partie: string, salle_id: string, option: Option) =>
+  appelerApi<ResultatChoix>(`/donjon/parties/${partie}/choix`, {
+    methode: 'POST',
+    corps: { salle_id, option },
+  })
+
+export const lireCampagne = () => appelerApi<{ campagne: Histoire | null }>('/donjon/campagne')
 
 export const abandonner = (partie: string) =>
   appelerApi<{ statut: string }>(`/donjon/parties/${partie}/abandon`, { methode: 'POST' })
