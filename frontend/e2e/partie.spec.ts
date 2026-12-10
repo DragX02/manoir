@@ -130,7 +130,7 @@ test('B ouvre et ferme l’inventaire, l’icône aussi', async ({ page }) => {
   const inventaire = page.getByRole('dialog', { name: 'Inventaire' })
   await page.keyboard.press('b')
   await expect(inventaire).toBeVisible()
-  await expect(inventaire).toContainText('Heaume noir')
+  await expect(inventaire.getByRole('button', { name: 'Case 2, Heaume noir' })).toBeVisible()
   await page.keyboard.press('b')
   await expect(inventaire).toBeHidden()
   await page.getByRole('button', { name: 'Inventaire (B)' }).click()
@@ -143,7 +143,9 @@ test('le focus entre dans l’inventaire, y reste et revient sur le sac', async 
   await entrer(page)
   const inventaire = page.getByRole('dialog', { name: 'Inventaire' })
   await page.keyboard.press('b')
-  await expect(inventaire.getByRole('button', { name: 'Équiper' })).toBeFocused()
+  await expect(
+    inventaire.getByRole('button', { name: 'Case 1, Tenue du mage, porté' }),
+  ).toBeFocused()
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab')
     expect(await inventaire.evaluate((d) => d.contains(document.activeElement))).toBe(true)
@@ -160,11 +162,10 @@ test('équiper depuis l’inventaire en partie sauve le profil', async ({ page }
     (r) => r.method() === 'PUT' && r.url().endsWith('/api/donjon/profil'),
   )
   await page.keyboard.press('b')
-  await page
-    .getByRole('dialog', { name: 'Inventaire' })
-    .locator('div', { hasText: 'Heaume noir' })
-    .getByRole('button', { name: 'Équiper' })
-    .click()
+  const inventaire = page.getByRole('dialog', { name: 'Inventaire' })
+  await inventaire
+    .getByRole('button', { name: 'Case 2, Heaume noir' })
+    .dragTo(inventaire.locator('[data-cible="place:tete"]'))
   const corps = (await sauvegarde).postDataJSON() as { equipement: Record<string, string> }
   expect(corps.equipement).toMatchObject({ torse: 't1', tete: 'h1' })
 })

@@ -27,7 +27,7 @@ import {
   type SortePotion,
   type SourceMonstre,
 } from '@/donjon/moteur'
-import { CLASSES, MATIERES } from '@/donjon/regles'
+import { CLASSES, MATIERES, RARETES } from '@/donjon/regles'
 import type { Indice } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
 import {
@@ -85,9 +85,18 @@ function erreurDe(e: unknown, defaut: string) {
   return e instanceof ErreurApi ? messageErreurDonjon(e.statut, e.message, defaut) : defaut
 }
 
-function nomButin(b: { type: string; nom?: string; matiere?: string; quantite?: number }) {
+function nomButin(b: {
+  type: string
+  nom?: string
+  matiere?: string
+  quantite?: number
+  rarete?: string
+  identifie?: boolean
+}) {
   if (b.type === 'materiau') return `${b.quantite} ${MATIERES[b.matiere ?? ''] ?? b.matiere}`
-  return b.nom ?? b.type
+  const nom = b.nom ?? b.type
+  if (b.identifie !== false) return nom
+  return `${nom} (${(RARETES[b.rarete ?? '']?.nom ?? b.rarete ?? '').toLowerCase()})`
 }
 
 async function recupererButin(source: SourceMonstre, niveau: number) {

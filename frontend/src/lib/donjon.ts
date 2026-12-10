@@ -68,6 +68,23 @@ export const boirePotion = (objet_id: string) =>
     corps: { objet_id },
   })
 
+export type Revelation = { objet?: Objet; matiere?: string; inventaire: Inventaire }
+
+export const identifierObjet = (cle: string) =>
+  appelerApi<Revelation>('/donjon/inventaire/identifier', { methode: 'POST', corps: { cle } })
+
+export const deplacerObjet = (cle: string, c: number) =>
+  appelerApi<{ inventaire: Inventaire }>('/donjon/inventaire/deplacer', {
+    methode: 'POST',
+    corps: { cle, case: c },
+  })
+
+export const jeterObjet = (cle: string) =>
+  appelerApi<{ inventaire: Inventaire }>('/donjon/inventaire/jeter', {
+    methode: 'POST',
+    corps: { cle },
+  })
+
 export const creerPartie = (theme: string, suiteDe?: string) =>
   appelerApi<NouvellePartie>('/donjon/parties', {
     methode: 'POST',

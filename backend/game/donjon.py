@@ -8,7 +8,8 @@ COMPETENCE_MAX = 10
 SOURCES_BUTIN = {"monstre": 40, "sous_boss": 3, "boss": 1}
 ASSETS_PAR_PARTIE = 8
 FOUILLES_PAR_PARTIE = 20
-FORMULES = ("parchemin_arme", "parchemin_armure")
+FORMULES = ("parchemin_arme", "parchemin_armure", "parchemin_identification")
+TAILLE_SAC = 40
 ID_COMPETENCE = re.compile(r"^[a-z_]{2,16}$")
 
 

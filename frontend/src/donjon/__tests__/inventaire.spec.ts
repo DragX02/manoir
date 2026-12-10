@@ -26,6 +26,7 @@ describe('ajouterButin', () => {
     expect(apres.objets.map((o) => o.id)).toEqual(['a', 'b'])
     expect(apres.matieres).toEqual({ encre_de_sang: 3, cuir_tanne: 1 })
     expect(avant.objets).toHaveLength(1)
+    expect(apres.cases).toEqual({ a: 0, b: 1, 'm:encre_de_sang': 2, 'm:cuir_tanne': 3 })
   })
 
   it('garde les deux butins quand les réponses arrivent dans le désordre', () => {

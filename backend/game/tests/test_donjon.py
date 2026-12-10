@@ -492,3 +492,62 @@ def test_supprimer_libere_une_place(client, joueur):
     assert client.delete(f"/api/donjon/personnages/{personnage.id}").status_code == 200
     assert client.get("/api/donjon/profil").status_code == 409
     assert client.get("/api/donjon/personnages").json()["personnages"] == []
+
+
+def test_identifier_transmis_aux_agents(client, agents):
+    reponse = envoyer(client, "inventaire/identifier", {"cle": "m:parchemin_inconnu"})
+    assert reponse.status_code == 200
+    assert agents.appels[-1] == (
+        "identifier",
+        {"joueur_id": agents.appels[-1][1]["joueur_id"], "cle": "m:parchemin_inconnu"},
+    )
+
+
+def test_deplacer_transmis_et_borne(client, agents):
+    assert (
+        envoyer(client, "inventaire/deplacer", {"cle": "a1", "case": 39}).status_code
+        == 200
+    )
+    assert agents.appels[-1][0] == "deplacer"
+    assert agents.appels[-1][1]["case"] == 39
+    assert (
+        envoyer(client, "inventaire/deplacer", {"cle": "a1", "case": 40}).status_code
+        == 422
+    )
+    assert (
+        envoyer(client, "inventaire/deplacer", {"cle": "a1", "case": -1}).status_code
+        == 422
+    )
+
+
+def test_jeter_un_objet_porte_refuse(client, agents):
+    envoyer(
+        client,
+        "profil",
+        {"classe": "guerrier", "experience": 0, "equipement": {"arme": "a1"}},
+        "put",
+    )
+    reponse = envoyer(client, "inventaire/jeter", {"cle": "a1"})
+    assert reponse.status_code == 409
+    assert all(outil != "jeter" for outil, _ in agents.appels)
+    assert envoyer(client, "inventaire/jeter", {"cle": "c1"}).status_code == 200
+    assert agents.appels[-1][0] == "jeter"
+
+
+def test_objet_non_identifie_ne_s_equipe_pas(client, agents):
+    agents.objets.append({"id": "x1", "type": "arme", "identifie": False})
+    reponse = envoyer(
+        client,
+        "profil",
+        {"classe": "guerrier", "experience": 0, "equipement": {"arme": "x1"}},
+        "put",
+    )
+    assert reponse.status_code == 400
+    assert "Identifie" in reponse.json()["detail"]
+
+
+def test_formule_identification_acceptee(client, agents):
+    reponse = envoyer(
+        client, "inventaire/parchemins", {"formule": "parchemin_identification"}
+    )
+    assert reponse.status_code == 200

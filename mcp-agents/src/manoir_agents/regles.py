@@ -97,7 +97,13 @@ ETOFFES = {
 FORMULES = {
     "parchemin_arme": {"etoffe_runique": 1, "poudre_d_os": 3, "encre_de_sang": 1},
     "parchemin_armure": {"etoffe_spectrale": 1, "cuir_tanne": 3, "encre_de_sang": 1},
+    "parchemin_identification": {"poudre_d_os": 1, "encre_de_sang": 1},
 }
+
+IDENTIFICATION = "parchemin_identification"
+PARCHEMIN_INCONNU = "parchemin_inconnu"
+REVELATIONS = ["parchemin_identification", "parchemin_arme", "parchemin_armure"]
+TAILLE_SAC = 40
 
 
 def chance_enchant(cible: int) -> float:
