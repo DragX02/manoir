@@ -293,6 +293,7 @@ def _en_fond(partie_id):
         )
     except Exception:
         journal.exception("Préparation des énigmes en échec (partie %s)", partie_id)
+        raise
     finally:
         with _verrou:
             _en_attente.discard(partie_id)

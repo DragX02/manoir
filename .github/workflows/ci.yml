@@ -1,6 +1,6 @@
-# Intégration continue du frontend : à chaque push sur Dev ou main, et à chaque PR vers ces branches,
-# on vérifie le code, on lance les tests et on construit le site.
-name: CI frontend
+# Intégration continue : à chaque push sur Dev ou main, et à chaque PR vers ces branches,
+# on vérifie le code et on lance les tests du frontend et du backend, et on construit le site.
+name: CI
 
 on:
   push:
@@ -38,3 +38,37 @@ jobs:
       - run: npm run type-check
       - run: npm test
       - run: npm run build-only
+
+  backend:
+    name: Backend (lint, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: manoir
+          POSTGRES_USER: manoir
+          POSTGRES_PASSWORD: mot-de-passe-factice
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U manoir -d manoir"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      SECRET_KEY: cle-factice-reservee-aux-tests-de-la-ci-sans-aucune-valeur-secrete
+      DATABASE_URL: postgres://manoir:mot-de-passe-factice@127.0.0.1:5432/manoir
+      EMAIL_HOST_PASSWORD: mot-de-passe-email-factice
+      DEBUG: "True"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - run: uv run ruff check
+      - run: uv run pytest
