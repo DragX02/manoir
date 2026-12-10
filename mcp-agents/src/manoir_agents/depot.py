@@ -127,6 +127,17 @@ class Depot:
             raise KeyError("partie inconnue")
         return {**ligne.donnees, "joueur_id": ligne.joueur_id}
 
+    def modifier_partie(self, partie_id: str, changement):
+        with self.moteur.begin() as c:
+            ligne = c.execute(select(parties.c.donnees, parties.c.joueur_id).where(parties.c.id == partie_id).with_for_update()).first()
+            if ligne is None:
+                raise KeyError("partie inconnue")
+            donnees, resultat = changement({**ligne.donnees, "joueur_id": ligne.joueur_id})
+            if donnees is not None:
+                propres = {k: v for k, v in donnees.items() if k != "joueur_id"}
+                c.execute(update(parties).where(parties.c.id == partie_id).values(donnees=propres, maj_le=maintenant()))
+        return resultat
+
     def sauver_partie(self, partie_id: str, joueur_id: str, donnees: dict):
         donnees = {k: v for k, v in donnees.items() if k != "joueur_id"}
         with self.moteur.begin() as c:

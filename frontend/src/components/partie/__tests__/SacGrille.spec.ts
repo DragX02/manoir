@@ -286,3 +286,46 @@ describe('SacGrille pendant un glisser', () => {
     vi.useRealTimers()
   })
 })
+
+describe('SacGrille sac plein', () => {
+  const plein = () => ({
+    objets: Array.from({ length: 41 }, (_, i) => objet(`o${i}`, { nom: `Objet ${i}` })),
+    matieres: { parchemin_identification: 1 },
+  })
+
+  it('montre les objets en trop comme des icônes, et on peut les glisser sur une case', async () => {
+    const appels = serveur({
+      '/api/donjon/inventaire/deplacer': (c) =>
+        reponse(200, { inventaire: { ...plein(), cases: { [c.cle as string]: c.case } } }),
+    })
+    const { wrapper } = monter(plein())
+    const enTrop = wrapper.findAll('[aria-label^="En attente"]')
+    expect(enTrop.map((b) => b.attributes('aria-label'))).toEqual([
+      'En attente, Objet 40',
+      "En attente, Parchemin d'identification",
+    ])
+    expect(enTrop[1]!.find('svg').exists()).toBe(true)
+    document.elementFromPoint = vi.fn(() => caseN(wrapper, 5).element)
+    await enTrop[1]!.trigger('pointerdown', { button: 0, clientX: 0, clientY: 0 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 60, clientY: 0 }))
+    window.dispatchEvent(new PointerEvent('pointerup', { clientX: 60, clientY: 0 }))
+    await flushPromises()
+    expect(appels).toContainEqual([
+      '/api/donjon/inventaire/deplacer',
+      { cle: 'm:parchemin_identification', case: 5 },
+    ])
+  })
+
+  it('au clavier : Entrée sur un objet en trop le prend, Entrée sur une case le pose', async () => {
+    const appels = serveur({
+      '/api/donjon/inventaire/deplacer': () => reponse(200, { inventaire: plein() }),
+    })
+    const { wrapper } = monter(plein())
+    await wrapper.find('[aria-label="En attente, Objet 40"]').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.text()).toContain('Objet 40 pris')
+    await caseN(wrapper, 0).trigger('keydown', { key: 'ArrowRight' })
+    await caseN(wrapper, 1).trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(appels).toContainEqual(['/api/donjon/inventaire/deplacer', { cle: 'o40', case: 1 }])
+  })
+})

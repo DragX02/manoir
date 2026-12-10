@@ -164,3 +164,14 @@
     animation: none;
   }
 }
+
+.sac-en-trop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sac-en-trop .sac-case {
+  width: 52px;
+  box-shadow: inset 0 0 0 1px #8a6a2a;
+}

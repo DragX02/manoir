@@ -63,7 +63,7 @@ const partie = {
   inventaire,
 }
 
-async function entrer(page: Page) {
+async function entrer(page: Page, choixRefuses = 0) {
   const appels: string[] = []
   const erreurs: string[] = []
   page.on('pageerror', (e) => erreurs.push(e.message))
@@ -108,6 +108,14 @@ async function entrer(page: Page) {
   await page.route('**/api/**', (route) => {
     const cle = `${route.request().method()} ${new URL(route.request().url()).pathname}`
     appels.push(cle)
+    if (cle === 'POST /api/donjon/parties/p123/choix' && choixRefuses > 0) {
+      choixRefuses -= 1
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: 'Les agents hésitent, réessaie.', categorie: 'refus' }),
+      })
+    }
     const corps = reponses[cle]
     return route.fulfill({
       status: corps ? 200 : 404,
@@ -149,4 +157,17 @@ test('le chapitre, le choix après le gardien puis l’épilogue de la finale', 
   await expect(page.getByRole('button', { name: 'Descendre plus profond' })).toBeVisible()
   expect(appels.filter((a) => a === 'POST /api/donjon/parties')).toHaveLength(1)
   expect(erreurs).toEqual([])
+})
+
+test('un choix refusé peut être réessayé, sans se faire passer pour la suite', async ({ page }) => {
+  await entrer(page, 1)
+  await page.getByRole('button', { name: 'Commandes' }).click()
+  await page.getByRole('button', { name: 'Vaincre gardiens et boss' }).click()
+  const dialogue = page.getByRole('dialog')
+  await dialogue.getByRole('button', { name: 'L’épargner' }).click()
+  await expect(dialogue.getByRole('alert')).toContainText('Les agents hésitent, réessaie.')
+  await expect(dialogue.getByRole('status')).toHaveCount(0)
+  await expect(dialogue.getByRole('button', { name: 'L’épargner' })).toBeFocused()
+  await dialogue.getByRole('button', { name: 'L’épargner' }).click()
+  await expect(dialogue.getByRole('status')).toHaveText('Il s’enfuit en murmurant ton nom.')
 })

@@ -156,7 +156,8 @@ def test_victoire_ajoute_la_chronique_une_seule_fois(jeu):
     lancer(server.choisir(r["partie_id"], salle, "b"))
     sortie = lancer(server.repondre_enigme(r["partie_id"], "ossuaire"))
     assert sortie["sortie"] is True
-    assert "Gardien" in sortie["chronique"] and "sacrifié" in sortie["chronique"]
+    assert "Gardien" in sortie["chronique"] and "pouvoir pris" in sortie["chronique"]
+    assert "combat gagné" in sortie["chronique"]
     lancer(server.repondre_enigme(r["partie_id"], "ossuaire"))
     assert len(depot.campagne("j1")["chroniques"]) == 1
     partie(etage=2)
@@ -223,3 +224,39 @@ def test_quete_avec_balises_refusee(jeu):
 
 def test_campagne_absente(jeu):
     assert lancer(server.voir_campagne("personne")) == {"campagne": None}
+
+
+def test_gardiens_vaincus_ensemble_tous_choisissables(jeu):
+    depot, _ = jeu
+    r = partie()
+    salles = [i["salle_id"] for i in depot.lire_partie(r["partie_id"])["quete"]["indices"]]
+
+    async def ensemble():
+        await asyncio.gather(*[server.indice_sous_boss(r["partie_id"], s) for s in salles])
+        return await asyncio.gather(*[server.choisir(r["partie_id"], s, "a") for s in salles])
+
+    resultats = lancer(ensemble())
+    assert all("erreur" not in x for x in resultats)
+    assert sorted(depot.lire_partie(r["partie_id"])["vaincus"]) == sorted(salles)
+    assert depot.lire_partie(r["partie_id"])["choix"] == {s: "a" for s in salles}
+
+
+def test_modifier_partie_garde_les_ecritures_successives(jeu):
+    depot, _ = jeu
+    r = partie()
+    for s in ("x", "y"):
+        depot.modifier_partie(r["partie_id"], lambda p, s=s: ({**p, "vaincus": [*p["vaincus"], s]}, None))
+    assert depot.lire_partie(r["partie_id"])["vaincus"] == ["x", "y"]
+
+
+def test_double_fouille_ne_donne_l_etoffe_qu_une_fois(jeu):
+    depot, _ = jeu
+    r = partie()
+    cache = next(s for s in depot.lire_partie(r["partie_id"])["carte"]["salles"] if s["role"] == "cache")
+
+    async def deux_fois():
+        return await asyncio.gather(*[server.fouiller(r["partie_id"], cache["x"], cache["y"]) for _ in range(2)])
+
+    resultats = lancer(deux_fois())
+    assert sorted(x["vide"] for x in resultats) == [False, True]
+    assert depot.inventaire("j1")["matieres"][cache["etoffe"]] == 1

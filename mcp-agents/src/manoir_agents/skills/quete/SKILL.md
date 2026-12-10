@@ -23,7 +23,7 @@ Tu écris une quête courte pour sortir du donjon : une intro, un indice par sou
 ## Campagne et chapitres
 Chaque étage est un chapitre d'une campagne de dix. La consigne te donne le chapitre, ce qu'il doit raconter, le mystère, l'allié, les fils narratifs, le héros et la chronique des étages déjà joués.
 - Suis l'étape du chapitre et fais avancer au moins un fil.
-- Ne contredis jamais la chronique : un gardien épargné peut revenir, un gardien sacrifié ne revient pas.
+- Ne contredis jamais la chronique : un gardien qui a reçu la grâce peut revenir, un gardien dont le héros a pris le pouvoir ne revient pas.
 - Adapte le ton au héros (classe, origine, choix passés), sans flatterie.
 - `avancee` : une phrase sur ce que le héros apprend du mystère à cet étage.
 - Au chapitre 10, la réponse de l'énigme est imposée par la consigne : les indices doivent y mener.
