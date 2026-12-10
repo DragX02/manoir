@@ -116,6 +116,20 @@ describe('CreationPersonnageView', () => {
     await vi.waitFor(() => expect(routeur.currentRoute.value.name).toBe('donjon'))
   })
 
+  it('envoie l’origine choisie, égaré par défaut', async () => {
+    const appels = simulerServeur({
+      'GET /api/donjon/personnages': liste([]),
+      'POST /api/donjon/personnages': () => reponse(200, { ...ombre, id: 2, pseudo: 'Novice' }),
+    })
+    const { wrapper } = await monter()
+    expect(wrapper.get<HTMLInputElement>('input[value="egare"]').element.checked).toBe(true)
+    await wrapper.get('input[name="pseudo"], input:not([type])').setValue('Novice')
+    await wrapper.get('input[value="heritier"]').setValue(true)
+    await cliquer(trouverBouton(wrapper.element, 'Créer et descendre'))
+    await flushPromises()
+    expect(appels['POST /api/donjon/personnages']).toMatchObject({ origine: 'heritier' })
+  })
+
   it('refuse un pseudo trop court', async () => {
     simulerServeur({ 'GET /api/donjon/personnages': liste([]) })
     const { wrapper } = await monter()

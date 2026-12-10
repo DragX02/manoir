@@ -6,15 +6,21 @@ from ..skills import charger
 ROLE = charger("quete")
 
 
-async def creer_quete(client: ClientLLM, carte: dict) -> dict:
+async def creer_quete(client: ClientLLM, carte: dict, contexte: str = "") -> dict:
     sous_boss = [s for s in carte["salles"] if s["role"] == "sous_boss"]
     salles = [{"id": s["id"], "nom": s.get("nom", "")} for s in sous_boss]
     consigne = f"Theme : {encadrer(carte['theme'])}. Salles des sous-boss : {salles}. Un indice par salle, salle_id identique."
+    if contexte:
+        consigne = f"{consigne}\n{contexte}"
     quete = await generer(client, ROLE, consigne, Quete)
     ids = {s["id"] for s in sous_boss}
     if {i.salle_id for i in quete.indices} != ids:
         raise ValueError("les indices ne correspondent pas aux salles des sous-boss")
     donnees = quete.model_dump()
+    if any(c in str(donnees) for c in "<>"):
+        raise ValueError("la quete contient des balises")
+    if normaliser(quete.reponse) and normaliser(quete.reponse) in normaliser(quete.enigme):
+        raise ValueError("l'enigme contient sa reponse")
     donnees["reponse"] = normaliser(quete.reponse)
     return donnees
 
@@ -32,7 +38,13 @@ def version_joueur(quete: dict) -> dict:
 def indice_pour_salle(quete: dict, salle_id: str) -> dict | None:
     for indice in quete["indices"]:
         if indice["salle_id"] == salle_id:
-            return {"sous_boss": indice["sous_boss"], "texte": indice["texte"], "item_cle": indice["item_cle"]}
+            return {
+                "sous_boss": indice["sous_boss"],
+                "texte": indice["texte"],
+                "item_cle": indice["item_cle"],
+                "dilemme": indice.get("dilemme"),
+                "options": {"a": indice.get("option_a"), "b": indice.get("option_b")} if indice.get("dilemme") else None,
+            }
     return None
 
 

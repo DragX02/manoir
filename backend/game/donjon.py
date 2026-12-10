@@ -10,6 +10,7 @@ ASSETS_PAR_PARTIE = 8
 FOUILLES_PAR_PARTIE = 20
 FORMULES = ("parchemin_arme", "parchemin_armure", "parchemin_identification")
 TAILLE_SAC = 40
+ORIGINES = ("heritier", "chasseur", "erudit", "egare")
 ID_COMPETENCE = re.compile(r"^[a-z_]{2,16}$")
 
 

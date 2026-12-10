@@ -1,6 +1,7 @@
 import re
 import uuid
 from datetime import timedelta
+from typing import Literal
 
 from django.conf import settings
 from django.shortcuts import get_object_or_404
@@ -58,6 +59,7 @@ class ProfilSchema(Schema):
     equipement: dict[str, str]
     potions_auto: dict[str, dict]
     apparence: dict
+    origine: str
 
 
 class ProfilEntreeSchema(Schema):
@@ -76,6 +78,7 @@ class PersonnageSchema(Schema):
     niveau: int
     intro_vue: bool
     apparence: dict
+    origine: str
 
 
 class PersonnagesSchema(Schema):
@@ -91,6 +94,7 @@ class NouveauPersonnageSchema(Schema):
     pseudo: str = Field(min_length=3, max_length=20)
     classe: str = Field(max_length=20)
     apparence: dict | None = None
+    origine: Literal["heritier", "chasseur", "erudit", "egare"] = "egare"
 
 
 class ApparenceSchema(Schema):
@@ -112,6 +116,10 @@ class MonstreSchema(Schema):
 
 class IndiceSchema(Schema):
     salle_id: str = Field(max_length=20)
+
+
+class ChoixSchema(IndiceSchema):
+    option: Literal["a", "b"]
 
 
 class ButinSchema(Schema):
@@ -222,6 +230,7 @@ def resume_personnage(personnage):
         "niveau": niveau_pour(personnage.experience),
         "intro_vue": personnage.intro_vue,
         "apparence": personnage.apparence,
+        "origine": personnage.origine,
     }
 
 
@@ -253,6 +262,7 @@ def schema_profil(profil):
         "equipement": profil.equipement,
         "potions_auto": profil.potions_auto,
         "apparence": profil.apparence,
+        "origine": profil.origine,
     }
 
 
@@ -314,6 +324,7 @@ def creer_personnage(request, donnees: NouveauPersonnageSchema):
         pseudo=pseudo,
         classe=donnees.classe,
         apparence=apparence,
+        origine=donnees.origine,
         cle_agents=f"perso-{uuid.uuid4().hex[:16]}",
     )
     donner_depart(personnage)
@@ -533,15 +544,21 @@ def nouvelle_partie(request, donnees: NouvellePartieSchema):
             return refus_de(refus)
         if len(theme) < 2:
             return erreur(400, "Donne un thème au donjon.", "refus")
+    etage = precedente.etage + 1 if precedente else 1
     resultat = agent(
         "nouvelle_partie",
         joueur_id=profil.cle_agents,
         theme=theme,
         classe=profil.classe,
+        etage=etage,
+        fiche={
+            "pseudo": profil.pseudo,
+            "origine": profil.origine,
+            "niveau": niveau_pour(profil.experience),
+        },
     )
     if isinstance(resultat, Status):
         return resultat
-    etage = precedente.etage + 1 if precedente else 1
     PartieDonjon.objects.create(
         id=resultat["partie_id"],
         joueur=request.user,
@@ -643,6 +660,31 @@ def sortie(request, partie_id: str, donnees: SortieSchema):
         partie.save(update_fields=["statut", "maj_le"])
         return {**resultat, "etage": partie.etage, "etage_suivant": partie.etage + 1}
     return resultat
+
+
+@router_donjon.post(
+    "/parties/{partie_id}/choix", response={200: dict, ERREURS: ErreurDonjonSchema}
+)
+def choix(request, partie_id: str, donnees: ChoixSchema):
+    partie, refus = partie_en_cours(request, partie_id)
+    if refus:
+        return refus
+    if donnees.salle_id not in partie.indices:
+        return erreur(409, "Ce gardien n’est pas encore vaincu.", "choix")
+    return agent(
+        "choisir",
+        partie_id=partie.id,
+        salle_id=donnees.salle_id,
+        option=donnees.option,
+    )
+
+
+@router_donjon.get("/campagne", response={200: dict, ERREURS: ErreurDonjonSchema})
+def campagne(request):
+    personnage, refus = personnage_actif(request)
+    if refus:
+        return refus
+    return agent("voir_campagne", joueur_id=personnage.cle_agents)
 
 
 @router_donjon.post(

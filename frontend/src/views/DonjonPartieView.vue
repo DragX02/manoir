@@ -28,7 +28,7 @@ import {
   type SourceMonstre,
 } from '@/donjon/moteur'
 import { CLASSES, MATIERES, RARETES } from '@/donjon/regles'
-import type { Indice } from '@/donjon/types'
+import type { Fin, Indice, Option } from '@/donjon/types'
 import { ErreurApi } from '@/lib/api'
 import {
   abandonner,
@@ -36,6 +36,7 @@ import {
   boirePotion,
   creerPartie,
   demanderButin,
+  choisirHistoire,
   demanderIndice,
   fouiller,
   sortir,
@@ -53,7 +54,20 @@ const moteur = shallowRef<MoteurDonjon | null>(null)
 const hud = ref<EtatHud | null>(null)
 const journal = ref<{ id: number; texte: string; ton: string }[]>([])
 const indices = ref<Indice[]>([])
-const dialogue = ref<'' | 'autel' | 'mort' | 'victoire'>('')
+const dialogue = ref<'' | 'autel' | 'mort' | 'victoire' | 'choix'>('')
+type Dilemme = {
+  salle_id: string
+  sous_boss: string
+  dilemme: string
+  options: Record<Option, string>
+}
+const fileChoix = ref<Dilemme[]>([])
+const choixCourant = ref<Dilemme | null>(null)
+const suiteChoix = ref('')
+const envoiChoix = ref(false)
+const chronique = ref('')
+const epilogue = ref<{ fin: Fin; coupable: string } | null>(null)
+const histoire = computed(() => partie.value?.histoire ?? null)
 const reponse = ref('')
 const messageAutel = ref('')
 const modelesEnCours = ref(true)
@@ -123,6 +137,18 @@ async function surMonstreTue(source: SourceMonstre, salleId: string | null) {
         `${indice.sous_boss} est vaincu. Indice : ${indice.texte} Item clé : ${indice.item_cle}.`,
         'bon',
       )
+      if (indice.dilemme && indice.options && !indice.choix_fait) {
+        fileChoix.value = [
+          ...fileChoix.value,
+          {
+            salle_id: salleId,
+            sous_boss: indice.sous_boss,
+            dilemme: indice.dilemme,
+            options: indice.options,
+          },
+        ]
+        proposerChoix()
+      }
     } catch (e) {
       noter(erreurDe(e, 'Indice introuvable.'), 'mauvais')
     }
@@ -191,7 +217,40 @@ function majPause() {
     moteur.value.pause = !!dialogue.value || inventaire.value || modelesEnCours.value
 }
 
-function ouvrirDialogue(nom: 'autel' | 'mort' | 'victoire') {
+function proposerChoix() {
+  if (dialogue.value || !fileChoix.value.length) return
+  choixCourant.value = fileChoix.value[0]!
+  fileChoix.value = fileChoix.value.slice(1)
+  suiteChoix.value = ''
+  ouvrirDialogue('choix')
+  nextTick(() => document.querySelector<HTMLElement>('[data-option="a"]')?.focus())
+}
+
+async function choisir(option: Option) {
+  const courant = choixCourant.value
+  if (!partie.value || !courant || envoiChoix.value) return
+  envoiChoix.value = true
+  try {
+    const r = await choisirHistoire(partie.value.partie_id, courant.salle_id, option)
+    donjon.inventaire = ajouterButin(donjon.inventaire, [{ type: 'materiau', ...r.recompense }])
+    suiteChoix.value = r.suite
+    const gain = `${r.recompense.quantite} ${MATIERES[r.recompense.matiere] ?? r.recompense.matiere}`
+    noter(`${courant.options[option]} : ${r.suite} (+${gain})`, option === 'a' ? 'bon' : 'butin')
+    if (partie.value.histoire && r.penchant) partie.value.histoire.penchant = r.penchant
+  } catch (e) {
+    suiteChoix.value = erreurDe(e, 'Le choix n’a pas pu être enregistré.')
+  } finally {
+    envoiChoix.value = false
+  }
+  nextTick(() => document.querySelector<HTMLElement>('[data-continuer]')?.focus())
+}
+
+function continuerApresChoix() {
+  choixCourant.value = null
+  fermerDialogue()
+}
+
+function ouvrirDialogue(nom: 'autel' | 'mort' | 'victoire' | 'choix') {
   dialogue.value = nom
   inventaire.value = false
   majPause()
@@ -200,6 +259,7 @@ function ouvrirDialogue(nom: 'autel' | 'mort' | 'victoire') {
 function fermerDialogue() {
   dialogue.value = ''
   majPause()
+  proposerChoix()
 }
 
 function basculerInventaire() {
@@ -235,7 +295,12 @@ async function repondre(items: boolean) {
     )
     if (resultat.sortie) {
       dialogue.value = 'victoire'
+      chronique.value = resultat.chronique ?? ''
       await sauverProgression()
+      if (resultat.epilogue) {
+        epilogue.value = { fin: resultat.epilogue, coupable: resultat.coupable ?? '' }
+        return
+      }
       await descendre()
     } else
       messageAutel.value = items
@@ -283,6 +348,7 @@ function ranimer() {
   moteur.value?.ranimer()
   dialogue.value = ''
   noter('Tu te relèves à l’entrée du donjon.', 'mauvais')
+  proposerChoix()
 }
 
 async function quitter(abandon: boolean) {
@@ -377,6 +443,10 @@ watch(
     hud.value = null
     indices.value = []
     dialogue.value = ''
+    fileChoix.value = []
+    choixCourant.value = null
+    chronique.value = ''
+    epilogue.value = null
     descente.value = ''
     reponse.value = ''
     messageAutel.value = ''
@@ -429,8 +499,14 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
         <aside class="donjon-quetes" aria-labelledby="titre-quete">
           <p class="text-xs tracking-wide text-amber-300 uppercase" data-testid="etage">
             Étage {{ etage }}
+            <template v-if="histoire">
+              · Chapitre {{ histoire.chapitre }}/{{ histoire.chapitres }}</template
+            >
           </p>
           <h2 id="titre-quete" class="font-semibold">{{ partie.quete.titre }}</h2>
+          <p v-if="histoire" class="text-xs text-muted-foreground" data-testid="chapitre">
+            {{ histoire.etape }} — <span class="italic">{{ histoire.mystere }}</span>
+          </p>
           <p class="text-xs text-muted-foreground">
             Gardiens restants : {{ hud?.sousBossRestants ?? '…' }} · Boss :
             {{ hud?.bossVivant === false ? 'vaincu' : partie.quete.boss }}
@@ -614,8 +690,58 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
             <Button variant="outline" @click="quitter(true)">Quitter</Button>
           </div>
         </template>
+        <template v-else-if="dialogue === 'choix' && choixCourant">
+          <h2 class="text-xl font-semibold">{{ choixCourant.sous_boss }} est à ta merci</h2>
+          <p>{{ choixCourant.dilemme }}</p>
+          <template v-if="!suiteChoix">
+            <div class="grid gap-2 sm:grid-cols-2">
+              <Button data-option="a" :disabled="envoiChoix" @click="choisir('a')">
+                {{ choixCourant.options.a }}
+              </Button>
+              <Button
+                data-option="b"
+                variant="outline"
+                :disabled="envoiChoix"
+                @click="choisir('b')"
+              >
+                {{ choixCourant.options.b }}
+              </Button>
+            </div>
+            <p class="text-xs text-muted-foreground">
+              Clémence : un parchemin d’identification. Ambition : de l’encre de sang. Tes choix
+              changent la suite de l’histoire et sa fin.
+            </p>
+          </template>
+          <template v-else>
+            <p class="italic" role="status">{{ suiteChoix }}</p>
+            <Button data-continuer @click="continuerApresChoix">Continuer</Button>
+          </template>
+        </template>
+        <template v-else-if="epilogue">
+          <h2 class="text-xl font-semibold">Le portail s’ouvre</h2>
+          <p class="text-sm text-amber-300" data-testid="coupable">
+            Le coupable : {{ epilogue.coupable }}
+          </p>
+          <p class="italic" data-testid="epilogue">{{ epilogue.fin.texte }}</p>
+          <AttenteIA
+            v-if="descente === 'en_cours'"
+            effet="bougies"
+            :titre="`Une nouvelle saison commence à l’étage ${etage + 1}…`"
+            :phrases="PHRASES_AUTEL"
+          />
+          <p v-if="descente === 'echec'" role="alert" class="text-destructive">
+            {{ messageAutel }}
+          </p>
+          <div v-if="descente !== 'en_cours'" class="flex flex-wrap gap-2">
+            <Button @click="descendre">Descendre plus profond</Button>
+            <Button variant="outline" @click="quitter(false)">Remonter à la préparation</Button>
+          </div>
+        </template>
         <template v-else>
           <h2 class="text-xl font-semibold">Étage {{ etage }} réussi</h2>
+          <p v-if="chronique" class="text-sm text-muted-foreground" data-testid="chronique">
+            {{ chronique }}
+          </p>
           <AttenteIA
             v-if="descente === 'en_cours'"
             effet="bougies"

@@ -64,6 +64,11 @@ class Indice(BaseModel):
     sous_boss: str = Field(max_length=60)
     texte: str = Field(max_length=300)
     item_cle: str = Field(max_length=60)
+    dilemme: str = Field(min_length=10, max_length=220)
+    option_a: str = Field(min_length=3, max_length=60)
+    option_b: str = Field(min_length=3, max_length=60)
+    suite_a: str = Field(min_length=10, max_length=220)
+    suite_b: str = Field(min_length=10, max_length=220)
 
 
 class Quete(BaseModel):
@@ -72,4 +77,16 @@ class Quete(BaseModel):
     indices: list[Indice] = Field(min_length=1, max_length=6)
     boss: str = Field(max_length=60)
     enigme: str = Field(max_length=400)
+    reponse: str = Field(max_length=60)
+    avancee: str = Field(min_length=10, max_length=200)
+
+
+class PlanCampagne(BaseModel):
+    coupable: str = Field(min_length=3, max_length=30, pattern=r"^[^\W\d_]+(?:[ '’-][^\W\d_]+)?$")
+    allie: str = Field(min_length=3, max_length=40)
+    fils: list[str] = Field(min_length=3, max_length=4)
+    secret: str = Field(min_length=10, max_length=300)
+
+
+class Solution(BaseModel):
     reponse: str = Field(max_length=60)

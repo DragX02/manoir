@@ -6,7 +6,7 @@ from mcp.server.mcpserver import MCPServer
 
 from . import inventaire as inv
 from . import skills
-from .agents import assets, carte, items, quete
+from .agents import assets, carte, histoire, items, quete
 from .depot import Depot
 from .garde import TexteRefuse, verifier_texte
 from .llm import ClientLLM, OpenRouter
@@ -31,22 +31,68 @@ def carte_joueur(la_carte: dict) -> dict:
     return {**la_carte, "salles": salles}
 
 
+TENTATIVES_QUETE = 3
+
+
+async def preparer_campagne(joueur_id: str, theme: str, etage: int, fiche: dict) -> dict:
+    numero = histoire.saison(etage)
+    actuelle = depot.campagne(joueur_id)
+    if actuelle and actuelle["saison"] == numero and not (histoire.chapitre(etage) == 1 and actuelle["chroniques"]):
+        return actuelle
+    plan = await histoire.planifier(client, theme, fiche, random.Random())
+    campagne = histoire.nouvelle_campagne(plan, numero)
+    depot.modifier_campagne(joueur_id, lambda _: (campagne, None))
+    return campagne
+
+
+async def quete_de_campagne(la_carte: dict, campagne: dict, etage: int, fiche: dict) -> dict:
+    contexte = histoire.contexte_quete(campagne, etage, fiche)
+    derniere = None
+    probleme = None
+    for _ in range(TENTATIVES_QUETE):
+        try:
+            essai = histoire.imposer(await quete.creer_quete(client, la_carte, contexte), campagne, etage, fiche)
+        except ValueError as e:
+            probleme = e
+            continue
+        if await histoire.resoluble(client, essai):
+            return {**essai, "verifiee": True}
+        derniere = essai
+    if derniere is None:
+        raise probleme or ValueError("quete impossible a generer")
+    return {**derniere, "verifiee": False}
+
+
 @mcp.tool()
-async def nouvelle_partie(joueur_id: str, theme: str, classe: str) -> dict:
-    """Cree un donjon toujours nouveau (carte et quete). Le heros est dessine par le front, sans IA."""
+async def nouvelle_partie(joueur_id: str, theme: str, classe: str, etage: int = 1, fiche: dict | None = None) -> dict:
+    """Cree un donjon toujours nouveau (carte et quete), chapitre d'une campagne de dix etages adaptee au heros."""
+    fiche = {**(fiche or {}), "classe": classe}
+    etage = max(1, int(etage))
     try:
         theme = verifier_texte(theme)
         la_carte = await carte.creer_carte(client, theme, random.randint(1, 10**9))
-        la_quete = await quete.creer_quete(client, la_carte)
+        campagne = await preparer_campagne(joueur_id, theme, etage, fiche)
+        la_quete = await quete_de_campagne(la_carte, campagne, etage, fiche)
     except ERREURS as e:
         return erreur(str(e))
     partie_id = uuid.uuid4().hex
-    donnees = {"carte": la_carte, "quete": la_quete, "classe": classe, "fouillees": []}
+    donnees = {
+        "carte": la_carte,
+        "quete": la_quete,
+        "classe": classe,
+        "fouillees": [],
+        "etage": etage,
+        "chapitre": histoire.chapitre(etage),
+        "pseudo": histoire.nom_public(str(fiche.get("pseudo", ""))),
+        "vaincus": [],
+        "choix": {},
+    }
     depot.sauver_partie(partie_id, joueur_id, donnees)
     return {
         "partie_id": partie_id,
         "carte": carte_joueur(la_carte),
         "quete": quete.version_joueur(la_quete),
+        "histoire": histoire.version_joueur(campagne, etage),
         "inventaire": voir(joueur_id),
     }
 
@@ -66,10 +112,76 @@ async def asset_monstre(partie_id: str, nom: str, taille: float = 1.8) -> dict:
 async def indice_sous_boss(partie_id: str, salle_id: str) -> dict:
     """Donne l'indice et l'item cle laches par le sous-boss d'une salle."""
     try:
-        indice = quete.indice_pour_salle(depot.lire_partie(partie_id)["quete"], salle_id)
+        p = depot.lire_partie(partie_id)
     except KeyError as e:
         return erreur(str(e))
-    return indice or erreur("pas de sous-boss dans cette salle")
+    indice = quete.indice_pour_salle(p["quete"], salle_id)
+    if indice is None:
+        return erreur("pas de sous-boss dans cette salle")
+    if "vaincus" in p and salle_id not in p["vaincus"]:
+        depot.sauver_partie(partie_id, p["joueur_id"], {**p, "vaincus": [*p["vaincus"], salle_id]})
+    deja = p.get("choix", {}).get(salle_id)
+    return {**indice, "choix_fait": deja} if deja else indice
+
+
+@mcp.tool()
+async def choisir(partie_id: str, salle_id: str, option: str) -> dict:
+    """Enregistre le choix du joueur face a un gardien vaincu (a : clemence, b : ambition) et donne sa recompense."""
+    if option not in histoire.RECOMPENSES:
+        return erreur("option inconnue")
+    try:
+        p = depot.lire_partie(partie_id)
+    except KeyError as e:
+        return erreur(str(e))
+    indice = next((i for i in p["quete"]["indices"] if i["salle_id"] == salle_id), None)
+    if indice is None or not indice.get("dilemme"):
+        return erreur("pas de choix dans cette salle")
+    if salle_id not in p.get("vaincus", []):
+        return erreur("le gardien n'est pas encore vaincu")
+    if salle_id in p.get("choix", {}):
+        return erreur("choix deja fait")
+    depot.sauver_partie(partie_id, p["joueur_id"], {**p, "choix": {**p["choix"], salle_id: option}})
+    cle = f"{p['etage']}:{salle_id}"
+    campagne, _ = depot.modifier_campagne(
+        p["joueur_id"], lambda c: (c and {**c, "drapeaux": {**c["drapeaux"], cle: option}}, None)
+    )
+    matiere, quantite = histoire.RECOMPENSES[option]
+    contenu, _ = modifier(p["joueur_id"], lambda c: (inv.ajouter_matiere(c, matiere, quantite), None))
+    return {
+        "option": option,
+        "suite": indice[f"suite_{option}"],
+        "recompense": {"matiere": matiere, "quantite": quantite},
+        "penchant": histoire.penchant(campagne["drapeaux"]) if campagne else None,
+        "inventaire": inv.vue(contenu),
+    }
+
+
+def clore(partie_id: str, p: dict) -> dict:
+    if p.get("chroniquee") or "chapitre" not in p:
+        return {}
+    depot.sauver_partie(partie_id, p["joueur_id"], {**p, "chroniquee": True})
+    texte = histoire.resume(p["etage"], p["quete"], p.get("choix", {}))
+
+    def ajouter(c):
+        if c is None:
+            return None, {}
+        c = {**c, "chroniques": [*c["chroniques"], {"etage": p["etage"], "titre": p["quete"]["titre"], "resume": texte}]}
+        resultat = {"chronique": texte}
+        if p["chapitre"] == histoire.CHAPITRES:
+            fin = histoire.epilogue(c, p.get("pseudo", ""))
+            c["fin"] = fin
+            resultat["epilogue"] = fin
+            resultat["coupable"] = c["plan"]["coupable"]
+        return c, resultat
+
+    _, resultat = depot.modifier_campagne(p["joueur_id"], ajouter)
+    return resultat
+
+
+@mcp.tool()
+async def voir_campagne(joueur_id: str) -> dict:
+    """Renvoie la campagne du joueur sans ses secrets : chapitre, mystere, chronique, penchant et fin."""
+    return {"campagne": histoire.version_joueur(depot.campagne(joueur_id))}
 
 
 IDENTIFICATIONS_DEPART = 3
@@ -222,20 +334,22 @@ async def jeter(joueur_id: str, cle: str) -> dict:
 async def repondre_enigme(partie_id: str, reponse: str) -> dict:
     """Verifie la reponse a l'enigme finale apres le boss."""
     try:
-        reussi = quete.verifier_sortie(depot.lire_partie(partie_id)["quete"], reponse=reponse[:60])
+        p = depot.lire_partie(partie_id)
     except KeyError as e:
         return erreur(str(e))
-    return {"sortie": reussi}
+    reussi = quete.verifier_sortie(p["quete"], reponse=reponse[:60])
+    return {"sortie": True, **clore(partie_id, p)} if reussi else {"sortie": False}
 
 
 @mcp.tool()
 async def deposer_items(partie_id: str, items_cles: list[str]) -> dict:
     """Verifie si les items cles deposes ouvrent la sortie."""
     try:
-        reussi = quete.verifier_sortie(depot.lire_partie(partie_id)["quete"], items_deposes=items_cles[:10])
+        p = depot.lire_partie(partie_id)
     except KeyError as e:
         return erreur(str(e))
-    return {"sortie": reussi}
+    reussi = quete.verifier_sortie(p["quete"], items_deposes=items_cles[:10])
+    return {"sortie": True, **clore(partie_id, p)} if reussi else {"sortie": False}
 
 
 def enregistrer_outils_admin():

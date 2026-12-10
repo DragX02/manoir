@@ -25,13 +25,14 @@ def test_carte_et_quete():
             "titre": "La nuit rouge",
             "intro": "Le manoir s'eveille.",
             "indices": [
-                {"salle_id": "s1", "sous_boss": "Goule", "texte": "Le premier mot est sang.", "item_cle": "Calice"},
-                {"salle_id": "s2", "sous_boss": "Spectre", "texte": "Le second est lune.", "item_cle": "Miroir"},
-                {"salle_id": "s3", "sous_boss": "Chauve-souris", "texte": "Assemble-les.", "item_cle": "Clef"},
+                {"salle_id": "s1", "sous_boss": "Goule", "texte": "Le premier mot est sang.", "item_cle": "Calice", "dilemme": "Le gardien supplie a genoux.", "option_a": "L'epargner", "option_b": "Prendre son pouvoir", "suite_a": "Il s'enfuit dans le noir.", "suite_b": "Sa force coule en toi."},
+                {"salle_id": "s2", "sous_boss": "Spectre", "texte": "Le second est lune.", "item_cle": "Miroir", "dilemme": "Le gardien supplie a genoux.", "option_a": "L'epargner", "option_b": "Prendre son pouvoir", "suite_a": "Il s'enfuit dans le noir.", "suite_b": "Sa force coule en toi."},
+                {"salle_id": "s3", "sous_boss": "Chauve-souris", "texte": "Assemble-les.", "item_cle": "Clef", "dilemme": "Le gardien supplie a genoux.", "option_a": "L'epargner", "option_b": "Prendre son pouvoir", "suite_a": "Il s'enfuit dans le noir.", "suite_b": "Sa force coule en toi."},
             ],
             "boss": "Comte Vrael",
             "enigme": "Quelle lune se leve ce soir ?",
             "reponse": "Lune de Sang",
+            "avancee": "Le comte cache un secret de famille.",
         },
     ])
     la_carte = lancer(carte.creer_carte(faux, "manoir de vampires", 42))
