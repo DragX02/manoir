@@ -27,6 +27,7 @@ from .apparence import (
 )
 from .donjon import (
     ASSETS_PAR_PARTIE,
+    CHAPITRES_CAMPAGNE,
     CLASSES,
     FORMULES,
     FOUILLES_PAR_PARTIE,
@@ -193,7 +194,11 @@ def erreur_ia(categorie):
     return erreur(STATUTS_IA[categorie], MESSAGES_IA[categorie], categorie)
 
 
-def blocage_ia(outil, joueur):
+def debut_de_campagne(etage):
+    return (etage - 1) % CHAPITRES_CAMPAGNE == 0
+
+
+def blocage_ia(outil, joueur, etage):
     categorie = panne_simulee()
     if categorie:
         AppelIA.objects.create(
@@ -203,14 +208,18 @@ def blocage_ia(outil, joueur):
             erreur=categorie,
         )
         return erreur_ia(categorie)
-    if outil == "nouvelle_partie" and quota_atteint(joueur):
+    if (
+        outil == "nouvelle_partie"
+        and debut_de_campagne(etage)
+        and quota_atteint(joueur)
+    ):
         return erreur(429, MESSAGES_IA["credit"], "credit")
     return None
 
 
 def agent(outil, joueur=None, **arguments):
     if outil in OUTILS_IA and joueur is not None:
-        bloque = blocage_ia(outil, joueur)
+        bloque = blocage_ia(outil, joueur, arguments.get("etage", 1))
         if bloque:
             return bloque
     try:

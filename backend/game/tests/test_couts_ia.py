@@ -234,3 +234,34 @@ def test_joueur_ne_peut_pas_simuler():
     )
     assert reponse.status_code == 403
     assert ReglageIA.objects.count() == 0
+
+
+def gagner(partie_id):
+    PartieDonjon.objects.filter(id=partie_id).update(statut=PartieDonjon.GAGNEE)
+
+
+def descendre(client, partie_id):
+    return client.post(
+        "/api/donjon/parties",
+        data=json.dumps({"theme": "Crypte", "suite_de": partie_id}),
+        content_type="application/json",
+    )
+
+
+def test_quota_epuise_n_empeche_pas_de_finir_la_campagne(agents, settings):
+    settings.IA_QUOTA_JOUR = 2
+    joueur = creer_joueur()
+    client = client_de(joueur)
+    partie_id = entrer(client).json()["partie_id"]
+    for etage in range(2, 11):
+        gagner(partie_id)
+        reponse = descendre(client, partie_id)
+        assert reponse.status_code == 200, etage
+        partie_id = reponse.json()["partie_id"]
+    assert PartieDonjon.objects.get(id=partie_id).etage == 10
+    gagner(partie_id)
+    reponse = descendre(client, partie_id)
+    assert reponse.status_code == 429
+    assert reponse.json()["categorie"] == "credit"
+    reponse = entrer(client)
+    assert reponse.status_code == 429
