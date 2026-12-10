@@ -422,6 +422,13 @@ function prendreOuPoser(c: number) {
   dire(`${nom(e)} pris. Flèches puis Entrée pour le poser, Échap pour annuler.`)
 }
 
+function prendreEnTrop(e: Entree) {
+  tenu.value = e.cle
+  selection.value = e.cle
+  dire(`${nom(e)} pris. Va sur une case du sac et appuie sur Entrée pour le poser.`)
+  viser(actif.value)
+}
+
 defineExpose({ viser })
 </script>
 
@@ -484,9 +491,30 @@ defineExpose({ viser })
         </button>
       </div>
 
-      <p v-if="vue.enTrop.length" class="text-sm text-amber-400" role="status">
-        Sac plein : {{ vue.enTrop.length }} objet(s) attendent une place. Jette quelque chose.
-      </p>
+      <div v-if="vue.enTrop.length" class="flex flex-col gap-1.5">
+        <p class="text-sm text-amber-400" role="status">
+          Sac plein : {{ vue.enTrop.length }} objet(s) attendent une place. Jette quelque chose ou
+          glisse-les sur une case.
+        </p>
+        <div class="sac-en-trop" role="group" aria-label="Objets en attente d’une place">
+          <button
+            v-for="e in vue.enTrop"
+            :key="e.cle"
+            type="button"
+            class="sac-case"
+            :class="{ 'sac-choisie': e.cle === selection, 'sac-tenue': e.cle === tenu }"
+            :data-cle="e.cle"
+            :aria-label="`En attente, ${nom(e)}`"
+            @pointerdown="surPointeurBas($event, e.cle)"
+            @pointerenter="survoler($event, e.cle)"
+            @pointerleave="quitter"
+            @click="selection = e.cle"
+            @keydown.enter.prevent="prendreEnTrop(e)"
+          >
+            <IconeObjet :entree="e" />
+          </button>
+        </div>
+      </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span>Parchemins d’identification : {{ parchemins }}</span>

@@ -4,6 +4,7 @@ from datetime import timedelta
 from typing import Literal
 
 from django.conf import settings
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema, Status
@@ -601,10 +602,17 @@ def indice(request, partie_id: str, donnees: IndiceSchema):
     if refus:
         return refus
     resultat = agent("indice_sous_boss", partie_id=partie.id, salle_id=donnees.salle_id)
-    if not isinstance(resultat, Status) and donnees.salle_id not in partie.indices:
-        partie.indices = [*partie.indices, donnees.salle_id]
-        partie.save(update_fields=["indices", "maj_le"])
+    if not isinstance(resultat, Status):
+        noter_indice(partie.id, donnees.salle_id)
     return resultat
+
+
+def noter_indice(partie_id, salle_id):
+    with transaction.atomic():
+        partie = PartieDonjon.objects.select_for_update().get(id=partie_id)
+        if salle_id not in partie.indices:
+            partie.indices = [*partie.indices, salle_id]
+            partie.save(update_fields=["indices", "maj_le"])
 
 
 @router_donjon.post(

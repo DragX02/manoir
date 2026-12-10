@@ -64,6 +64,7 @@ type Dilemme = {
 const fileChoix = ref<Dilemme[]>([])
 const choixCourant = ref<Dilemme | null>(null)
 const suiteChoix = ref('')
+const erreurChoix = ref('')
 const envoiChoix = ref(false)
 const chronique = ref('')
 const epilogue = ref<{ fin: Fin; coupable: string } | null>(null)
@@ -222,6 +223,7 @@ function proposerChoix() {
   choixCourant.value = fileChoix.value[0]!
   fileChoix.value = fileChoix.value.slice(1)
   suiteChoix.value = ''
+  erreurChoix.value = ''
   ouvrirDialogue('choix')
   nextTick(() => document.querySelector<HTMLElement>('[data-option="a"]')?.focus())
 }
@@ -230,6 +232,7 @@ async function choisir(option: Option) {
   const courant = choixCourant.value
   if (!partie.value || !courant || envoiChoix.value) return
   envoiChoix.value = true
+  erreurChoix.value = ''
   try {
     const r = await choisirHistoire(partie.value.partie_id, courant.salle_id, option)
     donjon.inventaire = ajouterButin(donjon.inventaire, [{ type: 'materiau', ...r.recompense }])
@@ -238,11 +241,15 @@ async function choisir(option: Option) {
     noter(`${courant.options[option]} : ${r.suite} (+${gain})`, option === 'a' ? 'bon' : 'butin')
     if (partie.value.histoire && r.penchant) partie.value.histoire.penchant = r.penchant
   } catch (e) {
-    suiteChoix.value = erreurDe(e, 'Le choix n’a pas pu être enregistré.')
+    erreurChoix.value = erreurDe(e, 'Le choix n’a pas pu être enregistré.')
   } finally {
     envoiChoix.value = false
   }
-  nextTick(() => document.querySelector<HTMLElement>('[data-continuer]')?.focus())
+  nextTick(() =>
+    document
+      .querySelector<HTMLElement>(suiteChoix.value ? '[data-continuer]' : '[data-option="a"]')
+      ?.focus(),
+  )
 }
 
 function continuerApresChoix() {
@@ -707,6 +714,12 @@ const pourcent = (a: number, b: number) => `${Math.max(0, Math.min(100, (a / (b 
                 {{ choixCourant.options.b }}
               </Button>
             </div>
+            <p v-if="erreurChoix" role="alert" class="text-sm text-destructive">
+              {{ erreurChoix }}
+              <button type="button" class="ml-2 underline" @click="continuerApresChoix">
+                Passer
+              </button>
+            </p>
             <p class="text-xs text-muted-foreground">
               Clémence : un parchemin d’identification. Ambition : de l’encre de sang. Tes choix
               changent la suite de l’histoire et sa fin.

@@ -626,3 +626,20 @@ def test_campagne_du_personnage_actif(client, agents):
     outil, arguments = agents.appels[-1]
     cle = ProfilDonjon.objects.get(pseudo="Ombre").cle_agents
     assert (outil, arguments) == ("voir_campagne", {"joueur_id": cle})
+
+
+def test_indice_pendant_un_autre_ne_l_efface_pas(client, agents, monkeypatch):
+    partie_id = creer_partie(client)
+    original = agents.__call__
+
+    def pendant_l_appel(outil, **arguments):
+        if outil == "indice_sous_boss" and arguments["salle_id"] == "s1":
+            envoyer(client, f"parties/{partie_id}/indices", {"salle_id": "s2"})
+        return original(outil, **arguments)
+
+    monkeypatch.setattr(api_donjon, "appeler_agent", pendant_l_appel)
+    envoyer(client, f"parties/{partie_id}/indices", {"salle_id": "s1"})
+    assert sorted(PartieDonjon.objects.get(id=partie_id).indices) == ["s1", "s2"]
+    for salle in ("s1", "s2"):
+        corps = {"salle_id": salle, "option": "a"}
+        assert envoyer(client, f"parties/{partie_id}/choix", corps).status_code == 200

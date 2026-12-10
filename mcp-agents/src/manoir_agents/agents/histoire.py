@@ -193,7 +193,7 @@ def resume(etage: int, quete: dict, choix: dict) -> str:
     gardiens = []
     for indice in quete["indices"]:
         decision = choix.get(indice["salle_id"])
-        etat = {"a": "épargné", "b": "sacrifié à l'ambition"}.get(decision, "vaincu")
+        etat = {"a": "grâce accordée", "b": "pouvoir pris"}.get(decision, "combat gagné")
         gardiens.append(f"{indice['sous_boss']} ({etat})")
     texte = f"Étage {etage}, {quete['titre']} : {', '.join(gardiens)} ; boss {quete['boss']}. {quete['avancee']}"
     return sans_balises(texte)[:400]

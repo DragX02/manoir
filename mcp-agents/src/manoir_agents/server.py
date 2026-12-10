@@ -111,16 +111,18 @@ async def asset_monstre(partie_id: str, nom: str, taille: float = 1.8) -> dict:
 @mcp.tool()
 async def indice_sous_boss(partie_id: str, salle_id: str) -> dict:
     """Donne l'indice et l'item cle laches par le sous-boss d'une salle."""
+    def vaincre(p):
+        indice = quete.indice_pour_salle(p["quete"], salle_id)
+        if indice is None or "vaincus" not in p or salle_id in p["vaincus"]:
+            return None, (indice, p.get("choix", {}).get(salle_id))
+        return {**p, "vaincus": [*p["vaincus"], salle_id]}, (indice, None)
+
     try:
-        p = depot.lire_partie(partie_id)
+        indice, deja = depot.modifier_partie(partie_id, vaincre)
     except KeyError as e:
         return erreur(str(e))
-    indice = quete.indice_pour_salle(p["quete"], salle_id)
     if indice is None:
         return erreur("pas de sous-boss dans cette salle")
-    if "vaincus" in p and salle_id not in p["vaincus"]:
-        depot.sauver_partie(partie_id, p["joueur_id"], {**p, "vaincus": [*p["vaincus"], salle_id]})
-    deja = p.get("choix", {}).get(salle_id)
     return {**indice, "choix_fait": deja} if deja else indice
 
 
@@ -129,18 +131,24 @@ async def choisir(partie_id: str, salle_id: str, option: str) -> dict:
     """Enregistre le choix du joueur face a un gardien vaincu (a : clemence, b : ambition) et donne sa recompense."""
     if option not in histoire.RECOMPENSES:
         return erreur("option inconnue")
+
+    def noter(p):
+        indice = next((i for i in p["quete"]["indices"] if i["salle_id"] == salle_id), None)
+        if indice is None or not indice.get("dilemme"):
+            return None, (None, "pas de choix dans cette salle")
+        if salle_id not in p.get("vaincus", []):
+            return None, (None, "le gardien n'est pas encore vaincu")
+        if salle_id in p.get("choix", {}):
+            return None, (None, "choix deja fait")
+        return {**p, "choix": {**p["choix"], salle_id: option}}, (indice, None)
+
     try:
         p = depot.lire_partie(partie_id)
+        indice, probleme = depot.modifier_partie(partie_id, noter)
     except KeyError as e:
         return erreur(str(e))
-    indice = next((i for i in p["quete"]["indices"] if i["salle_id"] == salle_id), None)
-    if indice is None or not indice.get("dilemme"):
-        return erreur("pas de choix dans cette salle")
-    if salle_id not in p.get("vaincus", []):
-        return erreur("le gardien n'est pas encore vaincu")
-    if salle_id in p.get("choix", {}):
-        return erreur("choix deja fait")
-    depot.sauver_partie(partie_id, p["joueur_id"], {**p, "choix": {**p["choix"], salle_id: option}})
+    if probleme:
+        return erreur(probleme)
     cle = f"{p['etage']}:{salle_id}"
     campagne, _ = depot.modifier_campagne(
         p["joueur_id"], lambda c: (c and {**c, "drapeaux": {**c["drapeaux"], cle: option}}, None)
@@ -156,10 +164,15 @@ async def choisir(partie_id: str, salle_id: str, option: str) -> dict:
     }
 
 
-def clore(partie_id: str, p: dict) -> dict:
-    if p.get("chroniquee") or "chapitre" not in p:
+def clore(partie_id: str) -> dict:
+    def marquer(p):
+        if p.get("chroniquee") or "chapitre" not in p:
+            return None, None
+        return {**p, "chroniquee": True}, p
+
+    p = depot.modifier_partie(partie_id, marquer)
+    if p is None:
         return {}
-    depot.sauver_partie(partie_id, p["joueur_id"], {**p, "chroniquee": True})
     texte = histoire.resume(p["etage"], p["quete"], p.get("choix", {}))
 
     def ajouter(c):
@@ -230,18 +243,22 @@ async def butin(partie_id: str, source: str, niveau: int) -> dict:
 @mcp.tool()
 async def fouiller(partie_id: str, x: int, y: int) -> dict:
     """Fouille la cellule du joueur : certaines cachettes contiennent une etoffe speciale, ajoutee a l'inventaire."""
+    def fouille(p):
+        salle = next((s for s in p["carte"]["salles"] if s["role"] == "cache" and s["x"] == x and s["y"] == y), None)
+        if salle is None:
+            return None, ({"vide": True}, None)
+        fouillees = set(p["fouillees"])
+        trouve = quete.fouiller_cache(p["carte"], salle["id"], fouillees)
+        if trouve["vide"]:
+            return None, (trouve, None)
+        return {**p, "fouillees": sorted(fouillees)}, (trouve, p["joueur_id"])
+
     try:
-        p = depot.lire_partie(partie_id)
+        trouve, joueur_id = depot.modifier_partie(partie_id, fouille)
     except KeyError as e:
         return erreur(str(e))
-    salle = next((s for s in p["carte"]["salles"] if s["role"] == "cache" and s["x"] == x and s["y"] == y), None)
-    if salle is None:
-        return {"vide": True}
-    fouillees = set(p["fouillees"])
-    trouve = quete.fouiller_cache(p["carte"], salle["id"], fouillees)
-    if not trouve["vide"]:
-        depot.sauver_partie(partie_id, p["joueur_id"], {**p, "fouillees": sorted(fouillees)})
-        modifier(p["joueur_id"], lambda c: (inv.ajouter_matiere(c, trouve["etoffe"]), None))
+    if joueur_id:
+        modifier(joueur_id, lambda c: (inv.ajouter_matiere(c, trouve["etoffe"]), None))
     return trouve
 
 
@@ -338,7 +355,7 @@ async def repondre_enigme(partie_id: str, reponse: str) -> dict:
     except KeyError as e:
         return erreur(str(e))
     reussi = quete.verifier_sortie(p["quete"], reponse=reponse[:60])
-    return {"sortie": True, **clore(partie_id, p)} if reussi else {"sortie": False}
+    return {"sortie": True, **clore(partie_id)} if reussi else {"sortie": False}
 
 
 @mcp.tool()
@@ -349,7 +366,7 @@ async def deposer_items(partie_id: str, items_cles: list[str]) -> dict:
     except KeyError as e:
         return erreur(str(e))
     reussi = quete.verifier_sortie(p["quete"], items_deposes=items_cles[:10])
-    return {"sortie": True, **clore(partie_id, p)} if reussi else {"sortie": False}
+    return {"sortie": True, **clore(partie_id)} if reussi else {"sortie": False}
 
 
 def enregistrer_outils_admin():
