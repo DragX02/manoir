@@ -31,7 +31,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('gardes du routeur', () => {
   // Protège : le tableau de bord n'est pas accessible sans compte, et on y revient après la connexion.
-  it.each(['/dashboard', '/compte'])(
+  it.each(['/dashboard', '/compte', '/partie/nouvelle', '/partie/7'])(
     'renvoie un visiteur de %s vers la connexion, en gardant la page demandée',
     async (chemin) => {
       const { routeur } = creerRouteur(false)
@@ -41,11 +41,14 @@ describe('gardes du routeur', () => {
     },
   )
 
-  it.each(['/dashboard', '/compte'])('laisse un joueur connecté ouvrir %s', async (chemin) => {
-    const { routeur } = creerRouteur(true)
-    await routeur.push(chemin)
-    expect(routeur.currentRoute.value.path).toBe(chemin)
-  })
+  it.each(['/dashboard', '/compte', '/partie/nouvelle', '/partie/7'])(
+    'laisse un joueur connecté ouvrir %s',
+    async (chemin) => {
+      const { routeur } = creerRouteur(true)
+      await routeur.push(chemin)
+      expect(routeur.currentRoute.value.path).toBe(chemin)
+    },
+  )
 
   // Protège : un joueur connecté n'a plus à voir la landing ni les formulaires d'accès.
   it.each(['/', '/connexion', '/inscription', '/mot-de-passe-oublie'])(

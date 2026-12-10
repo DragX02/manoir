@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ajouterGardes } from '@/router'
+import { useSessionStore } from '@/stores/session'
 import { monterAvecRouteur, trouverBouton } from '@/test/outils'
 
 import PartieView from '../PartieView.vue'
@@ -15,6 +17,15 @@ const palette = {
   sur_accent: '#0b1408',
   lueur: '#d4f07a',
   texte: '#e2ecd8',
+}
+
+const joueur = {
+  id: 1,
+  email: 'joueur@example.com',
+  pseudo: 'Joueur',
+  est_admin: false,
+  email_verifie: true,
+  inscrit_le: '2026-11-10T19:00:00Z',
 }
 
 function vue(changements: Record<string, unknown> = {}, enigme: Record<string, unknown> = {}) {
@@ -71,7 +82,16 @@ function simulerServeur(routes: Record<string, (corps?: unknown) => Response>) {
 }
 
 async function monter() {
-  const resultat = await monterAvecRouteur(PartieView, { attachTo: document.body }, '/partie/7')
+  const resultat = await monterAvecRouteur(
+    PartieView,
+    { attachTo: document.body },
+    '/partie/7',
+    (pinia) => {
+      const session = useSessionStore(pinia)
+      session.utilisateur = joueur
+      session.chargee = true
+    },
+  )
   await flushPromises()
   return resultat
 }
@@ -205,10 +225,31 @@ describe('PartieView', () => {
     wrapper.unmount()
   })
 
-  it('demande de se connecter', async () => {
-    simulerServeur({ 'GET /api/parties/7': () => reponse(401, { detail: 'Unauthorized' }) })
+  it('propose de se reconnecter sur la page /connexion', async () => {
+    simulerServeur({
+      'GET /api/parties/7': () => reponse(401, { detail: 'Unauthorized' }),
+      'GET /api/auth/moi': () => reponse(401, { detail: 'Non connecté.' }),
+    })
     const { wrapper } = await monter()
-    expect(wrapper.find('a[href="/admin/login/?next=/partie/7"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/connexion?redirection=/partie/7"]').exists()).toBe(true)
+    expect(wrapper.find('a[href^="/admin"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('mène à la connexion quand la session expire pendant la partie', async () => {
+    simulerServeur({
+      'GET /api/parties/7': () => reponse(200, vue()),
+      'POST /api/parties/7/indice': () => reponse(401, { detail: 'Unauthorized' }),
+      'GET /api/auth/moi': () => reponse(401, { detail: 'Non connecté.' }),
+    })
+    const { wrapper, routeur, pinia } = await monter()
+    ajouterGardes(routeur)
+    trouverBouton(document.body, 'Indice').click()
+    await flushPromises()
+    expect(useSessionStore(pinia).utilisateur).toBeNull()
+    await wrapper.find('a[href="/connexion?redirection=/partie/7"]').trigger('click')
+    await vi.waitFor(() => expect(routeur.currentRoute.value.name).toBe('connexion'))
+    expect(routeur.currentRoute.value.query.redirection).toBe('/partie/7')
     wrapper.unmount()
   })
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@/enigmes/enigmes.css'
 
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import MentionIA from '@/components/MentionIA.vue'
@@ -10,9 +10,11 @@ import AttenteIA from '@/components/partie/AttenteIA.vue'
 import GuideFantome from '@/components/partie/GuideFantome.vue'
 import { usePartie } from '@/enigmes/partie'
 import { PALETTE_DEFAUT, variablesPalette } from '@/lib/palette'
+import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
 const router = useRouter()
+const session = useSessionStore()
 
 const {
   partie,
@@ -33,6 +35,10 @@ const style = computed(() => variablesPalette(partie.value?.palette ?? PALETTE_D
 function quitter() {
   router.push({ name: 'nouvelle-partie' })
 }
+
+watch(statut, (valeur) => {
+  if (valeur === 401) session.rafraichir()
+})
 
 onMounted(reprendre)
 </script>
@@ -67,7 +73,9 @@ onMounted(reprendre)
 
     <section v-if="statut === 401" role="alert" class="message">
       <p>Il faut être connecté pour jouer.</p>
-      <a :href="`/admin/login/?next=${route.fullPath}`" class="lien">Se connecter</a>
+      <RouterLink :to="{ name: 'connexion', query: { redirection: route.fullPath } }" class="lien">
+        Se connecter
+      </RouterLink>
     </section>
 
     <section v-else-if="statut === 404" role="alert" class="message">

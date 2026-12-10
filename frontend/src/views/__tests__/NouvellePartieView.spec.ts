@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { useSessionStore } from '@/stores/session'
 import { monterAvecRouteur, trouverBouton } from '@/test/outils'
 
 import NouvellePartieView from '../NouvellePartieView.vue'
@@ -48,6 +49,15 @@ const categories = [
   },
 ]
 
+const joueur = {
+  id: 1,
+  email: 'joueur@example.com',
+  pseudo: 'Joueur',
+  est_admin: false,
+  email_verifie: true,
+  inscrit_le: '2026-11-10T19:00:00Z',
+}
+
 function reponse(statut: number, corps: unknown) {
   return new Response(JSON.stringify(corps), {
     status: statut,
@@ -80,7 +90,9 @@ function serveurNormal(autres: Record<string, (corps?: unknown) => Response> = {
 }
 
 async function monter() {
-  const resultat = await monterAvecRouteur(NouvellePartieView, {}, '/partie/nouvelle')
+  const resultat = await monterAvecRouteur(NouvellePartieView, {}, '/partie/nouvelle', (pinia) => {
+    useSessionStore(pinia).utilisateur = joueur
+  })
   await flushPromises()
   return resultat
 }
@@ -96,10 +108,13 @@ describe('NouvellePartieView', () => {
     simulerServeur({
       'GET /api/enigmes/types': () => reponse(200, categories),
       'GET /api/themes/': () => reponse(401, { detail: 'Unauthorized' }),
+      'GET /api/auth/moi': () => reponse(401, { detail: 'Non connecté.' }),
     })
-    const { wrapper } = await monter()
+    const { wrapper, pinia } = await monter()
     expect(wrapper.text()).toContain('Il faut être connecté')
-    expect(wrapper.find('a[href="/admin/login/?next=/partie/nouvelle"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/connexion?redirection=/partie/nouvelle"]').exists()).toBe(true)
+    expect(wrapper.find('a[href^="/admin"]').exists()).toBe(false)
+    expect(useSessionStore(pinia).utilisateur).toBeNull()
   })
 
   it('affiche la mention « Contenu généré par une IA » avec son lien', async () => {

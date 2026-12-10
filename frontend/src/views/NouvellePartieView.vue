@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import MentionIA from '@/components/MentionIA.vue'
 import ApercuTheme from '@/components/partie/ApercuTheme.vue'
@@ -9,8 +9,11 @@ import { ErreurApi } from '@/lib/api'
 import { PALETTE_DEFAUT, variablesPalette } from '@/lib/palette'
 import { creerPartie, listerTypesEnigmes, type CategorieEnigmes } from '@/lib/parties'
 import { listerThemes, obtenirTheme, type Theme } from '@/lib/themes'
+import { useSessionStore } from '@/stores/session'
 
+const route = useRoute()
 const router = useRouter()
+const session = useSessionStore()
 
 const categories = ref<CategorieEnigmes[]>([])
 const themes = ref<Theme[]>([])
@@ -41,7 +44,10 @@ const aide = computed(() => {
 
 function messageDe(e: unknown) {
   if (e instanceof ErreurApi) {
-    if (e.statut === 401) nonConnecte.value = true
+    if (e.statut === 401) {
+      nonConnecte.value = true
+      session.rafraichir()
+    }
     return e.message
   }
   return 'Le serveur ne répond pas.'
@@ -104,12 +110,12 @@ onMounted(charger)
     >
       <h1 class="font-serif text-3xl font-semibold">Nouvelle partie</h1>
       <p>Il faut être connecté pour lancer une partie.</p>
-      <a
-        href="/admin/login/?next=/partie/nouvelle"
+      <RouterLink
+        :to="{ name: 'connexion', query: { redirection: route.fullPath } }"
         class="inline-flex h-11 items-center rounded-md bg-(--p-accent) px-5 font-semibold text-(--p-sur-accent)"
       >
         Se connecter
-      </a>
+      </RouterLink>
     </section>
 
     <template v-else>
