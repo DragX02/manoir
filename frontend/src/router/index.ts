@@ -116,13 +116,13 @@ export const routes: RouteRecordRaw[] = [
     path: '/partie/nouvelle',
     name: 'nouvelle-partie',
     component: () => import('@/views/NouvellePartieView.vue'),
-    meta: { titre: 'Nouvelle partie' },
+    meta: { titre: 'Nouvelle partie', requiertConnexion: true },
   },
   {
     path: '/partie/:id',
     name: 'partie',
     component: () => import('@/views/PartieView.vue'),
-    meta: { titre: 'Partie' },
+    meta: { titre: 'Partie', requiertConnexion: true },
   },
 ]
 
