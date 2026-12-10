@@ -643,3 +643,16 @@ def test_indice_pendant_un_autre_ne_l_efface_pas(client, agents, monkeypatch):
     for salle in ("s1", "s2"):
         corps = {"salle_id": salle, "option": "a"}
         assert envoyer(client, f"parties/{partie_id}/choix", corps).status_code == 200
+
+
+def test_supprimer_efface_le_personnage_chez_les_agents(client, joueur, agents):
+    personnage = ProfilDonjon.objects.get(joueur=joueur)
+    client.delete(f"/api/donjon/personnages/{personnage.id}")
+    assert agents.appels[-1] == ("oublier_joueur", {"joueur_id": personnage.cle_agents})
+
+
+def test_supprimer_meme_si_les_agents_sont_hors_ligne(client, joueur, agents):
+    agents.panne = True
+    personnage = ProfilDonjon.objects.get(joueur=joueur)
+    assert client.delete(f"/api/donjon/personnages/{personnage.id}").status_code == 200
+    assert not ProfilDonjon.objects.filter(id=personnage.id).exists()

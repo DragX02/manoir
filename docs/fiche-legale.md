@@ -2,7 +2,7 @@
 
 Projet 2 du cours 5IDEV, IFOSUP Wavre. Groupe : Adrien et Johan.
 Page légale en production : <https://manoir.olbrechts.cloud/mentions-legales>
-Dernière vérification : 8 décembre 2026.
+Dernière vérification : 10 décembre 2026.
 
 ## Les cinq questions
 
@@ -12,7 +12,7 @@ Dernière vérification : 8 décembre 2026.
 | 2. Que dépose le site sur l'appareil ? | `sessionid`, `csrftoken` (Django). Rien dans le stockage local | Tout est nécessaire : pas de bannière, les cookies sont cités dans la page | F12 > Application > Cookies, en navigation privée avant et après connexion ; [`backend/config/settings.py` L38-39](../backend/config/settings.py#L38-L39) ; [`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts) ; paragraphe [« Cookies »](../frontend/src/data/legal.ts#L63) |
 | 3. Quelles données sur des personnes ? | Joueurs : pseudo, e-mail, mot de passe haché, parties, idée de thème, questions au guide, journal des appels IA, demandes refusées | Données personnelles : une politique, six traitements (tableau ci-dessous) | [`backend/accounts/models.py` L31](../backend/accounts/models.py#L31) ; [`backend/game/models.py`](../backend/game/models.py) (`Theme`, `AppelIA`, `Partie`, `DemandeBloquee`) |
 | 4. Un modèle parle ou génère ? | Le guide converse avec le joueur. Le modèle génère aussi thèmes, mises en scène et indices | Une personne converse : « Vous parlez à une IA » avant le premier message. Le modèle génère du texte : marquage lisible par une machine (rien trouvé, voir « Nos questions ») | [`frontend/src/components/partie/GuideFantome.vue` L51](../frontend/src/components/partie/GuideFantome.vue#L51) ; [`backend/game/ia.py` L154](../backend/game/ia.py#L154) |
-| 5. Le site vend-il en ligne ? | Non. Personne ne paie, `/tarifs` affiche « bientôt disponible » | Rien de plus | [`frontend/src/router/index.ts` L56](../frontend/src/router/index.ts#L56) ; aucun module de paiement dans `package.json` ni `pyproject.toml` |
+| 5. Le site vend-il en ligne ? | Non. `/tarifs` montre trois paliers et leur calcul, avec la mention « Maquette : aucun paiement réel » | Rien de plus | [`TarifsView.vue`](../frontend/src/views/TarifsView.vue) ; aucun module de paiement dans `package.json` ni `pyproject.toml` |
 
 ## Nos traitements
 
@@ -20,8 +20,9 @@ Dernière vérification : 8 décembre 2026.
 | --- | --- | --- | --- | --- |
 | Gérer le compte du joueur | pseudo, e-mail, mot de passe haché | le contrat | tant que le compte existe : sans compte, plus de connexion possible | notre serveur (Belgique), Cloudflare (relais) |
 | Faire fonctionner les parties | thème, progression, points, personnages du donjon | le contrat | effacées avec le compte (`on_delete=CASCADE`) : elles n'ont pas de sens sans le joueur | notre serveur |
-| Générer thèmes, énigmes et réponses du guide | idée de thème, question au guide | le contrat | idée effacée avec le compte ; question au guide jamais enregistrée chez nous. OpenRouter ne garde pas le texte (pas de journalisation activée) | OpenRouter (États-Unis), puis le fournisseur de DeepSeek |
-| Suivre le coût de l'IA et la limite de 30 générations par jour | compte, date, modèle, jetons, coût, durée | l'intérêt légitime | 12 mois : comparer nos coûts sur une année. Lien au compte effacé avec lui (`SET_NULL`) | personne |
+| Garder l'inventaire, la campagne et les étages du donjon | clé `perso-…`, objets, campagne, cartes | le contrat | effacés avec le personnage ou le compte (outil `oublier_joueur`) | service des agents (notre serveur) |
+| Générer thèmes, énigmes, réponses du guide et donjon | idée de thème, question au guide, thème du donjon, nom, classe et origine du héros | le contrat | idée effacée avec le compte ; question au guide jamais enregistrée chez nous. OpenRouter ne garde pas le texte (pas de journalisation activée) | OpenRouter (États-Unis), puis le fournisseur de DeepSeek |
+| Suivre le coût de l'IA et la limite de générations par jour de chaque palier | compte, date, modèle, jetons, coût, durée | l'intérêt légitime | 12 mois : comparer nos coûts sur une année. Lien au compte effacé avec lui (`SET_NULL`) | personne |
 | Protéger le service contre les abus | compte, 500 premiers caractères du texte refusé, raison | l'intérêt légitime | 90 jours : assez pour voir des abus répétés | personne |
 | Envoyer les e-mails de service | e-mail, lien à usage unique | le contrat | le lien expire après usage | Resend (États-Unis) |
 
@@ -36,7 +37,8 @@ Transferts hors UE (OpenRouter, Resend, Cloudflare) : clauses contractuelles typ
 - [x] Le journal des appels IA et les demandes refusées étaient gardés sans limite : commande [`purger_donnees`](../backend/game/management/commands/purger_donnees.py) et son [test](../backend/game/tests/test_purger_donnees.py) — issue #?
 - [ ] Lancer `python manage.py purger_donnees` chaque nuit (tâche planifiée Coolify sur l'application backend) — même issue
 - [x] L'idée de thème restait après la suppression du compte : effacée dans [`api_compte.py` L197](../backend/accounts/api_compte.py#L197) — issue #?
-- [ ] Le service des agents du donjon garde l'inventaire sous la clé `perso-…` après la suppression du compte — issue #?
+- [x] Le service des agents du donjon gardait l'inventaire sous la clé `perso-…` après la suppression du compte : outil `oublier_joueur` appelé par [`api_donjon.py`](../backend/game/api_donjon.py) (`oublier_personnages`) à la suppression d'un personnage et par [`api_compte.py`](../backend/accounts/api_compte.py) à la suppression du compte, avec leurs tests
+- [x] Le nom, la classe et l'origine du héros partent chez OpenRouter pour écrire l'histoire : ajouté dans la page ([`legal.ts`](../frontend/src/data/legal.ts), « Pour générer le jeu »)
 
 ## Les promesses de notre page
 
@@ -54,7 +56,7 @@ Transferts hors UE (OpenRouter, Resend, Cloudflare) : clauses contractuelles typ
 | « demandes refusées gardées 90 jours » | [`purger_donnees.py` L9](../backend/game/management/commands/purger_donnees.py#L9) + tâche planifiée (issue #?) |
 | « le journal ne contient pas le texte échangé » | modèle `AppelIA` dans [`game/models.py` L38](../backend/game/models.py#L38) : aucun champ texte |
 | « fournisseurs qui ne collectent pas les données » | `data_collection: "deny"` dans [`ia.py` L154](../backend/game/ia.py#L154) |
-| « limite de 30 générations par 24 h » | `IA_QUOTA_JOUR` et `quota_atteint` dans [`ia.py` L79](../backend/game/ia.py#L79) |
+| « limite de générations par 24 h de votre palier » | `quota_de` dans [`paliers.py`](../backend/game/paliers.py) et `quota_atteint` dans [`ia.py`](../backend/game/ia.py) |
 | « bouton pour supprimer son compte » | [`SuppressionCompte.vue`](../frontend/src/components/compte/SuppressionCompte.vue), dans [`CompteView.vue` L66](../frontend/src/views/CompteView.vue#L66) |
 | « pas de marquage lisible par une machine, mention à l'écran » | [`legal.ts` L106](../frontend/src/data/legal.ts#L106) ; [`MentionIA.vue`](../frontend/src/components/MentionIA.vue) dans `NouvellePartieView.vue` et `PartieView.vue` |
 | « Vous parlez à une IA, avant votre premier message » | [`GuideFantome.vue` L51](../frontend/src/components/partie/GuideFantome.vue#L51), test dans `GuideFantome.spec.ts` |

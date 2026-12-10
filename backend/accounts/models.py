@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 NOM_GROUPE_ADMIN = "admin"
+PALIERS = [("gratuit", "Gratuit"), ("aventurier", "Aventurier"), ("legende", "Légende")]
 
 
 class UserManager(BaseUserManager):
@@ -49,6 +50,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     date_joined = models.DateTimeField("date d'inscription", default=timezone.now)
     # Vrai une fois que le joueur a cliqué sur le lien reçu par e-mail (voir accounts/verification.py).
     email_verifie = models.BooleanField("e-mail vérifié", default=False)
+    palier = models.CharField(max_length=12, choices=PALIERS, default="gratuit")
 
     objects = UserManager()
 

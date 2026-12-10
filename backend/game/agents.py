@@ -2,18 +2,27 @@ import itertools
 import json
 import urllib.error
 import urllib.request
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 
+from .models import AppelIA
+
 numeros = itertools.count(1)
+CATEGORIES_IA = ("delai", "panne", "credit", "inexploitable")
 
 
 class AgentsIndisponibles(Exception):
-    pass
+    def __init__(self, message, categorie="panne", appels=()):
+        super().__init__(message)
+        self.categorie = categorie
+        self.appels = list(appels)
 
 
 class RefusAgents(Exception):
-    pass
+    def __init__(self, message, appels=()):
+        super().__init__(message)
+        self.appels = list(appels)
 
 
 def lire_corps(type_contenu, texte):
@@ -45,8 +54,49 @@ def resultat_de(corps):
     if isinstance(donnees, dict) and set(donnees) == {"result"}:
         donnees = donnees["result"]
     if isinstance(donnees, dict) and "erreur" in donnees:
-        raise RefusAgents(str(donnees["erreur"]))
+        appels = donnees.get("appels_ia") or []
+        if donnees.get("categorie") in CATEGORIES_IA:
+            raise AgentsIndisponibles(
+                str(donnees["erreur"]), donnees["categorie"], appels
+            )
+        raise RefusAgents(str(donnees["erreur"]), appels)
     return donnees
+
+
+def entier(valeur):
+    try:
+        return max(0, int(valeur or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def montant(valeur):
+    try:
+        return max(Decimal(0), Decimal(str(valeur or 0)))
+    except InvalidOperation:
+        return Decimal(0)
+
+
+def enregistrer_appels(utilisateur, appels):
+    if not isinstance(appels, list):
+        return
+    AppelIA.objects.bulk_create(
+        [
+            AppelIA(
+                utilisateur=utilisateur if getattr(utilisateur, "pk", None) else None,
+                usage=str(appel.get("usage") or "donjon")[:30],
+                modele=str(appel.get("modele") or "")[:80],
+                jetons_entree=entier(appel.get("jetons_entree")),
+                jetons_sortie=entier(appel.get("jetons_sortie")),
+                cout=montant(appel.get("cout")),
+                duree_ms=entier(appel.get("duree_ms")),
+                succes=appel.get("succes") is True,
+                erreur=str(appel.get("erreur") or "")[:20],
+            )
+            for appel in appels
+            if isinstance(appel, dict)
+        ]
+    )
 
 
 def envoyer(corps):

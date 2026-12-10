@@ -1,3 +1,4 @@
+import functools
 import os
 import random
 import uuid
@@ -5,7 +6,7 @@ import uuid
 from mcp.server.mcpserver import MCPServer
 
 from . import inventaire as inv
-from . import skills
+from . import mesures, skills
 from .agents import assets, carte, histoire, items, quete
 from .depot import Depot
 from .garde import TexteRefuse, verifier_texte
@@ -24,6 +25,32 @@ ERREURS = (TexteRefuse, ValueError, KeyError)
 
 def erreur(message: str) -> dict:
     return {"erreur": message}
+
+
+def avec_releve(resultat, releve: dict):
+    if not isinstance(resultat, dict):
+        return resultat
+    if "erreur" in resultat and releve["echec"]:
+        resultat = {**resultat, "categorie": releve["echec"]}
+    if releve["appels"]:
+        resultat = {**resultat, "appels_ia": releve["appels"]}
+    return resultat
+
+
+def outil(fonction):
+    @functools.wraps(fonction)
+    async def mesuree(*args, **kwargs):
+        jeton = mesures.ouvrir()
+        try:
+            resultat = await fonction(*args, **kwargs)
+        except mesures.ErreurFournisseur as e:
+            mesures.echouer(e.categorie)
+            resultat = erreur(str(e))
+        finally:
+            releve = mesures.fermer(jeton)
+        return avec_releve(resultat, releve)
+
+    return mcp.tool()(mesuree)
 
 
 def carte_joueur(la_carte: dict) -> dict:
@@ -63,7 +90,7 @@ async def quete_de_campagne(la_carte: dict, campagne: dict, etage: int, fiche: d
     return {**derniere, "verifiee": False}
 
 
-@mcp.tool()
+@outil
 async def nouvelle_partie(joueur_id: str, theme: str, classe: str, etage: int = 1, fiche: dict | None = None) -> dict:
     """Cree un donjon toujours nouveau (carte et quete), chapitre d'une campagne de dix etages adaptee au heros."""
     fiche = {**(fiche or {}), "classe": classe}
@@ -97,7 +124,7 @@ async def nouvelle_partie(joueur_id: str, theme: str, classe: str, etage: int = 
     }
 
 
-@mcp.tool()
+@outil
 async def asset_monstre(partie_id: str, nom: str, taille: float = 1.8) -> dict:
     """Donne l'asset 3D d'un monstre du theme de la partie, depuis le cache si possible."""
     try:
@@ -108,7 +135,7 @@ async def asset_monstre(partie_id: str, nom: str, taille: float = 1.8) -> dict:
     return {"asset": monstre.model_dump(), "depuis_cache": depuis_cache}
 
 
-@mcp.tool()
+@outil
 async def indice_sous_boss(partie_id: str, salle_id: str) -> dict:
     """Donne l'indice et l'item cle laches par le sous-boss d'une salle."""
     def vaincre(p):
@@ -126,7 +153,7 @@ async def indice_sous_boss(partie_id: str, salle_id: str) -> dict:
     return {**indice, "choix_fait": deja} if deja else indice
 
 
-@mcp.tool()
+@outil
 async def choisir(partie_id: str, salle_id: str, option: str) -> dict:
     """Enregistre le choix du joueur face a un gardien vaincu (a : clemence, b : ambition) et donne sa recompense."""
     if option not in histoire.RECOMPENSES:
@@ -191,7 +218,7 @@ def clore(partie_id: str) -> dict:
     return resultat
 
 
-@mcp.tool()
+@outil
 async def voir_campagne(joueur_id: str) -> dict:
     """Renvoie la campagne du joueur sans ses secrets : chapitre, mystere, chronique, penchant et fin."""
     return {"campagne": histoire.version_joueur(depot.campagne(joueur_id))}
@@ -221,7 +248,7 @@ def ajouter_butin(contenu: dict, gagnes: list[dict]) -> dict:
     return contenu
 
 
-@mcp.tool()
+@outil
 async def butin(partie_id: str, source: str, niveau: int) -> dict:
     """Genere le butin d'un monstre, sous-boss ou boss et l'ajoute a l'inventaire du joueur."""
     try:
@@ -240,7 +267,7 @@ async def butin(partie_id: str, source: str, niveau: int) -> dict:
     return {"butin": [g if g["type"] == "materiau" else inv.masquer(g) for g in gagnes], "inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def fouiller(partie_id: str, x: int, y: int) -> dict:
     """Fouille la cellule du joueur : certaines cachettes contiennent une etoffe speciale, ajoutee a l'inventaire."""
     def fouille(p):
@@ -262,7 +289,7 @@ async def fouiller(partie_id: str, x: int, y: int) -> dict:
     return trouve
 
 
-@mcp.tool()
+@outil
 async def donner_depart(joueur_id: str, classe: str) -> dict:
     """Donne une seule fois l'equipement de depart de la classe : une piece par emplacement et une arme."""
     try:
@@ -281,13 +308,13 @@ async def donner_depart(joueur_id: str, classe: str) -> dict:
     return {"objets": donnes, "inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def voir_inventaire(joueur_id: str) -> dict:
     """Renvoie l'inventaire sauvegarde du joueur, objets non identifies masques."""
     return voir(joueur_id)
 
 
-@mcp.tool()
+@outil
 async def enchanter(joueur_id: str, objet_id: str) -> dict:
     """Tente +1 sur une arme ou armure de l'inventaire : garanti jusqu'a +5, puis risque de retomber a +0. Consomme un parchemin."""
     try:
@@ -297,7 +324,7 @@ async def enchanter(joueur_id: str, objet_id: str) -> dict:
     return {**resultat, "inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def utiliser_potion(joueur_id: str, objet_id: str) -> dict:
     """Retire une potion bue de l'inventaire du joueur et renvoie ses effets."""
     try:
@@ -307,7 +334,7 @@ async def utiliser_potion(joueur_id: str, objet_id: str) -> dict:
     return {"potion": potion, "inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def fabriquer_parchemin(joueur_id: str, formule: str) -> dict:
     """Fabrique un parchemin (enchantement ou identification) avec les matieres de l'inventaire."""
     try:
@@ -317,7 +344,7 @@ async def fabriquer_parchemin(joueur_id: str, formule: str) -> dict:
     return {"inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def identifier(joueur_id: str, cle: str) -> dict:
     """Consomme un parchemin d'identification pour reveler un objet du sac ou un parchemin inconnu (cle m:parchemin_inconnu)."""
     try:
@@ -327,7 +354,7 @@ async def identifier(joueur_id: str, cle: str) -> dict:
     return {**revele, "inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def deplacer(joueur_id: str, cle: str, case: int) -> dict:
     """Pose un objet (id) ou une pile de matiere (m:nom) dans une case du sac ; l'occupant prend sa place."""
     try:
@@ -337,7 +364,7 @@ async def deplacer(joueur_id: str, cle: str, case: int) -> dict:
     return {"inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
 async def jeter(joueur_id: str, cle: str) -> dict:
     """Jette un objet (id) ou toute une pile de matiere (m:nom) du sac."""
     try:
@@ -347,7 +374,13 @@ async def jeter(joueur_id: str, cle: str) -> dict:
     return {"inventaire": inv.vue(contenu)}
 
 
-@mcp.tool()
+@outil
+async def oublier_joueur(joueur_id: str) -> dict:
+    """Efface l'inventaire, la campagne et les parties d'un personnage supprime."""
+    return {"oublie": True, **depot.oublier_joueur(joueur_id)}
+
+
+@outil
 async def repondre_enigme(partie_id: str, reponse: str) -> dict:
     """Verifie la reponse a l'enigme finale apres le boss."""
     try:
@@ -358,7 +391,7 @@ async def repondre_enigme(partie_id: str, reponse: str) -> dict:
     return {"sortie": True, **clore(partie_id)} if reussi else {"sortie": False}
 
 
-@mcp.tool()
+@outil
 async def deposer_items(partie_id: str, items_cles: list[str]) -> dict:
     """Verifie si les items cles deposes ouvrent la sortie."""
     try:
@@ -370,7 +403,7 @@ async def deposer_items(partie_id: str, items_cles: list[str]) -> dict:
 
 
 def enregistrer_outils_admin():
-    @mcp.tool()
+    @outil
     async def admin_creer_item(joueur_id: str, type_item: str, niveau: int, rarete: str, theme: str, enchant: int = 0, sorte: str = "vie", emplacement: str | None = None) -> dict:
         """Admin : cree un item et le donne au joueur."""
         try:
@@ -380,13 +413,13 @@ def enregistrer_outils_admin():
         modifier(joueur_id, lambda c: (inv.ajouter_objet(c, objet), None))
         return objet
 
-    @mcp.tool()
+    @outil
     async def admin_donner_matiere(joueur_id: str, matiere: str, quantite: int = 1) -> dict:
         """Admin : ajoute une matiere, une etoffe ou un parchemin a l'inventaire du joueur."""
         contenu, _ = modifier(joueur_id, lambda c: (inv.ajouter_matiere(c, matiere, max(1, min(quantite, 99))), None))
         return inv.vue(contenu)
 
-    @mcp.tool()
+    @outil
     async def admin_voir_partie(partie_id: str) -> dict:
         """Admin : renvoie toute la partie, reponse de l'enigme comprise."""
         try:
@@ -394,24 +427,24 @@ def enregistrer_outils_admin():
         except KeyError as e:
             return erreur(str(e))
 
-    @mcp.tool()
+    @outil
     async def admin_lister_parties() -> dict:
         """Admin : liste les dernieres parties."""
         return {"parties": depot.lister_parties()}
 
-    @mcp.tool()
+    @outil
     async def admin_lister_skills() -> dict:
         """Admin : liste les skills qui donnent leurs consignes aux 4 agents."""
         return {"skills": skills.lister()}
 
-    @mcp.tool()
+    @outil
     async def admin_voir_skill(nom: str) -> dict:
         """Admin : affiche le contenu d'un skill."""
         if nom not in {s["nom"] for s in skills.lister()}:
             return {"erreur": "skill inconnu"}
         return {"nom": nom, "contenu": skills.charger(nom)}
 
-    @mcp.tool()
+    @outil
     async def admin_stats_cache() -> dict:
         """Admin : nombre d'assets et de textes en cache et nombre de reutilisations."""
         return depot.stats_cache()

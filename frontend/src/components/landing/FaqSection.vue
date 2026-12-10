@@ -27,7 +27,7 @@ const questions = [
   {
     question: 'Comment fonctionne le quota ?',
     reponse:
-      'Chaque offre fixe un nombre d’énigmes que tu peux jouer par période de 24 heures. Les offres sont encore à définir.',
+      'Chaque palier fixe un nombre de générations IA par période de 24 heures. Le palier gratuit suffit pour découvrir le jeu ; les prix des paliers payants sont calculés sur les coûts mesurés.',
   },
   {
     question: 'Et la suite ?',

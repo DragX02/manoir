@@ -4,7 +4,6 @@ import { PAGE_DU_JOUEUR } from '@/lib/redirection'
 import { useSessionStore } from '@/stores/session'
 import LandingView from '@/views/LandingView.vue'
 
-// La page tarifs est provisoire : sa vue affiche le titre donné dans `meta`.
 // `meta.invite` : page réservée aux visiteurs, un joueur déjà connecté est renvoyé à son tableau de bord.
 // `meta.requiertConnexion` : page réservée aux joueurs connectés, un visiteur est renvoyé à la connexion.
 // Les routes sont exportées pour pouvoir être testées avec un historique en mémoire.
@@ -61,7 +60,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/tarifs',
     name: 'tarifs',
-    component: () => import('@/views/BientotDisponibleView.vue'),
+    component: () => import('@/views/TarifsView.vue'),
     meta: { titre: 'Tarifs' },
   },
   {

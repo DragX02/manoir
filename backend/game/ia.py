@@ -8,7 +8,8 @@ from django.utils import timezone
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 from pydantic import ValidationError
 
-from .models import AppelIA
+from .models import AppelIA, ReglageIA
+from .paliers import quota_de
 
 URL_OPENROUTER = "https://openrouter.ai/api/v1"
 
@@ -78,10 +79,28 @@ def creer_client(fournisseur=OPENROUTER):
 
 def quota_atteint(utilisateur):
     depuis = timezone.now() - timedelta(days=1)
+    return AppelIA.objects.filter(
+        utilisateur=utilisateur, cree_le__gte=depuis
+    ).count() >= quota_de(utilisateur)
+
+
+def panne_simulee():
     return (
-        AppelIA.objects.filter(utilisateur=utilisateur, cree_le__gte=depuis).count()
-        >= settings.IA_QUOTA_JOUR
+        ReglageIA.objects.filter(pk=1).values_list("panne_simulee", flat=True).first()
+        or ""
     )
+
+
+def simuler_panne(utilisateur, usage, modele):
+    categorie = panne_simulee()
+    if categorie:
+        AppelIA.objects.create(
+            utilisateur=utilisateur if getattr(utilisateur, "pk", None) else None,
+            usage=usage,
+            modele=modele,
+            erreur=categorie,
+        )
+        raise ErreurIA(categorie)
 
 
 def verifier_quota(utilisateur):
@@ -202,6 +221,7 @@ def generer_json(
     essais=3,
     fournisseur=OPENROUTER,
 ):
+    simuler_panne(utilisateur, usage, modele)
     if fournisseur == OPENROUTER and not settings.OPENROUTER_API_KEY:
         raise ErreurIA("panne")
     client = creer_client(fournisseur)

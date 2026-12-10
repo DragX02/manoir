@@ -313,3 +313,24 @@ def test_supprimer_son_compte_efface_ses_idees_de_theme(connecte, joueur):
     theme.refresh_from_db()
     assert theme.idee == ""
     assert theme.cree_par is None
+
+
+def test_supprimer_son_compte_efface_ses_personnages_chez_les_agents(
+    connecte, joueur, monkeypatch
+):
+    from game import api_donjon
+    from game.models import ProfilDonjon
+
+    ProfilDonjon.objects.create(joueur=joueur, pseudo="Ombre", cle_agents="perso-1")
+    ProfilDonjon.objects.create(joueur=joueur, pseudo="Braise", cle_agents="perso-2")
+    oublies = []
+    monkeypatch.setattr(
+        api_donjon,
+        "appeler_agent",
+        lambda outil, **arguments: oublies.append((outil, arguments["joueur_id"])),
+    )
+    assert supprimer(connecte).status_code == 204
+    assert sorted(oublies) == [
+        ("oublier_joueur", "perso-1"),
+        ("oublier_joueur", "perso-2"),
+    ]

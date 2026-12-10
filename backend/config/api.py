@@ -9,6 +9,7 @@ from game.admin_api import router_admin
 from game.api import router as router_themes
 from game.api import router_enigmes, router_parties
 from game.api_donjon import router_donjon
+from game.api_tarifs import router_tarifs
 from game.tableau_admin_api import router_tableau_admin
 
 from .erreurs import corps_422
@@ -28,6 +29,7 @@ api.add_router("/parties/", router_parties)
 api.add_router("/admin/", router_admin)
 api.add_router("/donjon/", router_donjon)
 api.add_router("/tableau-admin/", router_tableau_admin)
+api.add_router("/tarifs", router_tarifs)
 
 MESSAGES_VALIDATION = {
     "missing": "Ce champ est obligatoire.",

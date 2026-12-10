@@ -3,7 +3,7 @@ import json
 import os
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Column, DateTime, Integer, MetaData, String, Table, create_engine, func, insert, select, update
+from sqlalchemy import JSON, Column, DateTime, Integer, MetaData, String, Table, create_engine, delete, func, insert, select, update
 
 from .garde import normaliser
 
@@ -163,6 +163,13 @@ class Depot:
             else:
                 c.execute(insert(campagnes).values(joueur_id=joueur_id, donnees=donnees, maj_le=maintenant()))
         return donnees, resultat
+
+    def oublier_joueur(self, joueur_id: str) -> dict:
+        with self.moteur.begin() as c:
+            nb_parties = c.execute(delete(parties).where(parties.c.joueur_id == joueur_id)).rowcount
+            c.execute(delete(inventaires).where(inventaires.c.joueur_id == joueur_id))
+            c.execute(delete(campagnes).where(campagnes.c.joueur_id == joueur_id))
+        return {"parties": nb_parties}
 
     def lister_parties(self, limite: int = 50) -> list[dict]:
         with self.moteur.begin() as c:

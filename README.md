@@ -177,7 +177,8 @@ IA_MODELE_RAPIDE=ollama:ministral-3:latest
 
 `feature/*` → pull request vers `Dev` → `main` en fin de projet.
 
-La CI GitHub Actions s'exécute à chaque push et pull request sur `Dev` et `main`.
+La CI GitHub Actions s'exécute à chaque push et pull request sur `Dev` et `main` : lint, types,
+tests et build du frontend, ruff et pytest du backend, pytest des agents avec un faux LLM.
 
 ## Déploiement
 

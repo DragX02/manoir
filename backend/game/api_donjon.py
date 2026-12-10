@@ -1,3 +1,4 @@
+import logging
 import re
 import uuid
 from datetime import timedelta
@@ -11,7 +12,12 @@ from ninja import Router, Schema, Status
 from ninja.security import django_auth
 from pydantic import Field
 
-from .agents import AgentsIndisponibles, RefusAgents, appeler_agent
+from .agents import (
+    AgentsIndisponibles,
+    RefusAgents,
+    appeler_agent,
+    enregistrer_appels,
+)
 from .apparence import (
     CHOIX,
     CURSEURS,
@@ -21,6 +27,7 @@ from .apparence import (
 )
 from .donjon import (
     ASSETS_PAR_PARTIE,
+    CHAPITRES_CAMPAGNE,
     CLASSES,
     FORMULES,
     FOUILLES_PAR_PARTIE,
@@ -31,12 +38,14 @@ from .donjon import (
     problemes_profil,
     progression,
 )
-from .models import PartieDonjon, ProfilDonjon
+from .ia import MESSAGES as MESSAGES_IA
+from .ia import panne_simulee, quota_atteint
+from .models import AppelIA, PartieDonjon, ProfilDonjon
 from .securite import DemandeRefusee, controler_entree
 
 router_donjon = Router(tags=["donjon"], auth=django_auth)
 
-ERREURS = frozenset({400, 404, 409, 429, 503})
+ERREURS = frozenset({400, 402, 404, 409, 422, 429, 503, 504})
 SESSION_PERSONNAGE = "personnage_donjon"
 PSEUDO = re.compile(r"^[\w-]{3,20}$")
 
@@ -158,17 +167,72 @@ def erreur(code, detail, categorie):
     return Status(code, {"detail": detail, "categorie": categorie})
 
 
-def agent(outil, **arguments):
-    try:
-        return appeler_agent(outil, **arguments)
-    except AgentsIndisponibles:
+journal_agents = logging.getLogger("game.agents")
+
+
+def oublier_personnages(cles):
+    for cle in cles:
+        try:
+            appeler_agent("oublier_joueur", joueur_id=cle)
+        except (AgentsIndisponibles, RefusAgents) as probleme:
+            journal_agents.warning(
+                "Personnage %s non effacé chez les agents : %s", cle, probleme
+            )
+
+
+OUTILS_IA = frozenset({"nouvelle_partie", "asset_monstre", "butin"})
+STATUTS_IA = {"delai": 504, "panne": 503, "credit": 402, "inexploitable": 422}
+
+
+def erreur_ia(categorie):
+    if categorie == "panne":
         return erreur(
             503,
             "Les agents du donjon sont indisponibles. Réessaie dans un instant.",
             "panne",
         )
+    return erreur(STATUTS_IA[categorie], MESSAGES_IA[categorie], categorie)
+
+
+def debut_de_campagne(etage):
+    return (etage - 1) % CHAPITRES_CAMPAGNE == 0
+
+
+def blocage_ia(outil, joueur, etage):
+    categorie = panne_simulee()
+    if categorie:
+        AppelIA.objects.create(
+            utilisateur=joueur,
+            usage=f"donjon_{outil}"[:30],
+            modele="simulation",
+            erreur=categorie,
+        )
+        return erreur_ia(categorie)
+    if (
+        outil == "nouvelle_partie"
+        and debut_de_campagne(etage)
+        and quota_atteint(joueur)
+    ):
+        return erreur(429, MESSAGES_IA["credit"], "credit")
+    return None
+
+
+def agent(outil, joueur=None, **arguments):
+    if outil in OUTILS_IA and joueur is not None:
+        bloque = blocage_ia(outil, joueur, arguments.get("etage", 1))
+        if bloque:
+            return bloque
+    try:
+        resultat = appeler_agent(outil, **arguments)
+    except AgentsIndisponibles as panne:
+        enregistrer_appels(joueur, panne.appels)
+        return erreur_ia(panne.categorie)
     except RefusAgents as refus:
+        enregistrer_appels(joueur, refus.appels)
         return erreur(400, str(refus), "refus")
+    if isinstance(resultat, dict) and "appels_ia" in resultat:
+        enregistrer_appels(joueur, resultat.pop("appels_ia"))
+    return resultat
 
 
 def probleme_equipement(equipement, objets):
@@ -380,6 +444,7 @@ def supprimer_personnage(request, personnage_id: int):
     personnage = personnage_du_joueur(request, personnage_id)
     if request.session.get(SESSION_PERSONNAGE) == personnage.id:
         request.session.pop(SESSION_PERSONNAGE, None)
+    oublier_personnages([personnage.cle_agents])
     personnage.delete()
     return {"supprime": personnage_id}
 
@@ -548,6 +613,7 @@ def nouvelle_partie(request, donnees: NouvellePartieSchema):
     etage = precedente.etage + 1 if precedente else 1
     resultat = agent(
         "nouvelle_partie",
+        joueur=request.user,
         joueur_id=profil.cle_agents,
         theme=theme,
         classe=profil.classe,
@@ -586,7 +652,11 @@ def monstre(request, partie_id: str, donnees: MonstreSchema):
     except DemandeRefusee as refus_securite:
         return refus_de(refus_securite)
     resultat = agent(
-        "asset_monstre", partie_id=partie.id, nom=nom, taille=donnees.taille
+        "asset_monstre",
+        joueur=request.user,
+        partie_id=partie.id,
+        nom=nom,
+        taille=donnees.taille,
     )
     if not isinstance(resultat, Status):
         partie.assets += 1
@@ -629,7 +699,13 @@ def butin(request, partie_id: str, donnees: ButinSchema):
         return erreur(429, "Plus de butin de ce type dans ce donjon.", "credit")
     experience = partie.personnage.experience if partie.personnage else 0
     niveau = min(NIVEAU_MAX, niveau_pour(experience) + (partie.etage - 1) * 2)
-    resultat = agent("butin", partie_id=partie.id, source=donnees.source, niveau=niveau)
+    resultat = agent(
+        "butin",
+        joueur=request.user,
+        partie_id=partie.id,
+        source=donnees.source,
+        niveau=niveau,
+    )
     if not isinstance(resultat, Status):
         partie.butins = {**partie.butins, donnees.source: deja + 1}
         partie.save(update_fields=["butins", "maj_le"])

@@ -1,5 +1,5 @@
 # Intégration continue : à chaque push sur Dev ou main, et à chaque PR vers ces branches,
-# on vérifie le code et on lance les tests du frontend et du backend, et on construit le site.
+# on vérifie le code et on lance les tests du frontend, du backend et des agents, et on construit le site.
 name: CI
 
 on:
@@ -71,4 +71,20 @@ jobs:
           python-version: "3.13"
       - run: uv sync
       - run: uv run ruff check
+      - run: uv run pytest
+
+  agents:
+    name: Agents du donjon (tests avec un faux LLM)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-agents
+    env:
+      OPENROUTER_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync
       - run: uv run pytest

@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { dollars, nombre, pourcent } from '@/lib/formats'
+import { dollars, nombre, nomPalier, pourcent } from '@/lib/formats'
 import type { Consommation } from '@/lib/tableauAdmin'
 
 defineProps<{ consommation: Consommation }>()
@@ -21,6 +21,7 @@ defineProps<{ consommation: Consommation }>()
     <TableHeader>
       <TableRow>
         <TableHead>Joueur</TableHead>
+        <TableHead>Palier</TableHead>
         <TableHead class="text-right">Appels</TableHead>
         <TableHead class="text-right">Coût</TableHead>
         <TableHead>Quota</TableHead>
@@ -29,6 +30,12 @@ defineProps<{ consommation: Consommation }>()
     <TableBody>
       <TableRow v-for="joueur in consommation.joueurs" :key="joueur.pseudo">
         <TableHead scope="row">{{ joueur.pseudo }}</TableHead>
+        <TableCell>
+          {{ nomPalier(joueur.palier) }}
+          <span class="text-muted-foreground"
+            >({{ nombre(consommation.quotas[joueur.palier] ?? consommation.quota) }})</span
+          >
+        </TableCell>
         <TableCell class="text-right">{{ nombre(joueur.appels) }}</TableCell>
         <TableCell class="text-right">{{ dollars(joueur.cout) }}</TableCell>
         <TableCell>

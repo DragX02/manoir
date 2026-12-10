@@ -35,7 +35,24 @@ const LIBELLES: Record<string, string> = {
   triche: 'Triche',
   hors_sujet: 'Hors sujet',
   rafale: 'Rafale de demandes',
+  donjon_carte: 'Carte du donjon',
+  donjon_quete: 'Quête du donjon',
+  donjon_scenario: 'Scénario de campagne',
+  donjon_solveur: 'Vérification de l’énigme',
+  donjon_asset: 'Monstre 3D',
+  donjon_item: 'Objet du butin',
+  donjon_nouvelle_partie: 'Entrée dans un étage',
+  donjon_asset_monstre: 'Monstre 3D',
+  donjon_butin: 'Butin',
 }
+
+const PALIERS: Record<string, string> = {
+  gratuit: 'Gratuit',
+  aventurier: 'Aventurier',
+  legende: 'Légende',
+}
+
+export const nomPalier = (code: string) => PALIERS[code] ?? code
 
 export const libelle = (code: string) => LIBELLES[code] ?? code
 

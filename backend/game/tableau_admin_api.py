@@ -1,10 +1,12 @@
 from datetime import date, datetime
+from typing import Literal
 
 from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.security import SessionAuth
 
 from . import tableau_admin
+from .models import JournalAdmin
 
 
 class SessionAdmin(SessionAuth):
@@ -79,6 +81,7 @@ class RepartitionSchema(Schema):
 
 class JoueurSchema(Schema):
     pseudo: str
+    palier: str
     appels: int
     cout: str
     part_quota: float
@@ -86,6 +89,7 @@ class JoueurSchema(Schema):
 
 class JoueursSchema(Schema):
     quota: int
+    quotas: dict[str, int]
     joueurs: list[JoueurSchema]
 
 
@@ -155,3 +159,32 @@ def demandes_bloquees(request, limite: int = 20):
 @router_tableau_admin.get("/stock", response=StockSchema)
 def stock(request):
     return tableau_admin.stock()
+
+
+class ChoixPanneSchema(Schema):
+    code: str
+    nom: str
+
+
+class SimulationSchema(Schema):
+    panne_simulee: str
+    choix: list[ChoixPanneSchema]
+
+
+class NouvelleSimulationSchema(Schema):
+    panne_simulee: Literal["", "delai", "panne", "credit", "inexploitable"]
+
+
+@router_tableau_admin.get("/simulation", response=SimulationSchema)
+def simulation(request):
+    return tableau_admin.simulation()
+
+
+@router_tableau_admin.put("/simulation", response=SimulationSchema)
+def simuler(request, donnees: NouvelleSimulationSchema):
+    JournalAdmin.objects.create(
+        action="simuler_panne_ia",
+        cible=donnees.panne_simulee or "aucune",
+        details={"par": request.auth.pseudo},
+    )
+    return tableau_admin.simuler(donnees.panne_simulee)
