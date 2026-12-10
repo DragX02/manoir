@@ -8,13 +8,14 @@ from django.utils import timezone
 
 from .enigmes.catalogue import NOMS, TYPES_CONNUS
 from .enigmes.mecaniques import MECANIQUES
-from .models import AppelIA, DemandeBloquee, EnigmeStockee, Theme
+from .models import AppelIA, DemandeBloquee, EnigmeStockee, ReglageIA, Theme
+from .paliers import paliers
 
 CATEGORIES_ERREUR = {
     "delai": ["delai"],
     "panne": ["panne"],
     "credit": ["credit"],
-    "inexploitable": ["rejet", "coupee"],
+    "inexploitable": ["rejet", "coupee", "inexploitable"],
     "format": ["format"],
 }
 
@@ -132,26 +133,41 @@ def repartition(jours):
 
 
 def consommation_joueurs(limite):
-    quota = settings.IA_QUOTA_JOUR
+    quotas = {palier["code"]: palier["quota"] for palier in paliers()}
     groupes = (
         depuis(1)
         .filter(utilisateur__isnull=False)
-        .values("utilisateur_id", "utilisateur__pseudo")
+        .values("utilisateur_id", "utilisateur__pseudo", "utilisateur__palier")
         .annotate(appels=Count("id"), depense=Sum("cout"))
         .order_by("-appels", "-depense", "utilisateur_id")
     )
-    return {
-        "quota": quota,
-        "joueurs": [
+    joueurs = []
+    for groupe in groupes[:limite]:
+        quota = quotas.get(groupe["utilisateur__palier"], settings.IA_QUOTA_JOUR)
+        joueurs.append(
             {
                 "pseudo": groupe["utilisateur__pseudo"],
+                "palier": groupe["utilisateur__palier"],
                 "appels": groupe["appels"],
                 "cout": montant(groupe["depense"]),
                 "part_quota": proportion(groupe["appels"], quota) if quota else 1.0,
             }
-            for groupe in groupes[:limite]
-        ],
+        )
+    return {"quota": settings.IA_QUOTA_JOUR, "quotas": quotas, "joueurs": joueurs}
+
+
+def simulation():
+    return {
+        "panne_simulee": ReglageIA.courant().panne_simulee,
+        "choix": [{"code": code, "nom": nom} for code, nom in ReglageIA.PANNES],
     }
+
+
+def simuler(categorie):
+    reglage = ReglageIA.courant()
+    reglage.panne_simulee = categorie
+    reglage.save()
+    return simulation()
 
 
 def derniers_appels(limite, erreurs_seulement):

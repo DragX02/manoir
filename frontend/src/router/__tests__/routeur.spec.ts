@@ -84,12 +84,10 @@ describe('App + routeur', () => {
     wrapper.unmount()
   })
 
-  // Protège : chaque page provisoire affiche son titre et « bientôt disponible », avec retour à l'accueil.
-  it('affiche la page provisoire /tarifs', async () => {
+  it('affiche la page des tarifs sur /tarifs', async () => {
     const { wrapper } = await monterA('/tarifs')
     expect(wrapper.get('h1').text()).toBe('Tarifs')
-    expect(wrapper.text()).toContain('bientôt disponible')
-    expect(wrapper.get('a[href="/"]').text()).toContain('Retour à l’accueil'.replace('’', "'"))
+    expect(wrapper.get('a[href="/"]').text()).toBe('Accueil')
     wrapper.unmount()
   })
 

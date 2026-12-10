@@ -12,6 +12,7 @@ import ErreursIA from '@/components/admin/ErreursIA.vue'
 import EtatStock from '@/components/admin/EtatStock.vue'
 import IndicateursIA from '@/components/admin/IndicateursIA.vue'
 import RepartitionIA from '@/components/admin/RepartitionIA.vue'
+import SimulationPanne from '@/components/admin/SimulationPanne.vue'
 import EnteteJoueur from '@/components/compte/EnteteJoueur.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +22,7 @@ import {
   lireDemandesBloquees,
   lireRepartition,
   lireResume,
+  lireSimulation,
   lireStock,
 } from '@/lib/tableauAdmin'
 import { useSource } from '@/lib/useSource'
@@ -34,8 +36,9 @@ const consommation = useSource(lireConsommation)
 const appels = useSource(() => lireAppels(erreursSeulement.value))
 const demandes = useSource(lireDemandesBloquees)
 const stock = useSource(lireStock)
+const simulation = useSource(lireSimulation)
 
-const sources = [resume, couts, repartition, consommation, appels, demandes, stock]
+const sources = [resume, couts, repartition, consommation, appels, demandes, stock, simulation]
 
 const enCours = computed(() => sources.some((source) => source.enCours))
 
@@ -147,6 +150,18 @@ onMounted(actualiser)
 
     <BlocAdmin titre="État du stock" :source="stock">
       <EtatStock v-if="stock.donnees" :stock="stock.donnees" />
+    </BlocAdmin>
+
+    <BlocAdmin
+      titre="Simulation d’erreur IA"
+      description="Pour la démonstration : tant qu’une panne est active, chaque génération IA échoue avec cette erreur, côté énigmes comme côté donjon."
+      :source="simulation"
+    >
+      <SimulationPanne
+        v-if="simulation.donnees"
+        :simulation="simulation.donnees"
+        @change="(nouvelle) => (simulation.donnees = nouvelle)"
+      />
     </BlocAdmin>
   </main>
 </template>

@@ -6,6 +6,7 @@ from .models import (
     Partie,
     PartieDonjon,
     ProfilDonjon,
+    ReglageIA,
     Resolution,
     Theme,
 )
@@ -89,3 +90,11 @@ class ProfilDonjonAdmin(admin.ModelAdmin):
     list_display = ("pseudo", "joueur", "classe", "experience", "intro_vue", "maj_le")
     list_filter = ("classe", "intro_vue")
     search_fields = ("pseudo",)
+
+
+@admin.register(ReglageIA)
+class ReglageIAAdmin(admin.ModelAdmin):
+    list_display = ("panne_simulee", "maj_le")
+
+    def has_add_permission(self, request):
+        return not ReglageIA.objects.exists()

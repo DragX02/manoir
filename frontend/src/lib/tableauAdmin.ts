@@ -53,6 +53,7 @@ export type Repartition = {
 
 export type ConsommationJoueur = {
   pseudo: string
+  palier: string
   appels: number
   cout: string
   part_quota: number
@@ -60,6 +61,7 @@ export type ConsommationJoueur = {
 
 export type Consommation = {
   quota: number
+  quotas: Record<string, number>
   joueurs: ConsommationJoueur[]
 }
 
@@ -96,6 +98,13 @@ export type Stock = {
   themes_masques: number
 }
 
+export type CategorieSimulee = '' | 'delai' | 'panne' | 'credit' | 'inexploitable'
+
+export type Simulation = {
+  panne_simulee: CategorieSimulee
+  choix: { code: CategorieSimulee; nom: string }[]
+}
+
 function lire<T>(chemin: string) {
   return appelerApi<T>(`/tableau-admin/${chemin}`)
 }
@@ -114,3 +123,11 @@ export const lireAppels = (erreursSeulement = false) =>
 export const lireDemandesBloquees = () => lire<DemandeBloquee[]>('demandes-bloquees')
 
 export const lireStock = () => lire<Stock>('stock')
+
+export const lireSimulation = () => lire<Simulation>('simulation')
+
+export const changerSimulation = (panne: CategorieSimulee) =>
+  appelerApi<Simulation>('/tableau-admin/simulation', {
+    methode: 'PUT',
+    corps: { panne_simulee: panne },
+  })

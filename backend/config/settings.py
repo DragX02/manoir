@@ -166,6 +166,12 @@ OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 IA_MODELE_THEME = os.environ.get("IA_MODELE_THEME", "deepseek/deepseek-v4.1-flash-1017")
 IA_DELAI_SECONDES = float(os.environ.get("IA_DELAI_SECONDES", "60"))
 IA_QUOTA_JOUR = int(os.environ.get("IA_QUOTA_JOUR", "30"))
+IA_QUOTA_AVENTURIER = int(os.environ.get("IA_QUOTA_AVENTURIER", "150"))
+IA_QUOTA_LEGENDE = int(os.environ.get("IA_QUOTA_LEGENDE", "500"))
+PRIX_AVENTURIER = os.environ.get("PRIX_AVENTURIER", "4.99")
+PRIX_LEGENDE = os.environ.get("PRIX_LEGENDE", "9.99")
+TAUX_USD_EUR = os.environ.get("TAUX_USD_EUR", "0.92")
+COUT_APPEL_PAR_DEFAUT = os.environ.get("COUT_APPEL_PAR_DEFAUT", "0.0005")
 
 
 def separer_modele(valeur, fournisseur):

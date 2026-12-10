@@ -1,8 +1,8 @@
-import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { familles, offres, progression, typesEnigmes } from '@/data/produit'
-import { monterAvecRouteur, trouverLien } from '@/test/outils'
+import { familles, progression, typesEnigmes } from '@/data/produit'
+import { monterAvecRouteur, reponseJson, simulerServeur, trouverLien } from '@/test/outils'
 
 import AvertissementsSection from '../AvertissementsSection.vue'
 import CommentCaMarcheSection from '../CommentCaMarcheSection.vue'
@@ -12,12 +12,11 @@ import TarifsSection from '../TarifsSection.vue'
 
 const progressionInitiale = { ...progression }
 const typesInitiaux = typesEnigmes.map((t) => ({ ...t }))
-const offresInitiales = offres.map((o) => ({ ...o }))
 
 afterEach(() => {
   Object.assign(progression, progressionInitiale)
   typesEnigmes.forEach((t, i) => Object.assign(t, typesInitiaux[i]))
-  offres.forEach((o, i) => Object.assign(o, offresInitiales[i]))
+  vi.unstubAllGlobals()
 })
 
 describe('CommentCaMarcheSection', () => {
@@ -92,35 +91,72 @@ describe('ProgressionSection', () => {
   })
 })
 
+const tarifs = {
+  jours: 30,
+  appels_mesures: 120,
+  etages_mesures: 8,
+  cout_appel: '0.000400',
+  cout_etage: '0.0031',
+  taux_usd_eur: '0.92',
+  paliers: [
+    {
+      code: 'gratuit',
+      nom: 'Gratuit',
+      prix: '0.00',
+      quota_jour: 30,
+      cout_max_mois: '0.36',
+      marge: '-0.36',
+    },
+    {
+      code: 'aventurier',
+      nom: 'Aventurier',
+      prix: '4.99',
+      quota_jour: 150,
+      cout_max_mois: '1.80',
+      marge: '3.19',
+    },
+    {
+      code: 'legende',
+      nom: 'Légende',
+      prix: '9.99',
+      quota_jour: 500,
+      cout_max_mois: '6.00',
+      marge: '3.99',
+    },
+  ],
+}
+
 describe('TarifsSection', () => {
-  it('affiche 3 offres avec des valeurs « à définir »', async () => {
+  it('affiche les trois paliers renvoyés par le serveur', async () => {
+    simulerServeur({ 'GET /api/tarifs': () => reponseJson(200, tarifs) })
     const { wrapper } = await monterAvecRouteur(TarifsSection)
-    expect(wrapper.findAll('ul > li')).toHaveLength(3)
-    expect(wrapper.text()).toContain('Offre 1')
-    expect(wrapper.text()).toContain('Offre 3')
-    expect(wrapper.findAll('ul > li').every((li) => li.text().includes('Prix à définir'))).toBe(
-      true,
-    )
-    expect(wrapper.text()).toContain('Quota d’énigmes à définir')
+    await flushPromises()
+    const cartes = wrapper.findAll('ul > li').map((li) => li.text().replace(/\s+/g, ' '))
+    expect(cartes).toHaveLength(3)
+    expect(cartes[0]).toContain('Gratuit')
+    expect(cartes[1]).toContain('4,99 € / mois')
+    expect(cartes[2]).toContain('500 générations IA par 24 h')
   })
 
   it('signale que c’est une maquette sans paiement réel', async () => {
+    simulerServeur({ 'GET /api/tarifs': () => reponseJson(200, tarifs) })
     const { wrapper } = await monterAvecRouteur(TarifsSection)
     expect(wrapper.text()).toContain('aucun paiement réel')
   })
 
   it('renvoie vers /tarifs', async () => {
+    simulerServeur({ 'GET /api/tarifs': () => reponseJson(200, tarifs) })
     const { wrapper } = await monterAvecRouteur(TarifsSection)
-    expect(trouverLien(wrapper.element, 'Voir les offres').getAttribute('href')).toBe('/tarifs')
+    expect(trouverLien(wrapper.element, 'Voir le calcul des prix').getAttribute('href')).toBe(
+      '/tarifs',
+    )
   })
 
-  it('affiche le nom, le prix et le quota d’une offre renseignée', async () => {
-    Object.assign(offres[0]!, { nom: 'Test', quotaEnigmes24h: 12, prix: '3 € / mois' })
+  it('reste lisible quand le serveur ne répond pas', async () => {
+    simulerServeur({ 'GET /api/tarifs': () => reponseJson(503, {}) })
     const { wrapper } = await monterAvecRouteur(TarifsSection)
-    const texte = wrapper.findAll('ul > li')[0]!.text()
-    expect(texte).toContain('Test')
-    expect(texte).toContain('3 € / mois')
-    expect(texte).toContain('12 énigmes par 24 h')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Les tarifs ne sont pas disponibles')
   })
 })
 

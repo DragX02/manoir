@@ -1,7 +1,7 @@
 export const editeur = {
   nom: 'Adrien et Johan',
   contact: 'contact@olbrechts.cloud',
-  dateMiseAJour: '8 décembre 2026',
+  dateMiseAJour: '10 décembre 2026',
 }
 
 export type Bloc = { type: 'paragraphe'; texte: string } | { type: 'liste'; elements: string[] }
@@ -45,9 +45,9 @@ export const sections: SectionLegale[] = [
         blocs: [
           l(
             'Pour votre compte, nous gardons votre pseudo, votre e-mail et votre mot de passe haché, parce que vous nous demandez ce service ; nous les gardons tant que le compte existe, sur notre serveur en Belgique.',
-            'Pour vos parties, nous gardons votre thème, votre progression, vos points et vos personnages du donjon, parce que vous nous demandez ce service ; ils sont effacés avec votre compte.',
-            'Pour générer le jeu, nous envoyons votre idée de thème et vos questions au guide à OpenRouter (États-Unis), qui les transmet au fournisseur du modèle DeepSeek, parce que vous nous demandez ce service. Nous n’enregistrons pas vos questions au guide. Votre idée de thème est effacée avec votre compte ; le thème généré reste dans le catalogue du jeu.',
-            'Pour suivre le coût de l’IA et la limite de 30 générations par jour, nous gardons la date, le modèle, le nombre de jetons et le coût de chaque appel, au titre de notre intérêt légitime ; nous les gardons 12 mois, sans le texte échangé, et le lien avec votre compte disparaît quand vous le supprimez. Personne d’autre ne les reçoit.',
+            'Pour vos parties, nous gardons votre thème, votre progression, vos points et vos personnages du donjon, parce que vous nous demandez ce service ; ils sont effacés avec votre compte. L’inventaire, la campagne et les étages d’un personnage sont gardés par notre service des agents du donjon, sous un code qui ne contient ni votre nom ni votre e-mail ; ils sont effacés quand vous supprimez le personnage ou votre compte.',
+            'Pour générer le jeu, nous envoyons votre idée de thème, vos questions au guide, le thème du donjon, ainsi que le nom, la classe et l’origine de votre héros à OpenRouter (États-Unis), qui les transmet au fournisseur du modèle DeepSeek, parce que vous nous demandez ce service. Nous n’envoyons jamais votre e-mail ni votre pseudo de compte. Nous n’enregistrons pas vos questions au guide. Votre idée de thème est effacée avec votre compte ; le thème généré reste dans le catalogue du jeu.',
+            'Pour suivre le coût de l’IA et la limite de générations par jour de votre palier, nous gardons la date, le modèle, le nombre de jetons et le coût de chaque appel, au titre de notre intérêt légitime ; nous les gardons 12 mois, sans le texte échangé, et le lien avec votre compte disparaît quand vous le supprimez. Personne d’autre ne les reçoit.',
             'Pour protéger le jeu contre les abus, nous gardons les 500 premiers caractères d’un texte refusé par nos protections et la raison du refus, au titre de notre intérêt légitime ; nous les gardons 90 jours. Personne d’autre ne les reçoit.',
             'Pour vérifier votre e-mail ou changer votre mot de passe, nous envoyons votre adresse à Resend (États-Unis), parce que vous nous demandez ce service ; le lien envoyé ne sert qu’une fois.',
           ),
@@ -87,7 +87,7 @@ export const sections: SectionLegale[] = [
     id: 'transparence-ia',
     titre: 'Intelligence artificielle',
     introduction:
-      'Le modèle DeepSeek, appelé par OpenRouter, écrit les thèmes, la mise en scène des énigmes, les indices et les réponses du guide. Le code du jeu fabrique chaque énigme et sa solution.',
+      'Le modèle DeepSeek, appelé par OpenRouter, écrit les thèmes, la mise en scène des énigmes, les indices et les réponses du guide, ainsi que l’ambiance, la quête, l’histoire, les monstres et les objets du donjon. Le code du jeu fabrique chaque énigme et sa solution, la carte du donjon et les règles du butin.',
     sousSections: [
       {
         id: 'contenu-genere',

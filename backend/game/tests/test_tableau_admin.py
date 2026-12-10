@@ -289,16 +289,29 @@ def test_consommation_et_quota(admin, settings):
     appel_ia(il_y_a=timedelta(hours=25), utilisateur=sobre)
     appel_ia(utilisateur=None)
 
+    settings.IA_QUOTA_AVENTURIER = 10
+    settings.IA_QUOTA_LEGENDE = 20
+    sobre.palier = "aventurier"
+    sobre.save()
+
     assert lire(admin, "joueurs") == {
         "quota": 4,
+        "quotas": {"gratuit": 4, "aventurier": 10, "legende": 20},
         "joueurs": [
             {
                 "pseudo": "Gourmand",
+                "palier": "gratuit",
                 "appels": 5,
                 "cout": "0.005000",
                 "part_quota": 1.25,
             },
-            {"pseudo": "Sobre", "appels": 1, "cout": "0.500000", "part_quota": 0.25},
+            {
+                "pseudo": "Sobre",
+                "palier": "aventurier",
+                "appels": 1,
+                "cout": "0.500000",
+                "part_quota": 0.1,
+            },
         ],
     }
 
@@ -420,6 +433,7 @@ def test_aucun_champ_sensible(admin):
     }
     assert set(lire(admin, "joueurs")["joueurs"][0]) == {
         "pseudo",
+        "palier",
         "appels",
         "cout",
         "part_quota",

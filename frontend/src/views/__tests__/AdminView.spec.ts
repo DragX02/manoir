@@ -57,10 +57,11 @@ const donnees = {
   },
   joueurs: {
     quota: 30,
+    quotas: { gratuit: 30, aventurier: 150, legende: 500 },
     joueurs: [
-      { pseudo: 'Alix', appels: 31, cout: '0.006000', part_quota: 1.0333 },
-      { pseudo: 'Basile', appels: 25, cout: '0.005000', part_quota: 0.8333 },
-      { pseudo: 'Camille', appels: 3, cout: '0.001000', part_quota: 0.1 },
+      { pseudo: 'Alix', palier: 'gratuit', appels: 31, cout: '0.006000', part_quota: 1.0333 },
+      { pseudo: 'Basile', palier: 'gratuit', appels: 25, cout: '0.005000', part_quota: 0.8333 },
+      { pseudo: 'Camille', palier: 'aventurier', appels: 3, cout: '0.001000', part_quota: 0.02 },
     ],
   },
   'appels?erreurs_seulement=false': [appel],
@@ -80,13 +81,21 @@ const donnees = {
     themes_visibles: 4,
     themes_masques: 1,
   },
+  simulation: {
+    panne_simulee: '',
+    choix: [
+      { code: '', nom: 'Aucune' },
+      { code: 'delai', nom: 'Délai dépassé' },
+      { code: 'credit', nom: 'Crédit épuisé' },
+    ],
+  },
 }
 
 const vides = {
   ...donnees,
   'couts-par-jour': [{ jour: '2026-12-08', appels: 0, erreurs: 0, cout: '0.000000' }],
   repartition: { jours: 30, usages: [], modeles: [] },
-  joueurs: { quota: 30, joueurs: [] },
+  joueurs: { quota: 30, quotas: { gratuit: 30 }, joueurs: [] },
   'appels?erreurs_seulement=false': [],
   'appels?erreurs_seulement=true': [],
   'demandes-bloquees': [],
@@ -147,7 +156,7 @@ afterEach(() => {
 })
 
 describe('AdminView avec des données', () => {
-  it('affiche les neuf blocs', async () => {
+  it('affiche les dix blocs', async () => {
     serveur(donnees)
     await monter()
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
@@ -160,6 +169,7 @@ describe('AdminView avec des données', () => {
       'Derniers appels IA',
       'Demandes bloquées',
       'État du stock',
+      'Simulation d’erreur IA',
     ])
   })
 
@@ -184,6 +194,34 @@ describe('AdminView avec des données', () => {
     expect(barres.map((b) => b.attributes('style'))).toEqual(['height: 100%;', 'height: 25%;'])
     expect(barres[0]!.element.closest('[aria-hidden="true"]')).not.toBeNull()
     expect(bloc('Coût par jour').findAll('tbody tr')).toHaveLength(2)
+  })
+
+  it('montre le palier et son quota pour chaque joueur', async () => {
+    serveur(donnees)
+    await monter()
+    const lignes = bloc('Consommation par joueur')
+      .findAll('tbody tr')
+      .map((l) => lisible(l.text()))
+    expect(lignes[2]).toContain('Aventurier (150)')
+  })
+
+  it('applique une panne simulée et affiche qu’elle est active', async () => {
+    const appels = serveur(donnees)
+    const routeur = vi.mocked(fetch)
+    const precedent = routeur.getMockImplementation()!
+    routeur.mockImplementation(async (url, init) => {
+      if (init?.method === 'PUT') {
+        appels.push(`PUT ${url}`)
+        return reponseJson(200, { ...donnees.simulation, panne_simulee: 'credit' })
+      }
+      return precedent(url, init)
+    })
+    await monter()
+    await bloc('Simulation d’erreur IA').find('input[value="credit"]').setValue(true)
+    trouverBouton(bloc('Simulation d’erreur IA').element, 'Appliquer').click()
+    await flushPromises()
+    expect(appels).toContain('PUT /api/tableau-admin/simulation')
+    expect(texteDe('Simulation d’erreur IA')).toContain('Active : Crédit épuisé')
   })
 
   it('signale en toutes lettres un quota atteint ou proche', async () => {
@@ -228,10 +266,10 @@ describe('AdminView avec des données', () => {
   it('relit tout avec « Actualiser », en lecture seule', async () => {
     const appels = serveur(donnees)
     await monter()
-    expect(appels).toHaveLength(7)
+    expect(appels).toHaveLength(8)
     trouverBouton(document.body, 'Actualiser').click()
     await flushPromises()
-    expect(appels).toHaveLength(14)
+    expect(appels).toHaveLength(16)
     expect(appels.every((a) => a.startsWith('GET '))).toBe(true)
   })
 
@@ -268,7 +306,7 @@ describe('AdminView sans données, en attente ou en erreur', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('réseau')))
     await monter()
     const alertes = wrapper.findAll('[role="alert"]')
-    expect(alertes).toHaveLength(9)
+    expect(alertes).toHaveLength(10)
     expect(alertes[0]!.text()).toBe('Impossible de joindre le serveur.')
   })
 

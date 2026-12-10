@@ -7,6 +7,7 @@ from ninja import Router, Schema, Status
 from pydantic import Field
 
 from config.erreurs import ErreurValidationSchema, corps_422
+from game.api_donjon import oublier_personnages
 
 from .api import (
     TROP_DE_TENTATIVES,
@@ -195,5 +196,6 @@ def supprimer_compte(request, donnees: SuppressionSchema):
 
     logout(request)
     user.themes.update(idee="")
+    oublier_personnages(user.personnages.values_list("cle_agents", flat=True))
     user.delete()
     return Status(204, None)

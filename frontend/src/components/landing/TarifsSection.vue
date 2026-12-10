@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue'
+import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { Button } from '@/components/ui/button'
+import CartesPaliers from '@/components/tarifs/CartesPaliers.vue'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { offres } from '@/data/produit'
+import { Button } from '@/components/ui/button'
+import { lireTarifs } from '@/lib/tarifs'
+import { useSource } from '@/lib/useSource'
+
+const tarifs = useSource(lireTarifs)
+
+onMounted(tarifs.charger)
 </script>
 
 <template>
@@ -13,7 +18,8 @@ import { offres } from '@/data/produit'
     <div class="mx-auto max-w-5xl px-4 py-20">
       <h2 id="titre-tarifs" class="text-center text-3xl font-semibold sm:text-4xl">Tarifs</h2>
       <p class="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-        Trois offres, liées au nombre d’énigmes que tu peux jouer par période de 24 heures.
+        Trois paliers, liés au nombre de générations IA par période de 24 heures : énigmes, thèmes,
+        étages du donjon, monstres et objets.
       </p>
       <p class="mt-4 text-center">
         <Badge variant="outline" class="border-bougie px-3 py-1 text-sm text-bougie">
@@ -21,33 +27,17 @@ import { offres } from '@/data/produit'
         </Badge>
       </p>
 
-      <ul class="mt-10 grid gap-6 md:grid-cols-3">
-        <li v-for="(offre, index) in offres" :key="offre.id">
-          <Card class="h-full">
-            <CardHeader>
-              <CardTitle class="text-2xl">{{ offre.nom ?? `Offre ${index + 1}` }}</CardTitle>
-              <CardDescription class="text-base">
-                {{ offre.prix ?? 'Prix à définir' }}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p class="flex gap-2">
-                <Check class="mt-1 size-4 shrink-0 text-sang-vif" aria-hidden="true" />
-                <span>
-                  <template v-if="offre.quotaEnigmes24h !== null">
-                    {{ offre.quotaEnigmes24h }} énigmes par 24 h
-                  </template>
-                  <template v-else>Quota d’énigmes à définir</template>
-                </span>
-              </p>
-            </CardContent>
-          </Card>
-        </li>
-      </ul>
+      <div class="mt-10">
+        <CartesPaliers v-if="tarifs.donnees" :paliers="tarifs.donnees.paliers" />
+        <p v-else-if="tarifs.erreur" role="alert" class="text-center text-muted-foreground">
+          Les tarifs ne sont pas disponibles pour le moment.
+        </p>
+        <p v-else role="status" class="text-center text-muted-foreground">Chargement…</p>
+      </div>
 
       <p class="mt-10 text-center">
         <Button as-child variant="outline">
-          <RouterLink to="/tarifs">Voir les offres</RouterLink>
+          <RouterLink to="/tarifs">Voir le calcul des prix</RouterLink>
         </Button>
       </p>
     </div>

@@ -25,6 +25,14 @@ OPENROUTER_API_KEY=... uv run manoir-agents
 | `utiliser_potion(joueur_id, objet_id)` | retire une potion bue de l'inventaire |
 | `repondre_enigme(partie_id, reponse)` | sortie par l'énigme |
 | `deposer_items(partie_id, items_cles)` | sortie par les items |
+| `oublier_joueur(joueur_id)` | efface l'inventaire, la campagne et les parties d'un personnage supprimé |
+
+## Journal des appels IA
+
+Chaque outil est enveloppé par `outil()` (`server.py`). Les appels à OpenRouter faits pendant l'outil sont
+mesurés (`mesures.py` : usage, modèle, jetons, coût, durée, succès) et renvoyés dans `appels_ia`. Une panne
+du fournisseur ajoute `categorie` (`delai`, `panne`, `credit`, `inexploitable`). Le backend enregistre ces
+appels dans son journal `AppelIA`, avec le joueur.
 
 ## Outils admin (`MANOIR_ADMIN=1`)
 

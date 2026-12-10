@@ -69,3 +69,17 @@ def test_partie_persistee():
     assert depot.lire_partie("p1")["joueur_id"] == "j1"
     with pytest.raises(KeyError):
         depot.lire_partie("inconnue")
+
+
+def test_oublier_un_joueur_efface_tout_ce_qui_le_concerne():
+    depot = Depot("sqlite://")
+    depot.sauver_inventaire("j1", {"objets": [{"id": "a"}], "matieres": {}})
+    depot.sauver_inventaire("j2", {"objets": [{"id": "b"}], "matieres": {}})
+    depot.sauver_partie("p1", "j1", {"carte": {"theme": "crypte"}})
+    depot.sauver_partie("p2", "j2", {"carte": {"theme": "crypte"}})
+    depot.modifier_campagne("j1", lambda _: ({"saison": 1}, None))
+    assert depot.oublier_joueur("j1") == {"parties": 1}
+    assert depot.inventaire("j1") == {"objets": [], "matieres": {}}
+    assert depot.campagne("j1") is None
+    assert [p["id"] for p in depot.lister_parties()] == ["p2"]
+    assert depot.inventaire("j2")["objets"] == [{"id": "b"}]

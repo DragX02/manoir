@@ -28,14 +28,3 @@ export const progression = {
   reussitesParNiveau: 4,
   indicesParEnigme: 3,
 }
-
-export const offres: {
-  id: string
-  nom: string | null
-  quotaEnigmes24h: number | null
-  prix: string | null
-}[] = [
-  { id: 'offre-1', nom: null, quotaEnigmes24h: null, prix: null },
-  { id: 'offre-2', nom: null, quotaEnigmes24h: null, prix: null },
-  { id: 'offre-3', nom: null, quotaEnigmes24h: null, prix: null },
-]

@@ -62,6 +62,32 @@ class AppelIA(models.Model):
         return f"{self.usage} · {self.modele}"
 
 
+class ReglageIA(models.Model):
+    PANNES = [
+        ("", "Aucune"),
+        ("delai", "Délai dépassé"),
+        ("panne", "Fournisseur en panne"),
+        ("credit", "Crédit épuisé"),
+        ("inexploitable", "Réponse inexploitable"),
+    ]
+
+    panne_simulee = models.CharField(
+        "panne simulée", max_length=15, choices=PANNES, blank=True
+    )
+    maj_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "réglage IA"
+        verbose_name_plural = "réglages IA"
+
+    def __str__(self):
+        return f"Panne simulée : {self.get_panne_simulee_display()}"
+
+    @classmethod
+    def courant(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
 class EnigmeStockee(models.Model):
     theme = models.ForeignKey(Theme, on_delete=models.CASCADE, related_name="enigmes")
     type = models.CharField(max_length=30)

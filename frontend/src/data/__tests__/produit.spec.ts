@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { liensSections } from '../navigation'
-import { familles, nombreTypes, offres, progression, typesEnigmes } from '../produit'
+import { familles, nombreTypes, progression, typesEnigmes } from '../produit'
 
 describe('données du produit (produit.ts)', () => {
   it('contient les 12 types d’énigmes du cahier des charges', () => {
@@ -30,15 +30,6 @@ describe('données du produit (produit.ts)', () => {
 
   it('reprend les règles de progression : niveaux 1 à 10, 4 réussites, 3 indices', () => {
     expect(progression).toEqual({ niveauMax: 10, reussitesParNiveau: 4, indicesParEnigme: 3 })
-  })
-
-  it('propose 3 offres dont les valeurs sont encore à définir (null)', () => {
-    expect(offres).toHaveLength(3)
-    for (const offre of offres) {
-      expect(offre.nom).toBeNull()
-      expect(offre.quotaEnigmes24h).toBeNull()
-      expect(offre.prix).toBeNull()
-    }
   })
 })
 
